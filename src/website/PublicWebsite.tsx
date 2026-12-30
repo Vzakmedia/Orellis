@@ -48,6 +48,7 @@ export function PublicWebsite(){
   <WebsiteHeader/>
   <main id="website-main">
    <HomepageHero/>
+   <TechnologySection/>
    <nav aria-label="Explore services" className="border-b border-[#BA9236] bg-[#092646] text-[#ead29a] [&_svg]:text-inherit [&_a:hover]:bg-[#173b65] [&_a:focus-visible]:outline-[#ead29a]!">
     <div className={`${wrap} grid grid-cols-2 gap-1 py-2 lg:grid-cols-4 lg:py-4`}>
      {pathways.map(p=><a key={p.id} href={`#${p.id}`} className="flex min-h-12 min-w-0 items-center gap-1.5 rounded-lg px-2 py-2.5 text-sm font-semibold hover:bg-[#F8F6F1] sm:gap-3 sm:px-4"><AppIcon name={p.icon} className="!h-4 !w-4 shrink-0 text-[#795b16]"/>{p.label}<AppIcon name="arrow" className="ml-auto hidden !h-4 !w-4 shrink-0 text-[#795b16] sm:block"/></a>)}
@@ -82,7 +83,6 @@ export function PublicWebsite(){
      {region&&<ul className="mt-3 flex flex-wrap gap-2">{counties.map(c=><li key={c} className="rounded-md bg-[#f5f3ec] px-2.5 py-1.5 text-sm">{c}{c==='Baltimore City'||c==='Baltimore County'?'':' County'}</li>)}</ul>}
     </div>
    </div></section>}
-   <TechnologySection/>
    <section className={`${wrap} py-14 lg:py-20`}><div className="grid gap-7 lg:grid-cols-[.8fr_1.2fr] lg:gap-16"><div><p className={eyebrow}>A little clarity</p><h2 className={`${heading} mt-3`}>Good questions.<br/>A clear place to start.</h2></div><div className="divide-y divide-[#ded8c8] border-y border-[#ded8c8]">{questions.map(q=><details key={q.q} className="group py-1"><summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded-md py-3 font-serif text-lg font-semibold leading-7 [&::-webkit-details-marker]:hidden">{q.q}<span aria-hidden="true" className="shrink-0 font-sans text-xl text-[#795b16] group-open:hidden">+</span><span aria-hidden="true" className="hidden shrink-0 font-sans text-xl text-[#795b16] group-open:inline">−</span></summary><p className="pb-4 pr-4 text-sm leading-7 text-slate-700">{q.a}</p></details>)}</div></div></section>
    <section id="contact" aria-labelledby="website-contact-title" className={`${wrap} scroll-mt-6 pb-14 lg:pb-20`}><div className="grid items-start gap-5 rounded-2xl border border-[#d5c8a5] bg-[#eee8d9] p-5 sm:p-7 lg:grid-cols-[.85fr_1.15fr] lg:gap-10"><div><p className={eyebrow}>General enquiries</p><h2 id="website-contact-title" className="mt-2 font-serif text-2xl font-semibold tracking-tight sm:text-3xl">{item?.title||'Contact Orellis Group LLC'}</h2><p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">{item?.body||'Ask about home care, staffing, or working with Orellis.'}</p><p className="mt-2 text-sm leading-6 text-slate-700">Please don’t share sensitive health information. For emergencies, call 911.</p>
      <div className="mt-3 flex flex-wrap gap-2">{phone&&<a href={`tel:${phone}`} className={`${contactLink} break-all`}><AppIcon name="phone" className="!h-4 !w-4 shrink-0"/>{item?.phone}</a>}<a href={`mailto:${encodeURIComponent(email).replace('%40','@')}`} className={contactLink}><AppIcon name="mail" className="!h-4 !w-4 shrink-0"/><span className="min-w-0 break-all">{email}</span></a></div>

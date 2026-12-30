@@ -55,9 +55,10 @@ test('public navigation retains legal destinations and the technology anchor',()
   assert.equal(image.toString('ascii',8,12),'WEBP');
  }
 });
-test('homepage follows the published service-first flow while preserving the current hero',()=>{
+test('homepage places Technology directly after the hero and preserves the remaining section order',()=>{
  const home=fs.readFileSync(new URL('../src/website/PublicWebsite.tsx',import.meta.url),'utf8');
- const sections=['<HomepageHero/>','aria-label="Explore services"','id="services"','<ApproachSection','id="coverage"','<TechnologySection/>','id="contact"'];
+ assert.match(home,/<HomepageHero\/>\s*<TechnologySection\/>/);
+ const sections=['<TechnologySection/>','aria-label="Explore services"','id="services"','<ApproachSection','id="coverage"','id="contact"'];
  for(let index=1;index<sections.length;index++)assert.ok(home.indexOf(sections[index])>home.indexOf(sections[index-1]),sections[index]);
  for(const file of ['care-at-home.webp','care-team.jpg','care-professional.jpg']){
   assert.ok(home.includes(file));
