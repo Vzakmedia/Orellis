@@ -38,6 +38,22 @@
 .orellis-website :is(#website-main, #services, #facilities, #professionals, #families, #technology, #about, #coverage, #contact, #our-story) {
  scroll-margin-top: 6.25rem;
 }
+@media (prefers-reduced-motion: no-preference) {
+ .orellis-website .marketing-signature {
+  animation: orellis-marketing-signature-drift 4.8s ease-in-out both;
+ }
+ .orellis-website .marketing-signature-trace {
+  animation: orellis-marketing-signature-trace 4.8s linear both;
+ }
+}
+@keyframes orellis-marketing-signature-drift {
+ from { transform: translate(0, 0); }
+ to { transform: translate(-10px, 8px); }
+}
+@keyframes orellis-marketing-signature-trace {
+ from { stroke-dashoffset: 1; }
+ to { stroke-dashoffset: 0; }
+}
 @media (min-width: 1120px) {
  .orellis-website .marketing-panorama {
   display: flex;
