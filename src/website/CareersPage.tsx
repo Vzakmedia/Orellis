@@ -55,7 +55,6 @@ export function CareersPage(){
        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#081e36,transparent_18%)] lg:bg-[linear-gradient(90deg,#081e36_0%,#081e3670_12%,transparent_26%)]"/>
        <svg aria-hidden="true" focusable="false" className="pointer-events-none absolute inset-x-0 bottom-0 h-[10%] w-full lg:hidden" viewBox="0 0 600 42" preserveAspectRatio="none"><path d="M-2 5C158-13 386 39 602 28" fill="none" stroke="#efbd62" strokeWidth="2" vectorEffect="non-scaling-stroke"/></svg>
       </div>
-      <figcaption className="px-5 pb-3 pt-2 text-sm text-slate-200 sm:px-8 lg:absolute lg:right-3 lg:bottom-3 lg:rounded-md lg:bg-[#081e36] lg:px-3 lg:py-1.5">Illustrative image; not Orellis staff.</figcaption>
      </figure>
     </div>
    </section>
