@@ -57,7 +57,6 @@ export function FacilitiesPage(){
         <path d="M690 268C873 221 1056 227 1220 181C1406 131 1492 69 1672 1" fill="none" stroke="url(#facility-hero-gold)" strokeWidth="4" vectorEffect="non-scaling-stroke"/>
        </svg>
       </div>
-      <figcaption className="relative z-[1] px-5 pb-3 pt-2 text-sm text-slate-200 sm:px-8 lg:absolute lg:bottom-0 lg:left-[3.65%] lg:px-0">Illustrative image; not Orellis staff.</figcaption>
      </figure>
     </div>
    </section>
