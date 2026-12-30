@@ -34,6 +34,11 @@ test('contact workflow stores before sending and reports acceptance without prom
  assert.match(migration,/revoke all on public\.orellis_website_inquiries from public,anon,authenticated/);
  assert.match(form,/Do not include patient names, diagnoses, medications/);
 });
+test('public enquiries include the gateway credential and require a matching reference before showing success',()=>{
+ assert.match(form,/apikey:publicAnonKey,Authorization:`Bearer \$\{publicAnonKey\}`/);
+ assert.match(form,/body\.reference===payload\.requestId/);
+ assert.match(form,/if\(!reference\|\|typeof body\?\.message!==['"]string['"]\)/);
+});
 test('Resend webhooks verify raw signatures, deduplicate events, and avoid inbound content',()=>{
  assert.match(server,/RESEND_WEBHOOK_SECRET/);
  assert.match(server,/svix-id/);assert.match(server,/svix-timestamp/);assert.match(server,/svix-signature/);
