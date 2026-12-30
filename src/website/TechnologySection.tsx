@@ -34,6 +34,7 @@ export function TechnologySection(){
  const [chooserOpen,setChooserOpen]=useState(false);
  const chooser=useRef<HTMLDialogElement>(null);
  const trigger=useRef<HTMLButtonElement>(null);
+ const closeButton=useRef<HTMLButtonElement>(null);
  function moveLight(event:PointerEvent<HTMLDivElement>){
   if(event.pointerType==='touch'||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const {left,top,width,height}=event.currentTarget.getBoundingClientRect();
@@ -46,10 +47,15 @@ export function TechnologySection(){
  }
  function openDemoChooser(){
   const dialog=chooser.current;
-  if(!dialog)return;
+  if(!dialog||dialog.open)return;
   dialog.showModal();
-  requestAnimationFrame(()=>{if(dialog.open)dialog.querySelector<HTMLButtonElement>('button')?.focus({preventScroll:true});});
+  closeButton.current?.focus({preventScroll:true});
   setChooserOpen(true);
+ }
+ function onChooserClosed(){
+  if(chooser.current?.open)return;
+  setChooserOpen(false);
+  trigger.current?.focus({preventScroll:true});
  }
  return <section id="technology" aria-labelledby="marketing-tech-title" tabIndex={-1} className="border-y border-[#BA9236] bg-[#092646]">
   <div onPointerMove={moveLight} onPointerLeave={event=>{for(const name of ['light-x','light-y','offset-x','offset-y'])event.currentTarget.style.removeProperty(`--tech-${name}`);}} className="mx-auto max-w-[1672px] overflow-hidden [--tech-offset-x:0px] [--tech-offset-y:0px] min-[1120px]:grid min-[1672px]:overflow-visible">
@@ -67,11 +73,11 @@ export function TechnologySection(){
    </div>
    <TechnologyArtwork/>
   </div>
-  <dialog ref={chooser} id="technology-demo-chooser" aria-labelledby="technology-demo-title" aria-describedby="technology-demo-description" onClose={()=>{setChooserOpen(false);requestAnimationFrame(()=>trigger.current?.focus({preventScroll:true}));}} onClick={event=>{if(event.target===event.currentTarget)chooser.current?.close();}} className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto overscroll-contain rounded-2xl border border-[#cbb781] bg-[#F8F6F1] p-0 text-[#092646] shadow-2xl backdrop:bg-[#07182bd9]">
+  <dialog ref={chooser} id="technology-demo-chooser" aria-labelledby="technology-demo-title" aria-describedby="technology-demo-description" onClose={onChooserClosed} onClick={event=>{if(event.target===event.currentTarget)chooser.current?.close();}} className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto overscroll-contain rounded-2xl border border-[#cbb781] bg-[#F8F6F1] p-0 text-[#092646] shadow-2xl backdrop:bg-[#07182bd9]">
    <div className="p-4 sm:p-6">
     <div className="mb-3 flex items-start justify-between gap-3">
      <div><p className="text-sm font-bold uppercase tracking-[.12em] text-[#795b16]">Sample data only</p><h2 id="technology-demo-title" className="mt-1 font-serif text-2xl font-semibold leading-tight">Explore demo accounts</h2></div>
-    <button type="button" onClick={()=>chooser.current?.close()} className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-[#d5c7a6] bg-white px-3 text-sm font-semibold hover:bg-[#eee8d9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#092646]">Close</button>
+    <button type="button" ref={closeButton} onClick={()=>chooser.current?.close()} className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-[#d5c7a6] bg-white px-3 text-sm font-semibold hover:bg-[#eee8d9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#092646]">Close</button>
     </div>
     <DemoAccountCards descriptionId="technology-demo-description"/>
    </div>

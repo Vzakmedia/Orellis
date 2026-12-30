@@ -156,6 +156,15 @@ test('Technology uses the uploaded design with only one public demo action',()=>
  assert.equal((technologyMarkup.match(/target="_blank" rel="noopener noreferrer"/g)||[]).length,7);
  assert.doesNotMatch(technologyMarkup,/<select|<details|<iframe|role="tablist"/);
 });
+test('public navigation and demo chooser keep focus transitions explicit',()=>{
+ const chrome=fs.readFileSync(new URL('../src/website/WebsiteChrome.tsx',import.meta.url),'utf8');
+ assert.match(chrome,/onBlur=\{event=>\{\s*if\(open&&event\.relatedTarget&&!event\.currentTarget\.contains\(event\.relatedTarget\)\)setOpen\(false\)/);
+ assert.match(chrome,/requestAnimationFrame\(\(\)=>\{\s*target\.focus\(\{preventScroll:true\}\);\s*target\.scrollIntoView\(\);/);
+ assert.equal((chrome.match(/followWebsiteLink\(event,href\)/g)||[]).length,2);
+ const technology=fs.readFileSync(new URL('../src/website/TechnologySection.tsx',import.meta.url),'utf8');
+ assert.match(technology,/dialog\.showModal\(\);\s*closeButton\.current\?\.focus\(\{preventScroll:true\}\)/);
+ assert.match(technology,/function onChooserClosed\(\)[\s\S]*?setChooserOpen\(false\);\s*trigger\.current\?\.focus/);
+});
 test('login keeps workspace actions and agency announcements without a demo entry point',()=>{
  const {PublicLogin}=loadTsx('../src/PublicLogin.tsx',{
   './AppIcon':loadTsx('../src/AppIcon.tsx'),

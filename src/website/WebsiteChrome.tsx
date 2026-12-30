@@ -48,26 +48,27 @@ export function WebsiteHeader({page='home'}:{page?:WebsitePage}){
  const [facilitiesLink,professionalsLink,homeCareLink,technologyLink,...remainingLinks]=links;
  const desktopLinks=[technologyLink,facilitiesLink,professionalsLink,homeCareLink,...remainingLinks];
  const current=(href:string)=>href===`/website/${page}`?'page':page==='home'&&href===hash?'location':undefined;
- function followMobileLink(event:MouseEvent<HTMLAnchorElement>,href:string){
-  if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+ function followWebsiteLink(event:MouseEvent<HTMLAnchorElement>,href:string){
+  if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
   const target=href.startsWith('#')?document.getElementById(href.slice(1)):null;
+  setOpen(false);
   if(target){
    event.preventDefault();
-   if(window.location.hash!==href)window.history.pushState(null,'',href);
+   if(window.location.hash!==href)window.history.pushState(window.history.state,'',href);
    if(!target.hasAttribute('tabindex'))target.setAttribute('tabindex','-1');
-   target.focus({preventScroll:true});
-   target.scrollIntoView();
+   // Wait for the compact menu to collapse before measuring the destination.
+   requestAnimationFrame(()=>{
+    target.focus({preventScroll:true});
+    target.scrollIntoView();
+   });
    setHash(href);
   }
-  setOpen(false);
  }
  return <>
-  <a href="#website-main" onClick={()=>{
-   const main=document.getElementById('website-main');
-   if(main&&!main.hasAttribute('tabindex'))main.tabIndex=-1;
-   main?.focus({preventScroll:true});
-  }} className="sr-only z-50 rounded-lg bg-white p-4 focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to main content</a>
-  <header data-scrolled={scrolled} className="marketing-header sticky top-0 z-40 border-b border-[#ded8c8] bg-[#F8F6F1] text-[#092646]">
+  <a href="#website-main" onClick={event=>followWebsiteLink(event,'#website-main')} className="sr-only z-50 rounded-lg bg-white p-4 focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to main content</a>
+  <header data-scrolled={scrolled} onBlur={event=>{
+   if(open&&event.relatedTarget&&!event.currentTarget.contains(event.relatedTarget))setOpen(false);
+  }} className="marketing-header sticky top-0 z-40 border-b border-[#ded8c8] bg-[#F8F6F1] text-[#092646]">
    <div className="mx-auto flex min-h-16 w-full max-w-[1440px] items-center justify-between gap-2 px-4 py-2 sm:min-h-20 sm:px-8 xl:px-12">
     <a href="/website" aria-label="Orellis Group LLC home" aria-current={page==='home'?'page':undefined} className="marketing-wordmark inline-flex min-h-11 shrink-0 items-center rounded-md">
      <span aria-hidden="true" className="flex items-center gap-1">
@@ -80,10 +81,10 @@ export function WebsiteHeader({page='home'}:{page?:WebsitePage}){
       </span>
      </span>
     </a>
-    <nav ref={wideNav} aria-label="Main website" className="hidden items-center gap-2 xl:flex">{desktopLinks.map(([label,href])=><a key={href} href={href} aria-current={current(href)} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 text-sm font-semibold hover:bg-[#eee8d9] aria-[current=page]:bg-[#eee8d9] aria-[current=location]:bg-[#eee8d9]">{label}</a>)}</nav>
+   <nav ref={wideNav} aria-label="Main website" className="hidden items-center gap-2 xl:flex">{desktopLinks.map(([label,href])=><a key={href} href={href} aria-current={current(href)} onClick={event=>followWebsiteLink(event,href)} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 text-sm font-semibold hover:bg-[#eee8d9] aria-[current=page]:bg-[#eee8d9] aria-[current=location]:bg-[#eee8d9]">{label}</a>)}</nav>
     <div className="flex shrink-0 items-center gap-2"><a href="/workspace" className={`${button} hidden whitespace-nowrap border border-[#092646] hover:bg-white sm:inline-flex`}>Sign in<AppIcon name="arrow" className="!h-4 !w-4"/></a><button type="button" ref={trigger} aria-label={open?'Close website menu':'Open website menu'} aria-expanded={open} aria-controls="website-menu" className={`${button} inline-flex border border-[#cdc5b4] bg-white xl:hidden`} onClick={()=>setOpen(v=>!v)} onKeyDown={e=>{if(e.key==='Escape'&&open)setOpen(false);}}>{open?'Close':'Menu'}</button></div>
    </div>
-   <nav ref={compactNav} id="website-menu" hidden={!open} aria-label="Mobile website" className={`${wrap} ${open?'grid':'hidden'} max-h-[calc(100dvh-5rem)] grid-cols-2 gap-2 overflow-y-auto overscroll-contain border-t border-[#ded8c8] py-3 md:grid-cols-3 xl:hidden`} onKeyDown={e=>{if(e.key==='Escape'){setOpen(false);trigger.current?.focus();}}}>{[...links,['Maryland coverage',`${base}#coverage`],['Sign in','/workspace']].map(([label,href])=><a key={href} href={href} aria-current={current(href)} onClick={event=>followMobileLink(event,href)} className="flex min-h-12 min-w-0 items-center gap-2 rounded-lg border border-[#ded8c8] bg-white px-2.5 py-2 text-sm font-semibold hover:bg-[#eee8d9] aria-[current=page]:bg-[#eee8d9] aria-[current=location]:bg-[#eee8d9]">{label}<AppIcon name="arrow" className="ml-auto hidden !h-4 !w-4 shrink-0 sm:block"/></a>)}</nav>
+   <nav ref={compactNav} id="website-menu" hidden={!open} aria-label="Mobile website" className={`${wrap} ${open?'grid':'hidden'} max-h-[calc(100dvh-5rem)] grid-cols-2 gap-2 overflow-y-auto overscroll-contain border-t border-[#ded8c8] py-3 md:grid-cols-3 xl:hidden`} onKeyDown={e=>{if(e.key==='Escape'){setOpen(false);trigger.current?.focus();}}}>{[...links,['Maryland coverage',`${base}#coverage`],['Sign in','/workspace']].map(([label,href])=><a key={href} href={href} aria-current={current(href)} onClick={event=>followWebsiteLink(event,href)} className="flex min-h-12 min-w-0 items-center gap-2 rounded-lg border border-[#ded8c8] bg-white px-2.5 py-2 text-sm font-semibold hover:bg-[#eee8d9] aria-[current=page]:bg-[#eee8d9] aria-[current=location]:bg-[#eee8d9]">{label}<AppIcon name="arrow" className="ml-auto hidden !h-4 !w-4 shrink-0 sm:block"/></a>)}</nav>
   </header>
  </>;
 }

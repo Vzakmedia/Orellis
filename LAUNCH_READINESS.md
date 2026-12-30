@@ -43,6 +43,16 @@ The following are read-only observations or release checks; none authorizes a DN
 | Transactional email | Source supports Resend and Supabase Auth email. Branded delivery, domain authentication and mailbox delivery were not tested. | Verify sender/reply-to, SPF, DKIM and DMARC; test branded invite/reset templates, bounces and deliveries with staging accounts only. Do not enable scheduled sending as part of this check. |
 | Analytics | No analytics is configured in the checked-in site settings. | If separately approved, restrict analytics to public marketing pages and collect only necessary aggregate events. Exclude workspace routes, identifiers, form fields and URL query strings; review consent, disclosure, access and retention before enabling it. |
 
+### First isolated acceptance run
+
+Do not start this run until a separate staging project is identified and its URL is checked against the live target. Use fictional accounts, appointments, records and a test mailbox. Do not copy production clinical data, provider credentials or delivery rules into staging.
+
+1. **Access:** Run positive and negative tests for each role, including unrelated families, clinicians and facilities, disabled users and administrators without the needed permission or recent MFA. Check direct reads and writes, storage, realtime and exports using the intended credentials for each role. A hidden button is not evidence of authorization.
+2. **Recovery:** Record the agreed recovery point and recovery time goals. Create a synthetic fixture and restore its backup into a separate test destination. Verify record counts, private media access, policies and configuration; capture elapsed time and document any missing data or dependencies.
+3. **Monitoring:** Generate one sanitized test failure in staging and confirm the alert reaches the designated owner. Inspect the payload and verify that user identities, tokens, medical information and sensitive URL parameters are absent. Record the notification and escalation path without enabling unaudited telemetry.
+4. **Email:** Use a test mailbox to validate the sender, branded invitation and password-reset templates, links back to staging, and successful recovery. Check alignment and delivery using the received message headers. Leave live email and scheduled workflows unchanged.
+5. **Accessibility:** In a foreground browser, use Tab, Shift+Tab and Escape through the skip link, mobile menu, demo chooser and enquiry form. Confirm focus stays visible and returns correctly. Repeat with a screen reader, reduced motion, and enlarged text; preview-driven focus events and semantic markup are not a substitute for this check.
+
 ## Search launch (separate approval)
 
 - The public app overview is at `/website/app`. The web app is accessed in a browser; this is not app-store optimization or an app-store release.
