@@ -27,7 +27,7 @@ export function useMarketingMetadata(title: string, description: string, path?: 
    update('meta','property','og:title','content',title);
    update('meta','property','og:description','content',description);
    update('meta','property','og:url','content',url);
-   const socialPhoto=path==='/website/about'?'orellis-hero.webp':path==='/website/careers'?'care-professional.jpg':path==='/website/home-care'?'care-at-home.webp':path==='/website/facilities'?'orellis-facility-partnerships.webp':'orellis-homepage-team.webp';
+   const socialPhoto=path==='/website/about'?'orellis-hero.webp':path==='/website/careers'?'orellis-careers-team.webp':path==='/website/home-care'?'care-at-home.webp':path==='/website/facilities'?'orellis-facility-partnerships.webp':'orellis-homepage-team.webp';
    update('meta','property','og:image','content',`https://www.orellis.org/images/website/${socialPhoto}`);
   }
   return () => {

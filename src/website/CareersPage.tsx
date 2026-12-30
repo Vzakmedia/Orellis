@@ -9,6 +9,7 @@ const wrap='mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12';
 const eyebrow='text-sm font-bold uppercase tracking-[.15em] text-[#795b16]';
 const heading='font-serif text-3xl font-semibold leading-tight tracking-[-.035em] sm:text-4xl lg:text-5xl';
 const inquiryHref='/website?inquiry=careers#contact';
+const careersPhoto='/images/website/orellis-careers-team.webp';
 const opportunities=[
  {icon:'shield',title:'Nursing',body:'Tell us about your nursing license, clinical experience, and the units or settings where you’d like to work.',roles:[['RN','Registered Nurse'],['LPN','Licensed Practical Nurse']]},
  {icon:'heart',title:'Nursing assistance & medication support',body:'Share your certifications and the care settings you know. Specific duties depend on the role, setting, and authorized scope.',roles:[['CNA','Certified Nursing Assistant'],['GNA','Geriatric Nursing Assistant'],['CMT','Certified Medication Technician']]},
@@ -25,8 +26,8 @@ const questions=[
  {question:'Where do I sign in if I already have an account?',answer:'Use the Sign in link in the website header to open your assigned Orellis workspace. A careers inquiry does not create an account.'},
 ];
 
-function CareersInquiryLink({onDark=false}:{onDark?:boolean}){
- return <a href={inquiryHref} className={`inline-flex min-h-12 items-center justify-center gap-3 rounded-xl px-5 py-3 text-sm font-bold ${onDark?'bg-[#e7c46a] text-[#092646] hover:bg-[#f3d88c] focus-visible:outline-[#f3d88c]!':'bg-[#092646] text-white hover:bg-[#173b65]'}`}>Start a careers inquiry<AppIcon name="arrow" className="!h-4 !w-4 shrink-0"/></a>;
+function CareersInquiryLink(){
+ return <a href={inquiryHref} className="inline-flex min-h-12 items-center justify-center gap-3 rounded-xl bg-[#e7c46a] px-5 py-3 text-sm font-bold text-[#092646] hover:bg-[#f3d88c] focus-visible:outline-[#f3d88c]!">Start a careers inquiry<AppIcon name="arrow" className="!h-4 !w-4 shrink-0"/></a>;
 }
 
 export function CareersPage(){
@@ -34,20 +35,30 @@ export function CareersPage(){
  return <div className="orellis-website orellis-website-home min-h-dvh bg-[#F8F6F1] font-sans text-[#092646]">
   <WebsiteHeader page="careers"/>
   <main id="website-main" tabIndex={-1}>
-   <div className="border-b border-[#ded8c8] bg-[#f0ecdf]">
-    <div className={`${wrap} grid items-center gap-8 py-10 sm:py-14 lg:grid-cols-[1.05fr_.95fr] lg:gap-12 lg:py-16`}>
-     <div>
-      <p className={`${eyebrow} flex items-center gap-3`}><span aria-hidden="true" className="h-px w-7 shrink-0 bg-[#ba9236]"/>Careers for healthcare professionals</p>
-      <h1 className="mt-4 max-w-[15ch] font-serif text-[clamp(2.45rem,5.1vw,4.65rem)] font-semibold leading-[1.04] tracking-[-.05em]">Bring your skills to Maryland care teams.</h1>
-      <p className="mt-5 max-w-[46ch] text-base leading-7 text-slate-700 sm:text-lg">Tell us about your experience, the settings where you’d like to work, and the schedule you’re looking for. We’ll explain what to expect from recruitment and credential review.</p>
-      <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2"><CareersInquiryLink/><a href="#career-opportunities" className="inline-flex min-h-11 items-center rounded-md text-sm font-semibold underline decoration-[#a6802e] underline-offset-4">Explore staffing roles</a></div>
+   <section aria-labelledby="career-hero-title" className="border-b border-[#ba9236] bg-[#081e36] text-[#fcfaf5]">
+    <div className="relative isolate mx-auto max-w-[1920px] overflow-hidden lg:flex lg:min-h-[min(56.28vw,1080px)] lg:items-center">
+     <svg aria-hidden="true" focusable="false" className="pointer-events-none absolute bottom-[10%] left-0 hidden h-[10%] w-[40%] lg:block" viewBox="0 0 672 94" preserveAspectRatio="none">
+      <defs><linearGradient id="career-hero-gold"><stop stopColor="#b68234"/><stop offset=".45" stopColor="#f8d97d"/><stop offset=".8" stopColor="#dfb35c"/><stop offset="1" stopColor="#dfb35c" stopOpacity="0"/></linearGradient></defs>
+      <path d="M-4 20C186-24 396 10 676 90" fill="none" stroke="url(#career-hero-gold)" strokeWidth="4" vectorEffect="non-scaling-stroke"/>
+     </svg>
+     <div className="relative z-[1] px-5 pb-7 pt-10 sm:px-8 sm:pt-12 lg:w-[43%] lg:pb-[max(6rem,10%)] lg:pt-12 lg:pl-[3.65%]">
+      <p className="text-sm font-bold uppercase tracking-[.25em] text-[#efbd62] lg:text-[clamp(1rem,1.65vw,1.75rem)]">Careers at Orellis</p>
+      <h1 id="career-hero-title" className="mt-5 font-serif text-[clamp(2.3rem,7.4vw,4.5rem)] font-semibold leading-[1.03] tracking-[-.05em] lg:text-[clamp(3rem,5.35vw,6rem)]">Build your <span className="block italic text-[#efbd62]">next chapter</span> in healthcare.</h1>
+      <p className="mt-5 max-w-[33ch] text-lg font-medium leading-snug lg:text-[clamp(1.125rem,1.85vw,2rem)]">Your skills. Your purpose. A future built around the care you give.</p>
+      <p className="mt-4 max-w-[45ch] text-base leading-relaxed text-slate-100 lg:text-[clamp(1rem,1.25vw,1.375rem)]">Tell us about your experience, the settings where you’d like to work, and the schedule you’re looking for. We’ll explain what to expect from recruitment and credential review.</p>
+      <ul aria-label="Staffing categories" className="mt-5 flex flex-wrap gap-x-3 gap-y-1 text-sm font-semibold lg:text-base">{opportunities.flatMap(({roles})=>roles).map(([code,label])=><li key={code} className="flex items-center gap-2 not-first:before:size-1.5 not-first:before:rounded-full not-first:before:bg-[#efbd62]"><abbr title={label} className="no-underline">{code}</abbr></li>)}</ul>
+      <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2"><CareersInquiryLink/><a href="#career-opportunities" className="inline-flex min-h-11 items-center rounded-md text-sm font-semibold underline decoration-[#efbd62] underline-offset-4 focus-visible:outline-[#f3d88c]!">Explore staffing roles</a></div>
      </div>
-     <figure className="relative min-w-0 overflow-hidden rounded-2xl border border-[#a68b51] bg-[#092646]">
-      <div className="aspect-[16/11] overflow-hidden"><WebsitePhoto src="/images/website/care-professional.jpg" alt="Illustrative portrait of a healthcare professional outdoors" priority className="h-full w-full object-cover object-center"/></div>
-      <figcaption className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-[#ba9236] px-4 py-3 text-sm text-white sm:px-5"><span className="flex items-center gap-2 font-semibold"><AppIcon name="pin" className="!h-4 !w-4 text-[#efd38d]"/>Maryland opportunities</span><span className="text-slate-200">Illustrative image; not Orellis staff.</span></figcaption>
+     <figure className="relative min-w-0 lg:absolute lg:inset-y-0 lg:right-0 lg:w-[68.3%]">
+      <div className="relative aspect-[4/3] lg:absolute lg:inset-0 lg:aspect-auto">
+       <WebsitePhoto src={careersPhoto} alt="Illustrative portrait of three healthcare professionals wearing blue scrubs in a bright hallway" priority className="h-full w-full object-cover object-right-top"/>
+       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#081e36,transparent_18%)] lg:bg-[linear-gradient(90deg,#081e36_0%,#081e3670_12%,transparent_26%)]"/>
+       <svg aria-hidden="true" focusable="false" className="pointer-events-none absolute inset-x-0 bottom-0 h-[10%] w-full lg:hidden" viewBox="0 0 600 42" preserveAspectRatio="none"><path d="M-2 5C158-13 386 39 602 28" fill="none" stroke="#efbd62" strokeWidth="2" vectorEffect="non-scaling-stroke"/></svg>
+      </div>
+      <figcaption className="px-5 pb-3 pt-2 text-sm text-slate-200 sm:px-8 lg:absolute lg:right-3 lg:bottom-3 lg:rounded-md lg:bg-[#081e36] lg:px-3 lg:py-1.5">Illustrative image; not Orellis staff.</figcaption>
      </figure>
     </div>
-   </div>
+   </section>
    <section id="career-opportunities" tabIndex={-1} aria-labelledby="career-opportunities-title" className={`${wrap} scroll-mt-28 py-14 lg:py-20`}>
     <p className={eyebrow}>Professional opportunities</p><h2 id="career-opportunities-title" className={`${heading} mt-3`}>Roles you can ask about</h2><p className="mt-4 max-w-[63ch] text-base leading-7 text-slate-700">These are staffing categories, not current job postings. Tell us which role fits your experience so we can discuss whether there may be a match.</p>
     <div className="mt-7 grid gap-4 md:grid-cols-2">{opportunities.map(item=><article key={item.title} className="rounded-2xl border border-[#ded8c8] bg-white p-5 sm:p-7">
@@ -68,7 +79,7 @@ export function CareersPage(){
      <div><p className={eyebrow}>Before you reach out</p><h2 id="careers-faq" className={`${heading} mt-3`}>Common questions</h2></div>
      <div className="divide-y divide-[#ded8c8] border-y border-[#ded8c8]">{questions.map(q=><details key={q.question} className="group"><summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 rounded-md py-3 text-base font-semibold leading-6 [&::-webkit-details-marker]:hidden">{q.question}<span aria-hidden="true" className="shrink-0 text-xl text-[#795b16] group-open:hidden">+</span><span aria-hidden="true" className="hidden shrink-0 text-xl text-[#795b16] group-open:inline">−</span></summary><p className="pb-4 text-base leading-7 text-slate-700">{q.answer}</p></details>)}</div>
     </section>
-    <section aria-labelledby="careers-inquiry-title" className="mt-10 flex flex-wrap items-center justify-between gap-6 rounded-2xl bg-[#092646] p-5 text-white sm:p-8 lg:p-10"><div><h2 id="careers-inquiry-title" className="font-serif text-2xl font-semibold tracking-tight sm:text-3xl">Tell us what you’re looking for.</h2><p className="mt-2 max-w-lg text-base leading-7 text-slate-200">Start with your role, preferred setting, and availability. No documents are needed for this first step.</p></div><CareersInquiryLink onDark/></section>
+    <section aria-labelledby="careers-inquiry-title" className="mt-10 flex flex-wrap items-center justify-between gap-6 rounded-2xl bg-[#092646] p-5 text-white sm:p-8 lg:p-10"><div><h2 id="careers-inquiry-title" className="font-serif text-2xl font-semibold tracking-tight sm:text-3xl">Tell us what you’re looking for.</h2><p className="mt-2 max-w-lg text-base leading-7 text-slate-200">Start with your role, preferred setting, and availability. No documents are needed for this first step.</p></div><CareersInquiryLink/></section>
    </div>
   </main>
   <WebsiteFooter page="careers"/>

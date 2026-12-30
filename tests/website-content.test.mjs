@@ -73,6 +73,11 @@ test('the Professionals tab and service strip open the Careers page with a dedic
  assert.ok(home.includes("p.id==='professionals'?'/website/careers'"));
  assert.ok(main.includes(String.raw`/^\/website\/careers\/?$/.test(pathname) ? <CareersPage />`));
  assert.match(page,/<WebsiteHeader page="careers"\/>/);
+ assert.match(page,/<h1 id="career-hero-title"[^>]*font-serif[^>]*>Build your <span[^>]*>next chapter<\/span> in healthcare\.<\/h1>/);
+ assert.ok(page.includes('Tell us about your experience, the settings where you’d like to work, and the schedule you’re looking for. We’ll explain what to expect from recruitment and credential review.'));
+ assert.doesNotMatch(page,/after (launch|lunch)/i);
+ const photo=fs.readFileSync(new URL('../public/images/website/orellis-careers-team.webp',import.meta.url));
+ assert.equal(photo.toString('ascii',8,12),'WEBP');
  for(const role of ['RN','LPN','CNA','GNA','CMT'])assert.ok(page.includes(`['${role}',`));
  assert.ok(page.includes('/website?inquiry=careers#contact'));
  assert.match(page,/does not guarantee an interview, employment, or placement/);
