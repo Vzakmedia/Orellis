@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { AnimatedBrandMark } from '../BrandMark';
 import { AppIcon } from '../AppIcon';
 
@@ -25,15 +25,18 @@ export function WebsiteHeader({page='home'}:{page?:WebsitePage}){
  const base=page==='home'?'':'/website';
  const links=[['Facilities',`${base}#facilities`],['Professionals',`${base}#professionals`],['Home Care',`${base}#families`],['Technology',`${base}#technology`],['About us','/website/about'],['Contact',`${base}#contact`]];
  const current=(href:string)=>page==='about'&&href==='/website/about'?'page':page==='home'&&href===hash?'location':undefined;
- function followMobileLink(href:string){
-  setOpen(false);
-  if(href.startsWith('#')){
-   requestAnimationFrame(()=>{
-    const target=document.getElementById(href.slice(1));
-    if(target){if(!target.hasAttribute('tabindex'))target.setAttribute('tabindex','-1');target.focus({preventScroll:true});target.scrollIntoView();}
-    else trigger.current?.focus({preventScroll:true});
-   });
+ function followMobileLink(event:MouseEvent<HTMLAnchorElement>,href:string){
+  if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+  const target=href.startsWith('#')?document.getElementById(href.slice(1)):null;
+  if(target){
+   event.preventDefault();
+   if(window.location.hash!==href)window.history.pushState(null,'',href);
+   if(!target.hasAttribute('tabindex'))target.setAttribute('tabindex','-1');
+   target.focus({preventScroll:true});
+   target.scrollIntoView();
+   setHash(href);
   }
+  setOpen(false);
  }
  return <>
   <a href="#website-main" className="sr-only z-50 rounded-lg bg-white p-4 focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to main content</a>
@@ -43,7 +46,7 @@ export function WebsiteHeader({page='home'}:{page?:WebsitePage}){
     <nav aria-label="Main website" className="hidden items-center gap-1 lg:flex xl:gap-2">{links.map(([label,href])=><a key={href} href={href} aria-current={current(href)} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-2.5 text-sm font-semibold hover:bg-[#eee8d9] aria-[current=page]:bg-[#eee8d9] aria-[current=location]:bg-[#eee8d9] xl:px-3">{label}</a>)}</nav>
     <div className="flex shrink-0 items-center gap-2"><a href="/workspace" className={`${button} hidden whitespace-nowrap border border-[#092646] hover:bg-white sm:inline-flex`}>Sign in<AppIcon name="arrow" className="!h-4 !w-4"/></a><button type="button" ref={trigger} aria-label={open?'Close website menu':'Open website menu'} aria-expanded={open} aria-controls="website-menu" className={`${button} inline-flex border border-[#cdc5b4] bg-white lg:hidden`} onClick={()=>setOpen(v=>!v)} onKeyDown={e=>{if(e.key==='Escape'&&open)setOpen(false);}}>{open?'Close':'Menu'}</button></div>
    </div>
-   <nav id="website-menu" hidden={!open} aria-label="Mobile website" className={`${wrap} ${open?'grid':'hidden'} max-h-[calc(100dvh-5rem)] grid-cols-2 gap-2 overflow-y-auto border-t border-[#ded8c8] py-3 lg:hidden`} onKeyDown={e=>{if(e.key==='Escape'){setOpen(false);trigger.current?.focus();}}}>{[...links,['Maryland coverage',`${base}#coverage`],['Sign in','/workspace']].map(([label,href])=><a key={href} href={href} aria-current={current(href)} onClick={()=>followMobileLink(href)} className="flex min-h-12 min-w-0 items-center gap-2 rounded-lg border border-[#ded8c8] bg-white px-2.5 py-2 text-sm font-semibold hover:bg-[#eee8d9] aria-[current=page]:bg-[#eee8d9] aria-[current=location]:bg-[#eee8d9]">{label}<AppIcon name="arrow" className="ml-auto hidden !h-4 !w-4 shrink-0 sm:block"/></a>)}</nav>
+   <nav id="website-menu" hidden={!open} aria-label="Mobile website" className={`${wrap} ${open?'grid':'hidden'} max-h-[calc(100dvh-5rem)] grid-cols-2 gap-2 overflow-y-auto border-t border-[#ded8c8] py-3 lg:hidden`} onKeyDown={e=>{if(e.key==='Escape'){setOpen(false);trigger.current?.focus();}}}>{[...links,['Maryland coverage',`${base}#coverage`],['Sign in','/workspace']].map(([label,href])=><a key={href} href={href} aria-current={current(href)} onClick={event=>followMobileLink(event,href)} className="flex min-h-12 min-w-0 items-center gap-2 rounded-lg border border-[#ded8c8] bg-white px-2.5 py-2 text-sm font-semibold hover:bg-[#eee8d9] aria-[current=page]:bg-[#eee8d9] aria-[current=location]:bg-[#eee8d9]">{label}<AppIcon name="arrow" className="ml-auto hidden !h-4 !w-4 shrink-0 sm:block"/></a>)}</nav>
   </header>
  </>;
 }
