@@ -128,7 +128,7 @@ test('homepage places Services before Technology and Maryland coverage before th
  assert.match(home,/<section id="coverage"[\s\S]*?<\/section>\}\s*\{\(!home\|\|approach\)&&<ApproachSection/);
  const sections=['<HomepageHero/>','aria-label="Explore services"','id="services"','<TechnologySection/>','id="coverage"','<ApproachSection','id="contact"'];
  for(let index=1;index<sections.length;index++)assert.ok(home.indexOf(sections[index])>home.indexOf(sections[index-1]),sections[index]);
- for(const file of ['care-at-home.webp','care-team.jpg','care-professional.jpg']){
+ for(const file of ['care-at-home.webp','care-team.jpg','orellis-professional-recruitment.webp']){
   assert.ok(home.includes(file));
   assert.ok(fs.existsSync(new URL(`../public/images/website/${file}`,import.meta.url)));
  }
