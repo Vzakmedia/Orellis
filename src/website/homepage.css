@@ -19,6 +19,49 @@
  outline: 2px solid #926914;
  outline-offset: 3px;
 }
+.orellis-website .marketing-header {
+ transition: background-color .2s ease, box-shadow .2s ease;
+}
+.orellis-website .marketing-header[data-scrolled="true"] {
+ box-shadow: 0 4px 20px #09264614;
+}
+@supports (backdrop-filter: blur(1px)) {
+ .orellis-website .marketing-header[data-scrolled="true"] {
+  background-color: rgb(248 246 241 / 87%);
+  backdrop-filter: blur(16px) saturate(125%);
+ }
+}
+.orellis-website .marketing-wordmark [data-brand-mark="animated"] {
+ background-color: transparent;
+ mix-blend-mode: multiply;
+}
+.orellis-website :is(#website-main, #services, #facilities, #professionals, #families, #technology, #about, #coverage, #contact, #our-story) {
+ scroll-margin-top: 6.25rem;
+}
+.orellis-website .marketing-hero-copy {
+ position: relative;
+ isolation: isolate;
+}
+.orellis-website .marketing-hero-copy::before {
+ content: '';
+ position: absolute;
+ inset: 0;
+ z-index: -1;
+ pointer-events: none;
+ background: radial-gradient(ellipse at 18% 30%, #ebcf8c72, transparent 64%),
+             radial-gradient(ellipse at 70% 60%, #b9cbd865, transparent 62%);
+ opacity: .35;
+}
+@media (prefers-reduced-motion: no-preference) {
+ .orellis-website .marketing-hero-copy::before {
+  animation: orellis-hero-ambient 4.8s ease-in-out both;
+ }
+}
+@keyframes orellis-hero-ambient {
+ 0% { opacity: .12; transform: translateY(-3%) scale(.93); }
+ 52% { opacity: .62; transform: translateY(2%) scale(1); }
+ 100% { opacity: .35; transform: translateY(0) scale(1); }
+}
 @media (min-width: 1120px) {
  .orellis-website .marketing-panorama {
   display: flex;
