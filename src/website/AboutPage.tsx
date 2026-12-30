@@ -52,8 +52,6 @@ export function AboutPage(){
     </div>
    </AboutAnimatedSection>
    <div className={`${wrap} flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pt-4`}>
-    <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-sm text-slate-700"><a href="/website" className="inline-flex min-h-11 items-center rounded-lg underline underline-offset-4">Home</a><AppIcon name="chevron" className="!h-3 !w-3"/><span aria-current="page">About us</span></nav>
-    <p className="text-sm leading-6 text-slate-700">Illustrative imagery. Not Orellis staff or clients.</p>
     <a href={hero?.fields.cta_href||'#our-story'} className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-bold underline underline-offset-4">{hero?.fields.cta_label||'Discover our story'}<AppIcon name="arrow" className="!h-4 !w-4"/></a>
    </div>
    <section id="our-story" className={`${wrap} grid scroll-mt-6 gap-8 py-16 lg:grid-cols-[.7fr_1.3fr] lg:gap-20 lg:py-24`}>
