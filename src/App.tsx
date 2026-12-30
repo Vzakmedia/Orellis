@@ -9,6 +9,7 @@ import { ServiceBilling } from './ServiceBilling';
 import { PublicLogin } from './PublicLogin';
 import { AdminOnboarding } from './AdminOnboarding';
 import { AdminPublishing } from './AdminPublishing';
+import { AdminMessages } from './AdminMessages';
 import { AdminReadiness } from './AdminReadiness';
 import { AdminSqlSetup } from './AdminSqlSetup';
 import { PayrollExport } from './PayrollExport';
@@ -1369,7 +1370,7 @@ function FacilityApp({ onExit }: { onExit: () => void }) {
   </div></div>;
 }
 
-type AdminTab = 'Overview' | 'People' | 'Operations' | 'Billing' | 'Payroll' | 'Publishing' | 'Security' | 'Audit' | 'SQL library';
+type AdminTab = 'Overview' | 'People' | 'Operations' | 'Billing' | 'Payroll' | 'Messages' | 'Publishing' | 'Security' | 'Audit' | 'SQL library';
 type AdminAccount = { id: string; full_name: string; email: string; phone?:string; password_setup_required?:boolean; password_changed_at?:string|null; role: AccountRole | 'admin'; city: string; access_status: 'PENDING' | 'ACTIVE' | 'SUSPENDED'; auth_user_id: string | null; email_confirmed: boolean; last_sign_in_at: string | null };
 type AdminAudit = { id: string; target_profile_id: string; action: string; created_at: string; before_state: Record<string, string>; after_state: Record<string, string> };
 type AdminData = { profiles: AdminAccount[]; auth_users: { id: string; email: string; confirmed: boolean }[]; audit: AdminAudit[] };
@@ -1403,7 +1404,7 @@ function AdminApp({ onExit }: { onExit: () => void }) {
     ...(canOperations||canClinical||canFinance?[{label:'People' as const,icon:'Profile'}]:[]),
     ...(canOperations?[{label:'Operations' as const,icon:'Schedule'}]:[]),
     ...(canFinance?[{label:'Billing' as const,icon:'file'},{label:'Payroll' as const,icon:'file'}]:[]),
-    ...(canCommunications?[{label:'Publishing' as const,icon:'file'}]:[]),
+    ...(canCommunications?[{label:'Messages' as const,icon:'mail'},{label:'Publishing' as const,icon:'file'}]:[]),
     ...(platform?[{label:'Security' as const,icon:'fingerprint'},{label:'Audit' as const,icon:'Credentials'},{label:'SQL library' as const,icon:'file'}]:[]),
   ];
   async function load() {
@@ -1476,8 +1477,8 @@ function AdminApp({ onExit }: { onExit: () => void }) {
     <nav aria-label="Mobile administration navigation" className="grid shrink-0 grid-cols-3 gap-1 border-b border-slate-200 bg-white p-2 lg:hidden">{tabs.map(t => <button key={t.label} aria-current={tab === t.label ? 'page' : undefined} onClick={() => setTab(t.label)} className={`min-h-11 rounded-lg px-2 text-sm font-semibold ${focus} ${tab === t.label ? 'bg-navy text-white' : 'text-slate-600'}`}>{t.label}</button>)}</nav>
     <main ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
     <div className="mx-auto max-w-[1500px] space-y-6 px-4 py-6 sm:px-8 sm:py-8 xl:px-10">
-      <div className="flex flex-wrap items-start justify-between gap-5"><div className="max-w-3xl"><p className="mb-2 text-xs font-semibold uppercase tracking-[.16em] text-[#795b0c]">Orellis Care Partners</p><h1 className="text-3xl font-semibold tracking-tight">{({ Overview: 'Agency overview', People: 'People & access', Operations: 'Care operations', Billing: 'Billing & invoices', Payroll: 'Payroll export', Publishing: 'Website & mobile app', Security: 'Identity & security', Audit: 'Audit trail', 'SQL library':'SQL migration library' })[tab]}</h1><p className="mt-3 text-sm leading-6 text-slate-600">{tab === 'People' ? 'Your agency’s people, permissions, and account lifecycle. All in one place.' : tab === 'Security' ? 'Manage login invitations, password recovery, and multi-factor authentication.' : tab==='SQL library'?'Permanent administrator reference downloads. A migration appearing here does not mean it is pending.':'A connected workspace for your people, care delivery, and digital experience.'}</p></div><div className="flex flex-wrap gap-2">{tab === 'People' && <button onClick={() => security()} className={`min-h-11 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold ${focus}`}>Manage login security</button>}<button disabled={loading || busy} onClick={() => { void load(); }} className={`min-h-11 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold ${focus}`}>Refresh data</button></div></div>
-      <p aria-live="polite" className="text-sm text-slate-600">{loading ? 'Loading authorized records…' : loadedAt ? `Workspace data refreshed at ${loadedAt}` : 'Workspace not yet connected'}</p>
+      <div className="flex flex-wrap items-start justify-between gap-5"><div className="max-w-3xl"><p className="mb-2 text-xs font-semibold uppercase tracking-[.16em] text-[#795b0c]">Orellis Care Partners</p><h1 className="text-3xl font-semibold tracking-tight">{({ Overview: 'Agency overview', People: 'People & access', Operations: 'Care operations', Billing: 'Billing & invoices', Payroll: 'Payroll export', Messages: 'Enquiry inbox', Publishing: 'Website & mobile app', Security: 'Identity & security', Audit: 'Audit trail', 'SQL library':'SQL migration library' })[tab]}</h1><p className="mt-3 text-sm leading-6 text-slate-600">{tab === 'People' ? 'Your agency’s people, permissions, and account lifecycle. All in one place.' : tab === 'Security' ? 'Manage login invitations, password recovery, and multi-factor authentication.' : tab === 'Messages' ? 'Review and manage public website enquiries in one place.' : tab==='SQL library'?'Permanent administrator reference downloads. A migration appearing here does not mean it is pending.':'A connected workspace for your people, care delivery, and digital experience.'}</p></div><div className="flex flex-wrap gap-2">{tab === 'People' && <button onClick={() => security()} className={`min-h-11 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold ${focus}`}>Manage login security</button>}{tab !== 'Messages' && <button disabled={loading || busy} onClick={() => { void load(); }} className={`min-h-11 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold ${focus}`}>Refresh data</button>}</div></div>
+      {tab !== 'Messages' && <p aria-live="polite" className="text-sm text-slate-600">{loading ? 'Loading authorized records…' : loadedAt ? `Workspace data refreshed at ${loadedAt}` : 'Workspace not yet connected'}</p>}
       {error && <section role="alert" className="space-y-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm leading-6 text-red-800"><p className="break-words">{error}</p><Button secondary onClick={downloadAdminMigration}>Download admin setup SQL</Button></section>}
       {notice && <p role="status" className="rounded-xl bg-emerald-50 p-4 text-sm leading-6 text-emerald-800">{notice}</p>}
       {tab === 'Overview' && <>
@@ -1526,6 +1527,7 @@ function AdminApp({ onExit }: { onExit: () => void }) {
       {tab === 'Operations' && <AgencyManagement key={`operations-${commandStaffId||'board'}`} initialSection="shifts" initialStaffId={commandStaffId||undefined} embedded onChanged={() => { void load(); }} />}
       {tab === 'Billing' && <ServiceBilling />}
       {tab === 'Payroll' && <PayrollExport />}
+      {tab === 'Messages' && canCommunications && <AdminMessages />}
       {tab === 'Publishing' && <AdminPublishing onChanged={() => { void load(); }} />}
       {tab === 'Security' && <AdminSecurity key={securityPerson || 'security'} people={data.profiles} initialPerson={securityPerson} onChanged={() => { void load(); }} />}
       {tab === 'SQL library' && <AdminSqlSetup />}

@@ -9,6 +9,7 @@ const rules=await import(`data:text/javascript;base64,${Buffer.from(compiled).to
 const server=fs.readFileSync(new URL('../supabase/functions/server/resend-email.ts',import.meta.url),'utf8');
 const migration=fs.readFileSync(new URL('../supabase/migrations/20261218000000_website_email_inquiries.sql',import.meta.url),'utf8');
 const permissionsMigration=fs.readFileSync(new URL('../supabase/migrations/20270205000000_website_inquiry_service_role_permissions.sql',import.meta.url),'utf8');
+const inboxMigration=fs.readFileSync(new URL('../supabase/migrations/20270206000000_admin_inquiry_inbox.sql',import.meta.url),'utf8');
 const webhookMigration=fs.readFileSync(new URL('../supabase/migrations/20261222000000_resend_webhooks.sql',import.meta.url),'utf8');
 const webhook=fs.readFileSync(new URL('../supabase/functions/server/resend-webhook.ts',import.meta.url),'utf8');
 const form=fs.readFileSync(new URL('../src/website/WebsiteInquiryForm.tsx',import.meta.url),'utf8');
@@ -16,6 +17,8 @@ const form=fs.readFileSync(new URL('../src/website/WebsiteInquiryForm.tsx',impor
 const valid={requestId:'018f47a7-893b-7cc2-8f44-a6d9f14433dd',name:'Jordan Lee',email:'jordan@example.com',kind:'HOME_CARE',message:'I would like general information about services.',privacyAccepted:true,website:''};
 test('public inquiries are bounded and reject extra or malformed fields',()=>{
  assert.deepEqual(rules.parsePublicInquiry(valid),valid);
+ assert.equal(rules.parsePublicInquiry({...valid,pathway:'home-care'}).pathway,'home-care');
+ assert.equal(rules.parsePublicInquiry({...valid,pathway:'private'}),null);
  for(const value of [{...valid,name:'A'},{...valid,email:'bad'},{...valid,message:'short'},{...valid,kind:'CLINICAL'},{...valid,privateData:'x'}])assert.equal(rules.parsePublicInquiry(value),null);
  assert.equal(rules.safeHeader('safe\r\nBcc: attacker@example.com'),'safe Bcc: attacker@example.com');
 });
@@ -34,20 +37,32 @@ test('Resend credentials remain server-only and email uses the HTTPS API',()=>{
  assert.doesNotMatch(server,/Deno\.connectTls|HOSTINGER_SMTP_PASSWORD/);
  assert.doesNotMatch(form,/RESEND_API_KEY|api\.resend\.com/);
 });
-test('contact workflow stores before sending and reports acceptance without promising delivery',()=>{
- assert.match(server,/orellis_website_inquiries"\)\.insert[\s\S]*await sendInquiry/);
- assert.match(server,/Delivery and response time are not guaranteed/);
- assert.match(server,/recent\.count.*>=3/);
+const intake=server.slice(server.indexOf('resendEmail.on("POST"'),server.indexOf('async function administrator'));
+test('both public contact routes store enquiries without sending email',()=>{
+ assert.match(intake,/\["\/inquiries","\/email\/contact"\]/);
+ assert.match(intake,/orellis_website_inquiries"\)\.upsert[\s\S]*source_pathway[\s\S]*ignoreDuplicates:true/);
+ assert.match(intake,/recent\.count.*>=3/);
+ assert.doesNotMatch(intake,/sendInquiry|sendResendMail|deliverQueuedEmail|provider_id|RESEND_API_KEY/);
  assert.match(migration,/revoke all on public\.orellis_website_inquiries from public,anon,authenticated/);
  assert.match(form,/Do not include patient names, diagnoses, medications/);
+ assert.match(form,/\/make-server-34b2ba1e\/inquiries/);
 });
 test('only the server role has explicit inquiry access and storage failures stop before email',()=>{
  assert.match(permissionsMigration,/revoke all on table public\.orellis_website_inquiries from public, anon, authenticated/);
  assert.match(permissionsMigration,/grant select, insert, update on table public\.orellis_website_inquiries to service_role/);
  assert.match(server,/if\(existing\.error\)[\s\S]*?logInquiryStorageFailure\("lookup",input\.requestId,existing\.error\)/);
- assert.match(server,/if\(stored\.error\)[\s\S]*?logInquiryStorageFailure\("insert",input\.requestId,stored\.error\)[\s\S]*?No email was attempted\.",reference:input\.requestId/);
+ assert.match(intake,/if\(stored\.error\)[\s\S]*?logInquiryStorageFailure\("insert",input\.requestId,stored\.error\)[\s\S]*?Your inquiry could not be saved\.",reference:input\.requestId/);
  assert.match(server,/console\.error\("Website inquiry storage failed",\{operation,reference,code\}\)/);
  assert.match(form,/Your entries are still in the form/);
+});
+test('inbox listing and updates require verified Communications access and isolate read receipts by admin',()=>{
+ assert.equal(inboxMigration.match(/coalesce\(auth\.jwt\(\)->>'aal',''\) <> 'aal2'/g)?.length,2);
+ assert.equal(inboxMigration.match(/orellis_has_admin_permission\('communications\.manage'\) is not true/g)?.length,2);
+ assert.match(inboxMigration,/revoke all on table public\.orellis_website_inquiry_reads from public,anon,authenticated/);
+ assert.match(inboxMigration,/primary key\(inquiry_id,reader_id\)/);
+ assert.match(inboxMigration,/values\(target,auth\.uid\(\)\)/);
+ assert.match(inboxMigration,/where inquiry_id=target and reader_id=auth\.uid\(\)/);
+ assert.match(inboxMigration,/set workflow_status=next_status/);
 });
 test('public enquiries include the gateway credential and require a matching reference before showing success',()=>{
  assert.match(form,/apikey:publicAnonKey,Authorization:`Bearer \$\{publicAnonKey\}`/);
