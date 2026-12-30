@@ -26,6 +26,6 @@ export function HomepageHero(){
     <a href="#coverage" className="inline-flex min-h-11 items-center gap-2 pt-0 pr-0 pb-[7px] pl-[6px] text-sm font-semibold underline decoration-[#BA9236] underline-offset-4"><AppIcon name="pin" className="!h-4 !w-4 text-[#795b16]"/>Explore Maryland coverage</a>
    </div>
   </div>
-  <div className="min-[1120px]:hidden"><WebsitePhoto src={teamPhoto} alt={teamAlt} className="h-auto w-full"/></div>
+  <div className="marketing-mobile-photo min-[1120px]:hidden"><WebsitePhoto src={teamPhoto} alt={teamAlt} className="h-auto w-full"/></div>
  </section>;
 }

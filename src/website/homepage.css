@@ -15,6 +15,9 @@
  --home-gold: #e7c46a;
  --font-serif: Georgia, 'Times New Roman', serif;
 }
+.orellis-website.orellis-website-home {
+ --font-serif: 'Manrope', 'Inter', Arial, sans-serif;
+}
 .orellis-website :where(a, button, input, select, textarea, summary):focus-visible {
  outline: 2px solid #926914;
  outline-offset: 3px;
@@ -38,6 +41,10 @@
 .orellis-website :is(#website-main, #services, #facilities, #professionals, #families, #technology, #about, #coverage, #contact, #our-story) {
  scroll-margin-top: 6.25rem;
 }
+.orellis-website .marketing-mobile-photo {
+ position: relative;
+ border-bottom: 3px solid #BA9236;
+}
 @media (min-width: 1120px) {
  .orellis-website .marketing-panorama {
   display: flex;
@@ -47,6 +54,38 @@
   background-size: cover;
  }
  .orellis-website .marketing-hero-copy { max-width: min(40%, 35rem); }
+}
+@media (prefers-reduced-motion: no-preference) {
+ .orellis-website .marketing-mobile-photo::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -3px;
+  height: 3px;
+  pointer-events: none;
+ }
+ .orellis-website :is(.marketing-panorama, .marketing-mobile-photo)::after {
+  background: linear-gradient(104deg, transparent 18%, #ffe9a76e 42%, #fff7db 50%, #ffe9a76e 57%, transparent 78%) no-repeat;
+  background-size: 36% 100%;
+  animation: orellis-hero-trim-reflection 4.2s ease-in-out both;
+ }
+ @media (min-width: 1120px) {
+  @supports (mask-image: url('/images/website/orellis-hero-trim-mask.svg')) {
+   .orellis-website .marketing-panorama { position: relative; }
+   .orellis-website .marketing-panorama::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    mask: url('/images/website/orellis-hero-trim-mask.svg') right center / cover no-repeat;
+   }
+  }
+ }
+}
+@keyframes orellis-hero-trim-reflection {
+ 0% { background-position: -65% 0; opacity: 0; }
+ 14% { opacity: .8; }
+ 76% { opacity: .85; }
+ 100% { background-position: 165% 0; opacity: 0; }
 }
 .orellis-website .home-service-card { transition: transform .28s ease, box-shadow .28s ease, border-color .28s ease; }
 .orellis-website .home-service-card:hover { transform: translateY(-6px); border-color: #b59a54; box-shadow: 0 22px 50px -28px #0a224047; }
