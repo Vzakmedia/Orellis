@@ -39,10 +39,10 @@ export function HomeCarePage(){
    <section aria-labelledby="home-care-hero-title" className="border-b border-[#ba9236] bg-[#0b1e35] text-[#fcfaf5]">
     <div className="relative isolate mx-auto max-w-[1920px] lg:flex lg:min-h-[min(56.28vw,1080px)] lg:items-center">
      <div className="relative z-10 px-5 pb-7 pt-10 sm:px-8 sm:pt-12 lg:w-[42%] lg:pl-[3.85%] lg:pr-0 lg:pt-10 lg:pb-[max(5.5rem,8%)]">
-      <p className="text-sm font-bold uppercase tracking-[.3em] text-[#efbd62] lg:text-[clamp(1rem,1.75vw,1.875rem)]">Home Care</p>
-      <h1 id="home-care-hero-title" className="mt-5 font-serif text-[clamp(2.375rem,7.4vw,4.5rem)] font-semibold leading-[1.04] tracking-[-.05em] lg:text-[clamp(3rem,5.25vw,6rem)]">Care that feels <span className="block italic text-[#efbd62]">like home.</span></h1>
-      <p className="mt-5 max-w-[29ch] text-lg leading-snug sm:text-xl lg:text-[clamp(1.125rem,2vw,2.125rem)]">Compassion, dignity and personal attention, centered around the people who matter most.</p>
-      <ul aria-label="Home care topics" className="mt-6 flex flex-wrap gap-x-3 gap-y-2 text-sm font-semibold lg:text-base">{heroServices.map(topic=><li key={topic} className="flex items-center gap-2 not-first:before:size-1.5 not-first:before:rounded-full not-first:before:bg-[#efbd62]">{topic}</li>)}</ul>
+      <p className="text-sm font-bold uppercase tracking-[.3em] text-[#efbd62]">Home Care</p>
+      <h1 id="home-care-hero-title" className="mt-5 font-serif text-[clamp(2rem,8.75vw,2.625rem)] font-semibold leading-[1.08] tracking-[-.045em] sm:text-[clamp(2.3rem,4.35vw,4.55rem)] sm:leading-[1.03]">Care that feels <span className="block italic text-[#efbd62]">like home.</span></h1>
+      <p className="mt-5 max-w-[38ch] text-base leading-6">Compassion, dignity and personal attention, centered around the people who matter most.</p>
+      <ul aria-label="Home care topics" className="mt-6 flex flex-wrap gap-x-3 gap-y-2 text-sm font-semibold">{heroServices.map(topic=><li key={topic} className="flex items-center gap-2 not-first:before:size-1.5 not-first:before:rounded-full not-first:before:bg-[#efbd62]">{topic}</li>)}</ul>
       <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2"><AssessmentLink onDark/><a href="#home-care-services" className="inline-flex min-h-11 items-center rounded-md text-sm font-semibold underline decoration-[#efbd62] underline-offset-4 focus-visible:outline-[#f3d88c]!">Explore care options</a></div>
      </div>
      <figure className="relative min-w-0 lg:absolute lg:inset-0">

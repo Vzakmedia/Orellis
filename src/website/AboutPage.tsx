@@ -36,10 +36,10 @@ export function AboutPage(){
    <AboutAnimatedSection variant="hero">
     <div className="relative z-[2] px-5 pb-8 pt-12 sm:px-8 sm:pt-16 lg:flex lg:min-h-[max(35rem,56.28vw)] lg:items-center lg:px-[3.65vw] lg:py-14">
      <div>
-      <p className="text-[18px] font-bold uppercase tracking-[.32em] text-[#efb64c]">About Orellis</p>
-      <h1 className="mt-5 font-serif text-[clamp(2.125rem,7.5vw,4rem)] font-semibold leading-[1.02] tracking-[-.045em] lg:mt-[2vw] lg:text-[4.35vw]"><span className="block text-[50px]">Built around care.</span><span className="block text-[50px]">Driven by</span><span className="block text-[50px] text-[#efb64c]">people.</span></h1>
-      <p className="mt-6 max-w-[29ch] pr-[14px] text-[17px] leading-[1.25] lg:mt-[2.7vw] lg:max-w-[30vw]">Our mission is to connect compassionate care, dedicated professionals and the communities they serve.</p>
-      <div className="mt-7 lg:mt-[2.9vw]"><span aria-hidden="true" className="mb-4 block h-1 w-24 bg-[#efb64c] lg:mb-[1.65vw] lg:w-[9.6vw]"/><p className="max-w-[35vw] text-sm leading-snug max-lg:max-w-none lg:text-[1.32vw]">Better Care. Stronger Workforce. Healthier Communities.</p></div>
+      <p className="text-sm font-bold uppercase tracking-[.32em] text-[#efb64c]">About Orellis</p>
+      <h1 className="mt-5 font-serif text-[clamp(2rem,8.75vw,2.625rem)] font-semibold leading-[1.08] tracking-[-.045em] sm:text-[clamp(2.3rem,4.35vw,50px)] sm:leading-[1.03] lg:mt-[2vw]"><span className="block">Built around care.</span><span className="block">Driven by</span><span className="block text-[#efb64c]">people.</span></h1>
+      <p className="mt-6 max-w-[29ch] pr-[14px] text-base leading-6 lg:mt-[2.7vw] lg:max-w-[30vw]">Our mission is to connect compassionate care, dedicated professionals and the communities they serve.</p>
+      <div className="mt-7 lg:mt-[2.9vw]"><span aria-hidden="true" className="mb-4 block h-1 w-24 bg-[#efb64c] lg:mb-[1.65vw] lg:w-[9.6vw]"/><p className="max-w-[35vw] text-sm leading-6 max-lg:max-w-none">Better Care. Stronger Workforce. Healthier Communities.</p></div>
      </div>
     </div>
     <div className="relative lg:absolute lg:inset-0">

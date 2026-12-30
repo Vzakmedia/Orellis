@@ -46,11 +46,11 @@ export function CareersPage(){
       <path d="M-4 20C186-24 396 10 676 90" fill="none" stroke="url(#career-hero-gold)" strokeWidth="4" vectorEffect="non-scaling-stroke"/>
      </svg>
      <div className="relative z-20 px-5 pb-7 pt-10 sm:px-8 sm:pt-12 lg:w-[37%] lg:pb-[max(6rem,10%)] lg:pt-12 lg:pr-0 lg:pl-[3.65%]">
-      <p className="text-sm font-bold uppercase tracking-[.25em] text-[#efbd62] lg:text-[clamp(1rem,1.65vw,1.75rem)]">Careers at Orellis</p>
-      <h1 id="career-hero-title" className="mt-5 font-serif text-[clamp(2.3rem,7.4vw,4.5rem)] font-semibold leading-[1.03] tracking-[-.05em] lg:text-[clamp(3rem,5.35vw,6rem)]">Build your <span className="block italic text-[#efbd62]">next chapter</span> in healthcare.</h1>
-      <p className="mt-5 max-w-[33ch] text-lg font-medium leading-snug lg:text-[clamp(1.125rem,1.85vw,2rem)]">Your skills. Your purpose. A future built around the care you give.</p>
-      <p className="mt-4 max-w-[45ch] text-base leading-relaxed text-slate-100 lg:text-[clamp(1rem,1.25vw,1.375rem)]">Tell us about your experience, the settings where you’d like to work, and the schedule you’re looking for. We’ll explain what to expect from recruitment and credential review.</p>
-      <ul aria-label="Staffing categories" className="mt-5 flex flex-wrap gap-x-3 gap-y-1 text-sm font-semibold lg:text-base">{opportunities.flatMap(({roles})=>roles).map(([code,label])=><li key={code} className="flex items-center gap-2 not-first:before:size-1.5 not-first:before:rounded-full not-first:before:bg-[#efbd62]"><abbr title={label} className="no-underline">{code}</abbr></li>)}</ul>
+      <p className="text-sm font-bold uppercase tracking-[.25em] text-[#efbd62]">Careers at Orellis</p>
+      <h1 id="career-hero-title" className="mt-5 font-serif text-[clamp(2rem,8.75vw,2.625rem)] font-semibold leading-[1.08] tracking-[-.045em] sm:text-[clamp(2.3rem,4.35vw,4.55rem)] sm:leading-[1.03]">Build your <span className="block italic text-[#efbd62]">next chapter</span> in healthcare.</h1>
+      <p className="mt-5 max-w-[33ch] text-lg font-medium leading-snug sm:text-xl md:text-[1.375rem]">Your skills. Your purpose. A future built around the care you give.</p>
+      <p className="mt-4 max-w-[45ch] text-base leading-6 text-slate-100">Tell us about your experience, the settings where you’d like to work, and the schedule you’re looking for. We’ll explain what to expect from recruitment and credential review.</p>
+      <ul aria-label="Staffing categories" className="mt-5 flex flex-wrap gap-x-3 gap-y-1 text-sm font-semibold">{opportunities.flatMap(({roles})=>roles).map(([code,label])=><li key={code} className="flex items-center gap-2 not-first:before:size-1.5 not-first:before:rounded-full not-first:before:bg-[#efbd62]"><abbr title={label} className="no-underline">{code}</abbr></li>)}</ul>
       <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2"><CareersInquiryLink/><a href="#career-opportunities" className="inline-flex min-h-11 items-center rounded-md text-sm font-semibold underline decoration-[#efbd62] underline-offset-4 focus-visible:outline-[#f3d88c]!">Explore staffing roles</a></div>
      </div>
      <figure className="pointer-events-none relative z-10 min-w-0 lg:absolute lg:inset-0">

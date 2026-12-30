@@ -42,10 +42,10 @@ export function FacilitiesPage(){
    <section aria-labelledby="facility-hero-title" className="border-b border-[#ba9236] bg-[#081e36] text-[#fcfaf5]">
     <div className="relative isolate mx-auto max-w-[1920px] overflow-hidden lg:flex lg:min-h-[min(56.28vw,1080px)] lg:items-center">
      <div className="relative z-[1] px-5 pb-7 pt-10 sm:px-8 sm:pt-12 lg:w-[47%] lg:py-14 lg:pl-[3.65%]">
-      <p className="text-sm font-bold uppercase tracking-[.25em] text-[#efbd62] lg:text-[clamp(1rem,1.65vw,1.75rem)]">Facility partnerships</p>
-      <h1 id="facility-hero-title" className="mt-5 font-serif text-[clamp(2.45rem,7.4vw,4.5rem)] font-semibold leading-[1.03] tracking-[-.05em] lg:mt-[2.55vw] lg:text-[clamp(3rem,5.75vw,6.3rem)]">Confidence in <span className="block italic text-[#efbd62]">every shift.</span></h1>
-      <p className="mt-5 max-w-[28ch] text-lg leading-snug sm:text-xl lg:mt-[2.5vw] lg:text-[clamp(1.125rem,2.14vw,2.3rem)]">A people-first approach to healthcare staffing, built around the needs of your facility.</p>
-      <ul className="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold leading-snug lg:mt-[2.3vw] lg:text-[clamp(.875rem,1.4vw,1.5rem)]">{facilitySettings.map(setting=><li key={setting} className="flex items-center gap-2 before:size-1.5 before:shrink-0 before:rounded-full before:bg-[#efbd62]">{setting}</li>)}</ul>
+      <p className="text-sm font-bold uppercase tracking-[.25em] text-[#efbd62]">Facility partnerships</p>
+      <h1 id="facility-hero-title" className="mt-5 font-serif text-[clamp(2rem,8.75vw,2.625rem)] font-semibold leading-[1.08] tracking-[-.045em] sm:text-[clamp(2.3rem,4.35vw,4.55rem)] sm:leading-[1.03] lg:mt-[2.55vw]">Confidence in <span className="block italic text-[#efbd62]">every shift.</span></h1>
+      <p className="mt-5 max-w-[38ch] text-base leading-6 lg:mt-[2.5vw]">A people-first approach to healthcare staffing, built around the needs of your facility.</p>
+      <ul className="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold leading-snug lg:mt-[2.3vw]">{facilitySettings.map(setting=><li key={setting} className="flex items-center gap-2 before:size-1.5 before:shrink-0 before:rounded-full before:bg-[#efbd62]">{setting}</li>)}</ul>
       <div className="mt-6"><RequestLink/></div>
      </div>
      <figure className="relative min-w-0 lg:absolute lg:inset-0">
