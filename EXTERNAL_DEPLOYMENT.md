@@ -41,27 +41,33 @@ assets, not a remote live website shell. It keeps the existing login gate and
 does not add push, offline data caching, any new location permission, or a
 native sign-in callback.
 
-1. Use Node 22+ and the pnpm version specified by the project. The organization
-   must choose an available, permanent app identifier and own its Apple and
-   Google developer accounts. Set `ORELLIS_MOBILE_APP_ID` in the **local build
-   terminal**, using the exact same identifier each time. This is an identifier,
-   not a secret. Do not use example application IDs for a store artifact.
-2. Run `pnpm prepare:mobile`, then generate and synchronize the projects:
+1. Use Node 22+ and the project's pnpm version. The native projects use the
+   approved permanent identifier **`org.orellis.care`**. In the company's
+   [Apple Developer account](https://developer.apple.com/account/), register
+   that explicit Bundle ID and use it when creating the app in
+   [App Store Connect](https://appstoreconnect.apple.com/). In the company's
+   [Google Play Console](https://play.google.com/console/), create the app;
+   its first Android App Bundle will use that package name. If either ID is
+   already assigned outside the organization, stop rather than uploading.
+2. Both native projects are included. Prepare and sync their web assets:
    ```sh
-   pnpm exec cap add ios       # On a Mac, once per native project
-   pnpm exec cap add android   # Once per native project
+   pnpm install --frozen-lockfile
+   pnpm prepare:mobile
    pnpm exec cap sync
    ```
-   Keep generated native projects under the organization's change control once
-   icons, signing, entitlements or build settings are customized. On subsequent
-   builds, rerun `pnpm prepare:mobile` then `pnpm exec cap sync`; do not rerun
-   `cap add` on an existing project.
+   Do not rerun `cap add`. On subsequent builds, rerun `pnpm prepare:mobile`
+   then `pnpm exec cap sync`. If the approved web emblem changes, update the
+   native launcher and splash assets with `node scripts/brand-native-assets.mjs`
+   on a machine with ImageMagick.
 3. On macOS with a supported Xcode toolchain, open `pnpm exec cap open ios`,
    choose the organization signing team, configure icons and build number, and
    archive for **TestFlight internal testing**. On a supported Android Studio,
    JVM and Android SDK, use `pnpm exec cap open android`, configure icons and
    version code, and generate a signed Android App Bundle for **Play Console
    internal testing**. Keep signing keys and credentials out of the repository.
+   The native defaults are version **1.0**, build **1** on both platforms.
+   Keep distribution limited to invited internal testers; don't promote the
+   release to a public track.
 4. Before distributing even an internal build, verify on real devices:
    cold start, sign-in and sign-out with dedicated non-clinical accounts,
    session expiry, authenticator prompts, navigation and Android back behavior,
