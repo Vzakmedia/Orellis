@@ -11,7 +11,24 @@
 @media (prefers-reduced-motion: reduce) {
  .orellis-website .about-background-art * { animation: none !important; }
 }
-.orellis-website { --home-gold: #e7c46a; }
+.orellis-website {
+ --home-gold: #e7c46a;
+ --font-serif: Georgia, 'Times New Roman', serif;
+}
+.orellis-website :where(a, button, input, select, textarea, summary):focus-visible {
+ outline: 2px solid #926914;
+ outline-offset: 3px;
+}
+@media (min-width: 1120px) {
+ .orellis-website .marketing-panorama {
+  display: flex;
+  min-height: clamp(550px, 41.66vw, 850px);
+  background-image: url('/images/website/orellis-hero.webp');
+  background-position: right center;
+  background-size: cover;
+ }
+ .orellis-website .marketing-hero-copy { max-width: min(40%, 35rem); }
+}
 .orellis-website .home-service-card { transition: transform .28s ease, box-shadow .28s ease, border-color .28s ease; }
 .orellis-website .home-service-card:hover { transform: translateY(-6px); border-color: #b59a54; box-shadow: 0 22px 50px -28px #0a224047; }
 .orellis-website .home-service-photo { transition: transform .7s ease; }
