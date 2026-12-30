@@ -15,7 +15,7 @@
  --home-gold: #e7c46a;
  --font-serif: Georgia, 'Times New Roman', serif;
 }
-.orellis-website.orellis-website-home {
+.orellis-website:is(.orellis-website-home, .oww-about) {
  --font-serif: 'Manrope', 'Inter', Arial, sans-serif;
 }
 .orellis-website :where(a, button, input, select, textarea, summary):focus-visible {

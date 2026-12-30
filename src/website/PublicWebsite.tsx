@@ -7,11 +7,12 @@ import { usePublicContent } from './usePublicContent';
 import { HomepageHero, WebsitePhoto } from './HomepageHero';
 import { ApproachSection } from './ApproachSection';
 import { WebsiteHeader, WebsiteFooter } from './WebsiteChrome';
-import { getWebsiteInquiry } from './about-content';
+import { getWebsiteInquiry, homeCareNotice, staffingNotice } from './about-content';
 import { cmsSection } from '../content-cms';
 import { usePublicCms } from './usePublicCms';
 import { WebsiteInquiryForm } from './WebsiteInquiryForm';
 import { useMarketingMetadata } from './useMarketingMetadata';
+import { TechnologySection } from './TechnologySection';
 import './homepage.css';
 
 const link='inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#946e14] focus-visible:ring-offset-4';
@@ -23,9 +24,9 @@ const eyebrow='text-sm font-semibold uppercase tracking-[.15em] text-[#795b16]';
 const heading='font-serif text-3xl font-semibold leading-tight tracking-tight sm:text-4xl lg:text-5xl';
 const roles=['RN','LPN','CNA','GNA','CMT'];
 const pathways=[
- {id:'families',icon:'heart',label:'Care at home',tag:'For individuals & families',title:'A little support. A lot more peace of mind.',body:'Start a conversation about personal care, companionship, or support with day-to-day routines. We can discuss your needs and explain the next steps.',note:'Home care is subject to Maryland Residential Service Agency (RSA) licensing and authorized scope.',cta:'Discuss care at home',photo:'care-at-home.webp',alt:'Illustration of a caregiver and an older adult talking at home'},
- {id:'facilities',icon:'Home',label:'Facility partnerships',tag:'For facility partners',title:'People who help your team move forward.',body:'Discuss coverage needs for your facility, from individual shifts to longer-term scheduling. These are intended staffing categories, not a live roster.',note:'Facility staffing is subject to Maryland Health Care Staff Agency (HCSA) licensing and authorized scope.',cta:'Discuss staffing needs',photo:'care-team.jpg',alt:'Stock photograph of a healthcare professional using a phone'},
- {id:'professionals',icon:'Credentials',label:'Healthcare professionals',tag:'For healthcare professionals',title:'Meaningful work. A more connected day.',body:'Tell us about your experience and credentials. Our team can explain screening, credential review, and next steps. An inquiry does not guarantee work or placement.',note:'Staffing opportunities are subject to review, availability, and authorized HCSA scope.',cta:'Connect with our team',photo:'care-professional.jpg',alt:'Stock portrait of a healthcare professional outdoors'},
+ {id:'facilities',icon:'Home',label:'Facilities',tag:'Healthcare staffing',title:'Plan coverage for your facility.',body:'Tell us the care setting, roles, and dates you’re planning for. We’ll discuss whether the request is within scope and what the next steps involve.',steps:['Discuss single shifts or multi-day coverage','Outline unit needs and role requirements','Ask about credential review and scheduling'],noticeLabel:'Staffing licensing notice',note:staffingNotice,cta:'Discuss staffing needs',inquiry:'facility-staffing',photo:'care-team.jpg',alt:'Stock photograph of a healthcare professional using a phone'},
+ {id:'professionals',icon:'Credentials',label:'Professionals',tag:'Professional recruitment',title:'Bring your experience to Maryland care teams.',body:'Introduce yourself, your credentials, and the settings where you’d like to work. Our team can explain screening, credential review, and onboarding.',steps:['Share your role and preferred work setting','Discuss screening and credential requirements','Learn how the web workspace supports your schedule'],noticeLabel:'Staffing and recruitment notice',note:'Opportunities are subject to review, availability, and authorized HCSA scope. An inquiry does not guarantee employment or placement.',cta:'Ask about opportunities',inquiry:'careers',photo:'care-professional.jpg',alt:'Stock portrait of a healthcare professional outdoors'},
+ {id:'families',icon:'heart',label:'Home Care',tag:'For individuals & families',title:'Find out what support at home could look like.',body:'Tell us what would make daily life easier. We can explain what an assessment involves and whether the support you’re seeking is within scope.',steps:['Discuss companionship and daily routines','Ask about personal care and assessment','Confirm local availability and next steps'],noticeLabel:'Home care licensing notice',note:homeCareNotice,cta:'Discuss care at home',inquiry:'home-care',photo:'care-at-home.webp',alt:'Illustration of a caregiver and an older adult talking at home'},
 ];
 const questions=[
  {q:'Where in Maryland can I request services?',a:'We welcome inquiries from every Maryland region, including all 23 counties and Baltimore City. Specific services, staff availability, scheduling, and eligibility must be confirmed directly with Orellis.'},
@@ -43,14 +44,15 @@ export function PublicWebsite(){
  const inquiry=getWebsiteInquiry(window.location.search);
  const communities=marylandCommunities.filter(c=>c.region===region);
  const counties=[...new Set(communities.map(c=>c.county))].sort();
- useMarketingMetadata('Maryland Healthcare Staffing | Orellis Group LLC','Explore Maryland healthcare staffing, professional onboarding, and home care inquiries with Orellis Group LLC. Services are subject to applicable licensing and authorized scope.');
+ useMarketingMetadata('Maryland Healthcare Staffing & Home Care | Orellis Group LLC','Explore Maryland facility staffing, healthcare career inquiries, and home care. See how the Orellis mobile web workspace supports professionals, facilities, and families.','/website');
  return <div className="orellis-website orellis-website-home min-h-dvh bg-[#F8F6F1] font-sans text-[#092646]">
   <WebsiteHeader/>
   <main id="website-main">
    <HomepageHero/>
    <nav aria-label="Explore services" className="border-b border-[#ded8c8] bg-[#eeeade]">
-    <div className={`${wrap} grid divide-y divide-[#d8cfba] py-2 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:py-4`}>
-     {pathways.map(p=><a key={p.id} href={`#${p.id}`} className="group flex min-h-12 min-w-0 items-center gap-3 px-3 py-2.5 text-sm font-semibold hover:bg-[#F8F6F1] sm:px-4"><AppIcon name={p.icon} className="!h-5 !w-5 shrink-0 text-[#795b16]"/>{p.label}<AppIcon name="arrow" className="ml-auto !h-4 !w-4 shrink-0 text-[#795b16]"/></a>)}
+    <div className={`${wrap} grid grid-cols-2 gap-1 py-2 lg:grid-cols-4 lg:py-4`}>
+     {pathways.map(p=><a key={p.id} href={`#${p.id}`} className="flex min-h-12 min-w-0 items-center gap-1.5 rounded-lg px-2 py-2.5 text-sm font-semibold hover:bg-[#F8F6F1] sm:gap-3 sm:px-4"><AppIcon name={p.icon} className="!h-4 !w-4 shrink-0 text-[#795b16]"/>{p.label}<AppIcon name="arrow" className="ml-auto hidden !h-4 !w-4 shrink-0 text-[#795b16] sm:block"/></a>)}
+     <a href="#technology" className="flex min-h-12 min-w-0 items-center gap-1.5 rounded-lg px-2 py-2.5 text-sm font-semibold hover:bg-[#F8F6F1] sm:gap-3 sm:px-4"><svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0 text-[#795b16]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/></svg>Technology<AppIcon name="arrow" className="ml-auto hidden !h-4 !w-4 shrink-0 text-[#795b16] sm:block"/></a>
     </div>
    </nav>
    <section id="services" aria-labelledby="marketing-services-title" className={`${wrap} scroll-mt-6 py-14 lg:py-20`}>
@@ -58,16 +60,17 @@ export function PublicWebsite(){
      <div><p className={eyebrow}>{servicesIntro?.fields.eyebrow||'A place for you'}</p><h2 id="marketing-services-title" className={`${heading} mt-3 max-w-xl whitespace-pre-wrap`}>{servicesIntro?.fields.title||'Different needs. The same human approach.'}</h2></div>
      <p className="max-w-sm whitespace-pre-wrap text-base leading-7 text-slate-700">{servicesIntro?.fields.body||'Whether you’re looking for support or ready to offer it, let’s start with a conversation.'}</p>
     </div>
-    <div className="grid gap-5 lg:grid-cols-3">{pathways.map(p=><article id={p.id} key={p.id} className="home-service-card flex min-w-0 scroll-mt-6 flex-col overflow-hidden rounded-2xl border border-[#ded8c8] bg-white">
+    <div className="grid gap-5 lg:grid-cols-3">{pathways.map(p=><article id={p.id} tabIndex={-1} aria-labelledby={`${p.id}-title`} key={p.id} className="home-service-card flex min-w-0 scroll-mt-6 flex-col overflow-hidden rounded-2xl border border-[#ded8c8] bg-white">
      <div className="aspect-[16/10] overflow-hidden border-b border-[#ded8c8]">
       <WebsitePhoto src={`/images/website/${p.photo}`} alt={p.alt} className="home-service-photo h-full w-full object-cover object-center"/>
      </div>
      <div className="flex flex-1 flex-col p-5 sm:p-6">
       <p className="flex items-center gap-2 text-sm font-semibold text-[#795b16]"><AppIcon name={p.icon} className="!h-4 !w-4 shrink-0"/>{p.tag}</p>
-      <h3 className="mt-3 font-serif text-2xl font-semibold leading-tight">{p.title}</h3><p className="mt-3 text-sm leading-7 text-slate-700">{p.body}</p>
+      <h3 id={`${p.id}-title`} className="mt-3 font-serif text-2xl font-semibold leading-tight">{p.title}</h3><p className="mt-3 text-sm leading-7 text-slate-700">{p.body}</p>
+      <ul className="mt-4 space-y-2 text-sm leading-6 text-slate-700">{p.steps.map(step=><li key={step} className="flex items-start gap-2"><AppIcon name="check" className="mt-1 !h-4 !w-4 shrink-0 text-[#795b16]"/>{step}</li>)}</ul>
       {p.id!=='families'&&<ul aria-label="Intended staffing categories" className="mt-4 flex flex-wrap gap-1.5">{roles.map(role=><li key={role} className="rounded bg-[#f2eee5] px-2 py-1 text-sm font-semibold">{role}</li>)}</ul>}
-      <p className="mb-5 mt-4 border-t border-[#e8e2d6] pt-3 text-sm leading-6 text-slate-700">{p.note}</p>
-      <a href="#contact" className={`${secondary} mt-auto justify-between`}>{p.cta}<AppIcon name="arrow" className="!h-4 !w-4 shrink-0"/></a>
+      <div className="mb-5 mt-4 rounded-lg border border-[#e8e2d6] bg-[#faf8f2] p-3 text-sm leading-6 text-slate-700"><p className="font-semibold text-[#795b16]">{p.noticeLabel}</p><p>{p.note}</p></div>
+      <a href={`/website?inquiry=${p.inquiry}#contact`} className={`${secondary} mt-auto justify-between`}>{p.cta}<AppIcon name="arrow" className="!h-4 !w-4 shrink-0"/></a>
      </div>
     </article>)}</div>
     <p className="mt-4 text-sm leading-6 text-slate-700">Imagery is illustrative and does not depict Orellis staff or clients. An inquiry does not book care, reserve staff, or confirm availability.</p>
@@ -80,7 +83,8 @@ export function PublicWebsite(){
      {region&&<ul className="mt-3 flex flex-wrap gap-2">{counties.map(c=><li key={c} className="rounded-md bg-[#f5f3ec] px-2.5 py-1.5 text-sm">{c}{c==='Baltimore City'||c==='Baltimore County'?'':' County'}</li>)}</ul>}
     </div>
    </div></section>}
-   <section id="technology" aria-labelledby="website-workspace-title" className="border-y border-[#ded8c8] bg-[#eeeade]">
+   <TechnologySection/>
+   <section aria-labelledby="website-workspace-title" className="border-b border-[#ded8c8] bg-[#eeeade]">
     <div className={`${wrap} grid items-center gap-5 py-10 lg:grid-cols-[1fr_auto] lg:gap-12`}>
      <div><p className={eyebrow}>{workspace?.fields.eyebrow||'Already connected?'}</p><h2 id="website-workspace-title" className="mt-3 whitespace-pre-wrap font-serif text-3xl font-semibold leading-tight tracking-tight">{workspace?.fields.title||'Your Orellis workspace is here.'}</h2><p className="mt-3 max-w-2xl text-sm leading-7 text-slate-700">Use your assigned account to access the tools and records authorized for your role on mobile or desktop. No download is needed.</p></div>
      <div className="flex flex-wrap gap-3"><a href={workspace?.fields.cta_href||'/workspace'} className={primary}>{workspace?.fields.cta_label||'Sign in to your workspace'}<AppIcon name="arrow" className="!h-4 !w-4 shrink-0"/></a><a href="/agencies" className={secondary}>Existing agency workspace</a></div>

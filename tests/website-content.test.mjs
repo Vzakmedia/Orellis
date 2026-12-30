@@ -14,6 +14,7 @@ const {getWebsiteInquiry}=await import(`data:text/javascript;base64,${Buffer.fro
 test('About page inquiry links show context without confirming bookings',()=>{
  assert.match(getWebsiteInquiry('?inquiry=home-care').body,/No assessment has been scheduled/);
  assert.match(getWebsiteInquiry('?inquiry=facility-staffing').body,/No coverage or clinician assignment has been confirmed/);
+ assert.match(getWebsiteInquiry('?inquiry=careers').body,/No employment or placement has been confirmed/);
  for(const search of ['', '?inquiry=unknown', '?inquiry=<script>alert(1)</script>', '?inquiry=__proto__'])assert.equal(getWebsiteInquiry(search),null);
 });
 test('website header and footer share the separate About page route',()=>{
@@ -41,7 +42,7 @@ test('public navigation retains legal destinations and the technology anchor',()
   assert.ok(chrome.includes(path),path);
  }
  assert.ok(chrome.includes('`${base}#technology`'));
- assert.match(home,/<section id="technology"[^>]*aria-labelledby="website-workspace-title"/);
+ assert.match(home,/<TechnologySection\/>/);
  for(const file of ['orellis-hero.webp','orellis-team.webp']){
   const image=fs.readFileSync(new URL(`../public/images/website/${file}`,import.meta.url));
   assert.equal(image.toString('ascii',8,12),'WEBP');
@@ -49,9 +50,8 @@ test('public navigation retains legal destinations and the technology anchor',()
 });
 test('homepage follows the published service-first flow while preserving the current hero',()=>{
  const home=fs.readFileSync(new URL('../src/website/PublicWebsite.tsx',import.meta.url),'utf8');
- const sections=['<HomepageHero/>','aria-label="Explore services"','id="services"','<ApproachSection','id="coverage"','id="technology"','id="contact"'];
+ const sections=['<HomepageHero/>','aria-label="Explore services"','id="services"','<ApproachSection','id="coverage"','<TechnologySection/>','id="contact"'];
  for(let index=1;index<sections.length;index++)assert.ok(home.indexOf(sections[index])>home.indexOf(sections[index-1]),sections[index]);
- assert.doesNotMatch(home,/<TechnologySection\/>/);
  for(const file of ['care-at-home.webp','care-team.jpg','care-professional.jpg']){
   assert.ok(home.includes(file));
   assert.ok(fs.existsSync(new URL(`../public/images/website/${file}`,import.meta.url)));
@@ -73,14 +73,19 @@ test('Technology renders three linked role tabs and selects only Professionals b
  }
  assert.equal((technologyMarkup.match(/hidden=""/g)||[]).length,2);
 });
-test('Technology uses ten local, lazy, dimensioned demo screenshots with clear disclosures',()=>{
- const files=['caregiver-home','caregiver-shifts','facility-overview','facility-request','facility-roster','facility-timecard','family-home','family-schedule','family-care-log','workspace-sign-in'];
- assert.equal((technologyMarkup.match(/<img /g)||[]).length,files.length);
+test('Technology uses transparent local screenshots and distinguishes the desktop mockup from the live workspace',()=>{
+ const files=['caregiver-home','caregiver-shifts','facility-overview','facility-request','facility-roster','facility-timecard','family-home','family-schedule','family-care-log','family-next-visit','family-care-team','family-account','family-recipient','workspace-sign-in'];
+ assert.equal((technologyMarkup.match(/<img /g)||[]).length,3);
  for(const file of files){
   const asset=fs.readFileSync(new URL(`../public/images/website/technology/${file}.webp`,import.meta.url));
   assert.equal(asset.toString('ascii',8,12),'WEBP');
-  assert.match(technologyMarkup,new RegExp(`<img src="/images/website/technology/${file}\\.webp" width="[0-9]+" height="[0-9]+" loading="lazy" decoding="async" alt="[^"]+"`));
+  assert.equal(asset.toString('ascii',12,16),'VP8X');
+  assert.ok(asset[20]&0x10,`${file} should have an alpha channel`);
+  assert.ok(technologySource.includes(`${file}.webp`));
  }
+ for(const file of ['caregiver-home','facility-overview','family-home'])assert.match(technologyMarkup,new RegExp(`<img src="/images/website/technology/${file}\\.webp" width="[0-9]+" height="[0-9]+" loading="lazy" decoding="async" alt="[^"]+"`));
+ assert.match(technologyMarkup,/role="group" aria-label="Device view"/);
+ assert.match(technologySource,/Illustrative desktop mockup · Not a live dashboard/);
  assert.equal((technologyMarkup.match(/Actual Orellis demo interface\. Sample data only; no live clinical records, location tracking or performance metrics shown\./g)||[]).length,2);
  assert.doesNotMatch(technologyMarkup,/<iframe|href="\/workspace/);
 });

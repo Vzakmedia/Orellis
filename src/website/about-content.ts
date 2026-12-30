@@ -1,6 +1,8 @@
+export const homeCareNotice='Home care is subject to Maryland Residential Service Agency (RSA) licensing and authorized scope.';
+export const staffingNotice='Facility staffing is subject to Maryland Health Care Staff Agency (HCSA) licensing and authorized scope.';
 export const aboutDivisions=[
- {name:'Orellis Home Care',subtitle:'A separate pathway for individuals and families',icon:'Home',number:'01',body:'Families can ask about support at home. Home care is subject to Maryland Residential Service Agency (RSA) licensing and authorized scope.',features:['Companionship inquiries','Daily living support inquiries'],cta:'Explore home care',href:'/website?inquiry=home-care#contact'},
- {name:'Orellis Healthcare Staffing',subtitle:'Workforce coordination for Maryland facilities',icon:'Credentials',number:'02',body:'We welcome facility inquiries for intended RN, LPN, CNA, GNA, and CMT staffing categories. Staffing is subject to Maryland Health Care Staff Agency (HCSA) licensing and authorized scope.',features:['Shift coverage inquiries','Agency-coordinated credential review'],cta:'Explore staffing coverage',href:'/website?inquiry=facility-staffing#contact'},
+ {name:'Orellis Home Care',subtitle:'A separate pathway for individuals and families',icon:'Home',number:'01',body:'Families can ask about support at home and what to expect from an assessment.',notice:homeCareNotice,features:['Companionship inquiries','Daily living support inquiries'],cta:'Explore home care',href:'/website#families'},
+ {name:'Orellis Healthcare Staffing',subtitle:'Workforce coordination for Maryland facilities',icon:'Credentials',number:'02',body:'We welcome facility inquiries for intended RN, LPN, CNA, GNA, and CMT staffing categories.',notice:staffingNotice,features:['Shift coverage inquiries','Agency-coordinated credential review'],cta:'Explore facility staffing',href:'/website#facilities'},
 ];
 export const aboutStandards=[
  {icon:'user',title:'Clear onboarding steps',body:'Our team explains screening, credential review, and role requirements. Completing a step does not guarantee employment or assignment.'},
@@ -17,8 +19,9 @@ export const aboutValues=[
 const inquiryMessages={
  'home-care':{title:'Free home care assessment inquiry',body:'You’re asking about a free home care assessment. Contact the agency below to discuss your needs and appointment availability. No assessment has been scheduled.'},
  'facility-staffing':{title:'Facility staffing coverage inquiry',body:'You’re asking about nursing or care staffing for a facility. Contact the agency below to discuss your staffing needs. No coverage or clinician assignment has been confirmed.'},
+ 'careers':{title:'Healthcare career inquiry',body:'Tell us about your role and preferred work setting. Please don’t send credentials or other sensitive documents here. No employment or placement has been confirmed.'},
 };
 export function getWebsiteInquiry(search:string){
  const value=new URLSearchParams(search).get('inquiry');
- return value==='home-care'||value==='facility-staffing'?inquiryMessages[value]:null;
+ return value==='home-care'||value==='facility-staffing'||value==='careers'?inquiryMessages[value]:null;
 }
