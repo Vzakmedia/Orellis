@@ -68,7 +68,7 @@ export function WebsiteHeader({page='home'}:{page?:WebsitePage}){
       <span className="flex h-8 items-center gap-0.5">
        {wordmarkUnavailable ? <span className="font-[Georgia,serif] text-2xl leading-none font-bold tracking-wide">ORELLIS</span> : <><AnimatedBrandMark size={36}/><img src="/images/orellis-wordmark-bold.webp" width={520} height={113} alt="" className="h-6 w-auto" onError={()=>setWordmarkUnavailable(true)}/></>}
       </span>
-      <span className="font-sans text-sm leading-none font-bold tracking-[.14em] uppercase">Group LLC</span>
+      <span className={`font-sans text-sm leading-none font-bold tracking-[.14em] uppercase ${/^\/website\/?$/.test(globalThis.location?.pathname ?? '') ? (wordmarkUnavailable ? 'self-start' : 'self-start pl-[38px]') : ''}`}>Group LLC</span>
      </span>
     </a>
     <nav ref={wideNav} aria-label="Main website" className="hidden items-center gap-2 xl:flex">{links.map(([label,href])=><a key={href} href={href} aria-current={current(href)} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 text-sm font-semibold hover:bg-[#eee8d9] aria-[current=page]:bg-[#eee8d9] aria-[current=location]:bg-[#eee8d9]">{label}</a>)}</nav>
