@@ -73,9 +73,11 @@ test('Technology uses the uploaded design with only one public demo action',()=>
  assert.match(technologyMarkup,/<section id="technology" aria-labelledby="marketing-tech-title"/);
  assert.match(technologyMarkup,/Care, connected\.<br\/>People, empowered\./);
  assert.match(technologyMarkup,/Platform preview · Sample data only/);
- assert.equal((technologyMarkup.match(/<a /g)||[]).length,1);
- assert.match(technologyMarkup,/<a href="\/agencies\/demo"[^>]*>View demo account/);
- assert.doesNotMatch(technologyMarkup,/<button|<select|<details|<iframe|role="tablist"/);
+ assert.match(technologyMarkup,/<button[^>]*aria-haspopup="dialog"[^>]*>View demo account/);
+ assert.match(technologyMarkup,/<dialog id="technology-demo-chooser" aria-labelledby="technology-demo-title"/);
+ assert.equal((technologyMarkup.split('<dialog')[0].match(/<button /g)||[]).length,1);
+ for(const role of ['owner','operations','billing'])assert.ok(technologyMarkup.includes(`/agencies/demo?role=${role}`));
+ assert.doesNotMatch(technologyMarkup,/<select|<details|<iframe|role="tablist"/);
 });
 test('Technology artwork has a local mobile crop and an accessible desktop image',()=>{
  for(const file of ['technology-showcase','technology-showcase-mobile']){
@@ -85,6 +87,8 @@ test('Technology artwork has a local mobile crop and an accessible desktop image
  }
  assert.match(technologyMarkup,/<source media="\(max-width: 1023px\)"/);
  assert.match(technologyMarkup,/<img [^>]+loading="lazy"[^>]+alt="Illustrative Orellis workspace mockups/);
+ assert.match(technologyMarkup,/<clipPath/);
+ assert.match(technologyMarkup,/<g class="technology-artwork-light"/);
 });
 test('public content copies only the public allowlist',()=>{
  assert.deepEqual(parsePublicContent([{channel:'website',title:'Contact',body:'Public details',phone:'3015550123',email:'team@example.com',patient:'private',auth_user_id:'private'}]),[{channel:'website',title:'Contact',body:'Public details',phone:'3015550123',email:'team@example.com'}]);

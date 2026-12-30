@@ -41,6 +41,22 @@
 .orellis-website :is(#website-main, #services, #facilities, #professionals, #families, #technology, #about, #coverage, #contact, #our-story) {
  scroll-margin-top: 6.25rem;
 }
+.orellis-website .technology-artwork-light { opacity: .45; }
+@media (prefers-reduced-motion: no-preference) {
+ @supports (animation-timeline: view()) {
+  .orellis-website .technology-artwork { view-timeline: --orellis-artwork block; }
+  .orellis-website .technology-artwork-light {
+   animation: orellis-artwork-light auto linear both;
+   animation-timeline: --orellis-artwork;
+   animation-range: entry 5% exit 95%;
+  }
+ }
+}
+@keyframes orellis-artwork-light {
+ 0% { opacity: .2; transform: translate(-125px, 85px); }
+ 52% { opacity: .8; transform: translate(25px, -12px); }
+ 100% { opacity: .3; transform: translate(150px, -72px); }
+}
 .orellis-website .marketing-mobile-photo {
  position: relative;
  border-bottom: 3px solid #BA9236;
