@@ -14,7 +14,6 @@ import { AppErrorBoundary } from './AppResilience'
 import { initializePwaInstall } from './lib/pwa-install'
 import { AnimatedBrandMark } from './BrandMark'
 import { mobileLaunchLayout, mobileLaunchMessage, mobileLaunchName, mobileLaunchStatus } from './mobile-launch'
-import { WorkspaceAppearance } from './AppearanceControl'
 
 const nativeApp = import.meta.env.MODE === 'mobile'
 const WorkspaceEntry = nativeApp ? lazy(async () => {
@@ -52,7 +51,6 @@ const { pathname, search, hash } = window.location
 // Existing email sign-in links can return to the root with a Supabase callback.
 const hasSignInCallback = isRootSignInCallback(pathname, search, hash)
 const isPublicHome = (pathname === '/' && !hasSignInCallback) || /^\/website\/?$/.test(pathname)
-const usesWebsiteHeader = isPublicHome || pathname.startsWith('/website/')
 // Keep fallback documents and sign-in callbacks aligned with the actual URL.
 // Never lift an inherited noindex directive or opt in on a preview origin.
 const canIndex = window.location.origin === siteOrigin
@@ -64,7 +62,6 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <AppErrorBoundary>
       <Suspense fallback={<RouteLoading />}>
-        {!usesWebsiteHeader && <WorkspaceAppearance />}
         {isPublicNotFound(pathname) ? <PublicNotFound /> : window.location.pathname === '/gusto/callback' ? <GustoCallback /> : /^\/website\/privacy\/?$/.test(window.location.pathname) ? <LegalPage kind="privacy" /> : /^\/website\/terms\/?$/.test(window.location.pathname) ? <LegalPage kind="terms" /> : /^\/website\/about\/?$/.test(window.location.pathname) ? <AboutPage /> : /^\/website\/facilities\/?$/.test(pathname) ? <FacilitiesPage /> : /^\/website\/careers\/?$/.test(pathname) ? <CareersPage /> : /^\/website\/home-care\/?$/.test(pathname) ? <HomeCarePage /> : /^\/website\/app\/?$/.test(pathname) ? <AppOverview /> : isPublicHome ? <PublicWebsite /> : /^\/agencies\/demo\/?$/.test(pathname) ? <AgencyDemo /> : <WorkspaceEntry />}
       </Suspense>
     </AppErrorBoundary>

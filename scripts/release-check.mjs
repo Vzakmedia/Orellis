@@ -12,7 +12,6 @@ async function checkBuild() {
   assert.ok(!config.analytics?.googleAnalyticsId, 'Analytics requires separate release approval');
   assert.equal(await readBuild('robots.txt'), seoRobots(false));
   assert.equal(await readBuild('sitemap.xml'), seoSitemap());
-  assert.match(await readBuild('orellis-theme.js'), /prefers-color-scheme: dark/);
 
   const documents = [
     ...seoPaths.map(path => [path, pathToDocument(path)]),
@@ -25,7 +24,6 @@ async function checkBuild() {
     const page = resolveSeoPage(path);
     assert.ok(html.includes(renderSeoHead(page, false)), `${file}: route-specific SEO does not match`);
     assert.match(html, /<div id="root"><\/div>/, `${file}: missing application mount`);
-    assert.match(html, /<script\b[^>]*src="[^"]*\/orellis-theme\.js"/, `${file}: missing pre-render appearance script`);
     assert.doesNotMatch(html, /googletagmanager\.com|google-analytics\.com/i, `${file}: unexpected analytics`);
     if (page.canonical) {
       assert.equal([...html.matchAll(/rel="canonical"/g)].length, 1, `${file}: expected one canonical URL`);

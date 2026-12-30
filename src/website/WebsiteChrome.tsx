@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { AnimatedBrandMark } from '../BrandMark';
 import { AppIcon } from '../AppIcon';
-import { AppearanceControl } from '../AppearanceControl';
 
 const wrap='mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12';
 const button='min-h-11 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-[#946e14] focus-visible:ring-offset-4';
@@ -76,14 +75,14 @@ export function WebsiteHeader({page='home'}:{page?:WebsitePage}){
       {!wordmarkUnavailable&&<AnimatedBrandMark size={56}/>}
       <span className="flex flex-col items-start">
        <span className="flex h-8 items-center">
-        {wordmarkUnavailable ? <span className="font-[Georgia,serif] text-2xl leading-none font-bold tracking-wide max-[359px]:text-xl">ORELLIS</span> : <img src="/images/orellis-wordmark-bold.webp" width={520} height={113} alt="" className="h-6 w-auto max-[359px]:h-5" onError={()=>setWordmarkUnavailable(true)}/>}
+        {wordmarkUnavailable ? <span className="font-[Georgia,serif] text-2xl leading-none font-bold tracking-wide">ORELLIS</span> : <img src="/images/orellis-wordmark-bold.webp" width={520} height={113} alt="" className="h-6 w-auto" onError={()=>setWordmarkUnavailable(true)}/>}
        </span>
        <span className="font-sans text-sm leading-none font-bold tracking-[.14em] uppercase">Group LLC</span>
       </span>
      </span>
     </a>
    <nav ref={wideNav} aria-label="Main website" className="hidden items-center gap-2 xl:flex">{desktopLinks.map(([label,href])=><a key={href} href={href} aria-current={current(href)} onClick={event=>followWebsiteLink(event,href)} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 text-sm font-semibold hover:bg-[#eee8d9] aria-[current=page]:bg-[#eee8d9] aria-[current=location]:bg-[#eee8d9]">{label}</a>)}</nav>
-    <div className="flex shrink-0 items-center gap-2"><AppearanceControl compact /><a href="/workspace" className={`${button} hidden whitespace-nowrap border border-[#092646] hover:bg-white sm:inline-flex`}>Sign in<AppIcon name="arrow" className="!h-4 !w-4"/></a><button type="button" ref={trigger} aria-label={open?'Close website menu':'Open website menu'} aria-expanded={open} aria-controls="website-menu" className={`${button} inline-flex border border-[#cdc5b4] bg-white xl:hidden`} onClick={()=>setOpen(v=>!v)} onKeyDown={e=>{if(e.key==='Escape'&&open)setOpen(false);}}>{open?'Close':'Menu'}</button></div>
+    <div className="flex shrink-0 items-center gap-2"><a href="/workspace" className={`${button} hidden whitespace-nowrap border border-[#092646] hover:bg-white sm:inline-flex`}>Sign in<AppIcon name="arrow" className="!h-4 !w-4"/></a><button type="button" ref={trigger} aria-label={open?'Close website menu':'Open website menu'} aria-expanded={open} aria-controls="website-menu" className={`${button} inline-flex border border-[#cdc5b4] bg-white xl:hidden`} onClick={()=>setOpen(v=>!v)} onKeyDown={e=>{if(e.key==='Escape'&&open)setOpen(false);}}>{open?'Close':'Menu'}</button></div>
    </div>
    <nav ref={compactNav} id="website-menu" hidden={!open} aria-label="Mobile website" className={`${wrap} ${open?'grid':'hidden'} max-h-[calc(100dvh-5rem)] grid-cols-2 gap-2 overflow-y-auto overscroll-contain border-t border-[#ded8c8] py-3 md:grid-cols-3 xl:hidden`} onKeyDown={e=>{if(e.key==='Escape'){setOpen(false);trigger.current?.focus();}}}>{[...links,['Maryland coverage',`${base}#coverage`],['Sign in','/workspace']].map(([label,href])=><a key={href} href={href} aria-current={current(href)} onClick={event=>followWebsiteLink(event,href)} className="flex min-h-12 min-w-0 items-center gap-2 rounded-lg border border-[#ded8c8] bg-white px-2.5 py-2 text-sm font-semibold hover:bg-[#eee8d9] aria-[current=page]:bg-[#eee8d9] aria-[current=location]:bg-[#eee8d9]">{label}<AppIcon name="arrow" className="ml-auto hidden !h-4 !w-4 shrink-0 sm:block"/></a>)}</nav>
   </header>
