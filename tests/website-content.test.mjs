@@ -86,6 +86,10 @@ test('the Facilities tab and service strip link to the dedicated staffing page',
  assert.ok(home.includes("p.id==='facilities'?'/website/facilities'"));
  assert.ok(main.includes(String.raw`/^\/website\/facilities\/?$/.test(pathname) ? <FacilitiesPage />`));
  assert.match(page,/<WebsiteHeader page="facilities"\/>/);
+ assert.match(page,/<h1 id="facility-hero-title" className="[^"]*font-serif[^"]*">Confidence in <span[^>]*>every shift\.<\/span><\/h1>/);
+ const photo=fs.readFileSync(new URL('../public/images/website/orellis-facility-partnerships.webp',import.meta.url));
+ assert.equal(photo.toString('ascii',8,12),'WEBP');
+ assert.match(page,/<WebsitePhoto src=\{heroPhoto\}[^>]*priority/);
  for(const id of ['partnerships','staffing-categories','staffing-request'])assert.ok(page.includes(`id="${id}"`));
  for(const role of ['RN','LPN','CNA','GNA','CMT'])assert.ok(page.includes(`code:'${role}'`));
  assert.ok(page.includes('/website?inquiry=facility-staffing#contact'));

@@ -9,6 +9,8 @@ const wrap='mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12';
 const eyebrow='text-sm font-bold uppercase tracking-[.15em] text-[#795b16]';
 const heading='font-serif text-3xl font-semibold leading-tight tracking-[-.035em] sm:text-4xl lg:text-5xl';
 const inquiryHref='/website?inquiry=facility-staffing#contact';
+const heroPhoto='/images/website/orellis-facility-partnerships.webp';
+const facilitySettings=['Skilled nursing','Rehabilitation','Healthcare facilities'];
 const sections=[['partnerships','Facility partnerships'],['staffing-categories','Staffing categories'],['staffing-request','Request journey']];
 const partnerships=[
  {icon:'calendar',title:'One shift or several',body:'Talk through a specific opening or a block of shifts. Share the unit, dates, shift times, and any requirements that affect coverage.'},
@@ -37,23 +39,28 @@ export function FacilitiesPage(){
  return <div className="orellis-website orellis-website-home min-h-dvh bg-[#F8F6F1] font-sans text-[#092646]">
   <WebsiteHeader page="facilities"/>
   <main id="website-main" tabIndex={-1}>
-   <div className="border-b border-[#ba9236] bg-[#092646] text-[#fcfaf5]">
-    <div className={`${wrap} grid items-center gap-8 py-10 sm:py-14 lg:grid-cols-[.95fr_1.05fr] lg:gap-12 lg:py-16`}>
-     <div>
-      <p className="flex items-center gap-3 text-sm font-bold uppercase tracking-[.15em] text-[#efd38d]"><span aria-hidden="true" className="h-px w-7 bg-[#ba9236]"/>Maryland healthcare staffing</p>
-      <h1 className="mt-4 max-w-[15ch] font-serif text-[clamp(2.5rem,5.3vw,4.75rem)] font-semibold leading-[1.04] tracking-[-.05em]">Plan coverage for your facility.</h1>
-      <p className="mt-5 max-w-[46ch] text-base leading-7 text-slate-200 sm:text-lg">From a single shift to recurring staffing needs, tell us where you need support. We’ll review your request and explain what happens next.</p>
-      <div className="mt-7"><RequestLink/></div>
+   <section aria-labelledby="facility-hero-title" className="border-b border-[#ba9236] bg-[#081e36] text-[#fcfaf5]">
+    <div className="relative isolate mx-auto max-w-[1920px] overflow-hidden lg:flex lg:min-h-[min(56.28vw,1080px)] lg:items-center">
+     <div className="relative z-[1] px-5 pb-7 pt-10 sm:px-8 sm:pt-12 lg:w-[47%] lg:py-14 lg:pl-[3.65%]">
+      <p className="text-sm font-bold uppercase tracking-[.25em] text-[#efbd62] lg:text-[clamp(1rem,1.65vw,1.75rem)]">Facility partnerships</p>
+      <h1 id="facility-hero-title" className="mt-5 font-serif text-[clamp(2.45rem,7.4vw,4.5rem)] font-semibold leading-[1.03] tracking-[-.05em] lg:mt-[2.55vw] lg:text-[clamp(3rem,5.75vw,6.3rem)]">Confidence in <span className="block italic text-[#efbd62]">every shift.</span></h1>
+      <p className="mt-5 max-w-[28ch] text-lg leading-snug sm:text-xl lg:mt-[2.5vw] lg:text-[clamp(1.125rem,2.14vw,2.3rem)]">A people-first approach to healthcare staffing, built around the needs of your facility.</p>
+      <ul className="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold leading-snug lg:mt-[2.3vw] lg:text-[clamp(.875rem,1.4vw,1.5rem)]">{facilitySettings.map(setting=><li key={setting} className="flex items-center gap-2 before:size-1.5 before:shrink-0 before:rounded-full before:bg-[#efbd62]">{setting}</li>)}</ul>
+      <div className="mt-6"><RequestLink/></div>
      </div>
-     <figure className="min-w-0">
-      <div className="relative isolate aspect-[16/11] overflow-hidden rounded-2xl border border-[#a68b51] bg-[#173b5d]">
-       <WebsitePhoto src="/images/website/orellis-homepage-team.webp" alt="Illustrative portrait of three healthcare professionals in a bright hallway" priority className="h-full w-full object-cover object-[70%_top]"/>
-       <svg aria-hidden="true" focusable="false" className="pointer-events-none absolute inset-x-0 bottom-0 h-[23%] w-full" viewBox="0 0 600 110" preserveAspectRatio="none"><path d="M0 109Q365 118 600 6V110H0Z" fill="#092646"/><path d="M0 109Q365 118 600 6" fill="none" stroke="#e7c46a" strokeWidth="2" vectorEffect="non-scaling-stroke"/></svg>
+     <figure className="relative min-w-0 lg:absolute lg:inset-0">
+      <div className="relative aspect-[16/11] lg:absolute lg:inset-0 lg:aspect-auto">
+       <WebsitePhoto src={heroPhoto} alt="Illustrative scene of a facility administrator and two healthcare professionals reviewing a tablet" priority className="h-full w-full object-cover object-[right_top]"/>
+       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#081e36,transparent_22%)] lg:bg-[linear-gradient(90deg,#081e36_0%,#081e36fa_23%,#081e36eb_34%,#081e36a8_42%,#081e362e_51%,transparent_61%)]"/>
+       <svg aria-hidden="true" focusable="false" className="pointer-events-none absolute inset-x-0 bottom-0 h-[28%] w-full" viewBox="0 0 1672 264" preserveAspectRatio="none">
+        <defs><linearGradient id="facility-hero-gold"><stop stopColor="#b28138"/><stop offset=".24" stopColor="#fff0a6"/><stop offset=".57" stopColor="#c7923e"/><stop offset="1" stopColor="#fff1a7"/></linearGradient></defs>
+        <path d="M690 268C873 221 1056 227 1220 181C1406 131 1492 69 1672 1" fill="none" stroke="url(#facility-hero-gold)" strokeWidth="4" vectorEffect="non-scaling-stroke"/>
+       </svg>
       </div>
-      <figcaption className="mt-2 text-sm text-slate-200">Illustrative image; not Orellis staff.</figcaption>
+      <figcaption className="relative z-[1] px-5 pb-3 pt-2 text-sm text-slate-200 sm:px-8 lg:absolute lg:bottom-0 lg:left-[3.65%] lg:px-0">Illustrative image; not Orellis staff.</figcaption>
      </figure>
     </div>
-   </div>
+   </section>
    <nav aria-label="Healthcare staffing page" className="border-b border-[#ded8c8] bg-[#f0ecdf]">
     <ul className={`${wrap} flex flex-wrap gap-x-5 gap-y-1 py-2 sm:gap-x-8`}>{sections.map(([id,label])=><li key={id}><a href={`#${id}`} className="inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-semibold underline decoration-[#a6802e] underline-offset-4">{label}<AppIcon name="arrow" className="!h-4 !w-4"/></a></li>)}</ul>
    </nav>
