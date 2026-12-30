@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Orellis Care Partners",
   "short_name": "Orellis",
-  "description": "Orellis care, clinician, and family workspace prototype.",
+  "description": "The Orellis web workspace for authorized care professionals, families, and facility partners.",
   "start_url": "/workspace",
   "scope": "/",
   "display": "standalone",

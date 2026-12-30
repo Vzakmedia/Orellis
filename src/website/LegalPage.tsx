@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { WebsiteFooter, WebsiteHeader } from './WebsiteChrome';
 import './homepage.css';
 
@@ -8,7 +7,6 @@ const section='rounded-2xl border border-[#ded8c8] bg-white p-6 sm:p-8';
 export function LegalPage({kind}:{kind:'privacy'|'terms'}){
  const privacy=kind==='privacy';
  const title=privacy?'Privacy notice':'Terms & Conditions';
- useEffect(()=>{const previous=document.title;document.title=`${title} | Orellis Care Partners`;return()=>{document.title=previous;};},[title]);
  return <div className="orellis-website min-h-dvh bg-[#faf9f5] font-sans text-navy">
   <WebsiteHeader page="legal"/>
   <main id="website-main" className={`${wrap} py-12 sm:py-16`}>

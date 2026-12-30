@@ -2,7 +2,6 @@ import { AppIcon } from '../AppIcon';
 import { staffingNotice } from './about-content';
 import { heroGutters, innerHeroCopy, innerHeroMedia, innerHeroStage, innerHeroWidePhoto, WebsitePhoto } from './HomepageHero';
 import { WebsiteHeader, WebsiteFooter } from './WebsiteChrome';
-import { useMarketingMetadata } from './useMarketingMetadata';
 import './homepage.css';
 
 const wrap='mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12';
@@ -31,7 +30,6 @@ function CareersInquiryLink(){
 }
 
 export function CareersPage(){
- useMarketingMetadata('Healthcare Careers in Maryland | Orellis Group LLC','Explore Maryland healthcare staffing opportunities for RNs, LPNs, CNAs, GNAs, and CMTs. See what to expect from recruitment, credential review, and onboarding.','/website/careers');
  return <div className="orellis-website orellis-website-home min-h-dvh bg-[#F8F6F1] font-sans text-[#092646]">
   <WebsiteHeader page="careers"/>
   <main id="website-main" tabIndex={-1}>

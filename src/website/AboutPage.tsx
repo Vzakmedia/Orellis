@@ -5,7 +5,6 @@ import { aboutDivisions, aboutStandards, aboutValues } from './about-content';
 import { AboutAnimatedSection } from './AboutAnimatedSection';
 import { cmsSection } from '../content-cms';
 import { usePublicCms } from './usePublicCms';
-import { useMarketingMetadata } from './useMarketingMetadata';
 import './homepage.css';
 
 const wrap='mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12';
@@ -29,7 +28,6 @@ function AboutPhotoEdge({desktop=false}:{desktop?:boolean}){
 export function AboutPage(){
  const cms=usePublicCms(),about=cms.documents['website.about'];
  const hero=about&&cmsSection(about,'hero'),story=about&&cmsSection(about,'story'),finalCta=about&&cmsSection(about,'final_cta');
- useMarketingMetadata('About Orellis Group LLC | Maryland Staffing & Home Care','Meet Orellis Group LLC and learn about its separate Maryland healthcare staffing and home care divisions, licensing requirements, and web workspace.','/website/about');
  return <div className="orellis-website oww-about min-h-dvh bg-[#F8F6F1] font-sans text-[#092646]">
   <WebsiteHeader page="about"/>
   <main id="website-main">

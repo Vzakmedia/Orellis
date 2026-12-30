@@ -9,6 +9,8 @@ import { AboutPage } from './website/AboutPage'
 import { FacilitiesPage } from './website/FacilitiesPage'
 import { CareersPage } from './website/CareersPage'
 import { HomeCarePage } from './website/HomeCarePage'
+import { AppOverview } from './website/AppOverview'
+import { isRootSignInCallback, renderSeoHead, resolveSeoPage, siteOrigin } from './website/seo'
 import { LegalPage } from './website/LegalPage'
 import { AppErrorBoundary } from './AppResilience'
 import { initializePwaInstall } from './lib/pwa-install'
@@ -21,15 +23,19 @@ if (/^\/website\/sms-consent\/?$/.test(window.location.pathname)) {
 }
 const { pathname, search, hash } = window.location
 // Existing email sign-in links can return to the root with a Supabase callback.
-const callbackTokens = new URLSearchParams(hash.slice(1))
-const hasSignInCallback = new URLSearchParams(search).has('code')
-  || (callbackTokens.has('access_token') && callbackTokens.has('refresh_token'))
+const hasSignInCallback = isRootSignInCallback(pathname, search, hash)
 const isPublicHome = (pathname === '/' && !hasSignInCallback) || /^\/website\/?$/.test(pathname)
+// Keep fallback documents and sign-in callbacks aligned with the actual URL.
+// Never lift an inherited noindex directive or opt in on a preview origin.
+const canIndex = window.location.origin === siteOrigin
+  && document.querySelector('meta[data-orellis-seo][name="robots"]')?.getAttribute('content') === 'index, follow'
+document.head.querySelectorAll('[data-orellis-seo]').forEach(tag => tag.remove())
+document.head.insertAdjacentHTML('beforeend', renderSeoHead(resolveSeoPage(pathname, search, hash), canIndex))
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <AppErrorBoundary>
-    {window.location.pathname === '/gusto/callback' ? <GustoCallback /> : /^\/website\/privacy\/?$/.test(window.location.pathname) ? <LegalPage kind="privacy" /> : /^\/website\/terms\/?$/.test(window.location.pathname) ? <LegalPage kind="terms" /> : /^\/website\/about\/?$/.test(window.location.pathname) ? <AboutPage /> : /^\/website\/facilities\/?$/.test(pathname) ? <FacilitiesPage /> : /^\/website\/careers\/?$/.test(pathname) ? <CareersPage /> : /^\/website\/home-care\/?$/.test(pathname) ? <HomeCarePage /> : isPublicHome ? <PublicWebsite /> : window.location.pathname === '/agencies/demo' ? <AgencyDemo /> : <BackendProvider><App /></BackendProvider>}
+    {window.location.pathname === '/gusto/callback' ? <GustoCallback /> : /^\/website\/privacy\/?$/.test(window.location.pathname) ? <LegalPage kind="privacy" /> : /^\/website\/terms\/?$/.test(window.location.pathname) ? <LegalPage kind="terms" /> : /^\/website\/about\/?$/.test(window.location.pathname) ? <AboutPage /> : /^\/website\/facilities\/?$/.test(pathname) ? <FacilitiesPage /> : /^\/website\/careers\/?$/.test(pathname) ? <CareersPage /> : /^\/website\/home-care\/?$/.test(pathname) ? <HomeCarePage /> : /^\/website\/app\/?$/.test(pathname) ? <AppOverview /> : isPublicHome ? <PublicWebsite /> : /^\/agencies\/demo\/?$/.test(pathname) ? <AgencyDemo /> : <BackendProvider><App /></BackendProvider>}
     </AppErrorBoundary>
   </React.StrictMode>,
 )

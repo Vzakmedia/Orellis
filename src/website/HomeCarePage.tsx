@@ -2,7 +2,6 @@ import { AppIcon } from '../AppIcon';
 import { homeCareNotice } from './about-content';
 import { heroGutters, innerHeroCopy, innerHeroMedia, innerHeroStage, innerHeroWidePhoto, WebsitePhoto } from './HomepageHero';
 import { WebsiteFooter, WebsiteHeader } from './WebsiteChrome';
-import { useMarketingMetadata } from './useMarketingMetadata';
 import './homepage.css';
 
 const wrap='mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12';
@@ -32,7 +31,6 @@ function AssessmentLink({onDark=false}:{onDark?:boolean}){
 }
 
 export function HomeCarePage(){
- useMarketingMetadata('Home Care for Maryland Families | Orellis Group LLC','Explore companionship, daily living support, and personal care inquiries in Maryland. Learn what families can expect from a home care assessment.','/website/home-care');
  return <div className="orellis-website orellis-website-home min-h-dvh bg-[#F8F6F1] font-sans text-[#092646]">
   <WebsiteHeader page="home-care"/>
   <main id="website-main" tabIndex={-1}>

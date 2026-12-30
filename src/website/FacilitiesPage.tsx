@@ -2,7 +2,6 @@ import { AppIcon } from '../AppIcon';
 import { staffingNotice } from './about-content';
 import { heroGutters, innerHeroCopy, innerHeroMedia, innerHeroStage, WebsitePhoto } from './HomepageHero';
 import { WebsiteFooter, WebsiteHeader } from './WebsiteChrome';
-import { useMarketingMetadata } from './useMarketingMetadata';
 import './homepage.css';
 
 const wrap='mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12';
@@ -35,7 +34,6 @@ function RequestLink(){
 }
 
 export function FacilitiesPage(){
- useMarketingMetadata('Healthcare Staffing for Maryland Facilities | Orellis Group LLC','Explore facility partnerships, intended RN, LPN, CNA, GNA and CMT staffing categories, and how to request coverage from Orellis Group LLC.','/website/facilities');
  return <div className="orellis-website orellis-website-home min-h-dvh bg-[#F8F6F1] font-sans text-[#092646]">
   <WebsiteHeader page="facilities"/>
   <main id="website-main" tabIndex={-1}>

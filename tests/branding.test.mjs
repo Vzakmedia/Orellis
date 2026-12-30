@@ -15,7 +15,7 @@ test('install icons have their declared sizes, including a separate maskable ico
 });
 test('every route receives Orellis title and install metadata from the HTML shell',()=>{
  const html=read('index.html').toString();
- assert.match(html,/<title>Orellis Care Partners<\/title>/);
+ assert.match(html,/<title data-orellis-seo>Orellis Care Partners<\/title>/);
  assert.match(html,/rel="manifest"/);
  assert.match(html,/rel="apple-touch-icon"/);
  assert.match(html,/name="apple-mobile-web-app-capable" content="yes"/);

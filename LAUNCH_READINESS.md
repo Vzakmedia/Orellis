@@ -29,6 +29,14 @@ The application entry point includes a render-error recovery screen and browser 
 8. Confirm database backup/restore, incident response, access reviews, retention/deletion rules, vendor agreements, and independent privacy/security review before real sensitive data.
 9. Review Stripe mode and payment flows separately. Existing test-mode billing is not permission to enable live charging.
 
+## Search launch (separate approval)
+
+- The public app overview is at `/website/app`. The web app is accessed in a browser; this is not app-store optimization or an app-store release.
+- Leave `.figma/make/site.json` → `robots.index` set to `false` until search launch is approved. Then set it to `true` for a production build served only on `https://www.orellis.org`. Do not reuse that build on preview domains.
+- Configure the host to serve each generated `index.html` for its matching public path (including the extensionless URL), and use `app-shell.html` for nested workspace routes that need SPA fallback. Do not serve the homepage HTML as the general fallback. For private and callback requests, including the root OAuth `?code=…` callback, set `X-Robots-Tag: noindex, nofollow` at the host where supported. `noindex` is not access control.
+- Before submitting the sitemap, check raw HTTP responses on the canonical domain: correct page-specific title, canonical, and sharing tags for public pages; noindex on workspaces, demos, and callbacks; and the expected `robots.txt` and `sitemap.xml`. If the host ignores route-specific HTML, fix its routing before enabling indexing.
+- After approval, verify domain ownership in Google Search Console, submit `/sitemap.xml`, and inspect the canonical homepage and app overview URLs. Confirm the crawler sees rendered main content and monitor indexing. No Search Console integration or submission is performed by the app.
+
 ## Release decision
 
 Maintain test evidence, owners, dates, and unresolved defects outside this static document in the team's controlled release process. No automatic “launch ready” status is derived from this checklist. Do not release clinical workflows until the responsible organization signs off on operational, legal, privacy, and security requirements.
