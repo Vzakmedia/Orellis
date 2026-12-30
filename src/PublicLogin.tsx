@@ -104,7 +104,6 @@ export function PublicLogin({announcement,installation,onIntroduction}:{announce
      </div>}
      {installation&&<div id={`${id}-installation`} hidden={!installOpen}>{installation}</div>}
      {announcement}
-     <p className="mt-4 text-sm leading-6 text-slate-700"><a href="/website#technology" className={`inline-flex min-h-11 items-center font-semibold text-navy underline decoration-[#C59B27] underline-offset-4 ${focus}`}>View sample workspaces</a> · Fictional data only.</p>
      </div>
     </main>
     <footer className="flex flex-wrap items-center justify-between gap-2 px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-5 text-sm text-slate-600 sm:px-10"><span>© {new Date().getFullYear()} Orellis Care Partners</span><button type="button" aria-expanded={privacy} aria-controls={`${id}-privacy`} onClick={()=>setPrivacy(value=>!value)} className={`min-h-11 rounded-lg px-1 text-sm ${focus}`}>Privacy & access</button>{privacy&&<p id={`${id}-privacy`} className="w-full rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-6">Your agency-assigned permissions determine the records you can access. Do not share your login. Contact Orellis for its privacy notice, account-access questions, or to report a concern.</p>}</footer>

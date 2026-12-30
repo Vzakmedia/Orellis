@@ -156,7 +156,7 @@ test('Technology uses the uploaded design with only one public demo action',()=>
  assert.equal((technologyMarkup.match(/target="_blank" rel="noopener noreferrer"/g)||[]).length,7);
  assert.doesNotMatch(technologyMarkup,/<select|<details|<iframe|role="tablist"/);
 });
-test('login keeps workspace actions, the agency announcement and a sample-workspace disclosure',()=>{
+test('login keeps workspace actions and agency announcements without a demo entry point',()=>{
  const {PublicLogin}=loadTsx('../src/PublicLogin.tsx',{
   './AppIcon':loadTsx('../src/AppIcon.tsx'),
   './BrandMark':{AnimatedBrandMark:()=>null},
@@ -169,7 +169,7 @@ test('login keeps workspace actions, the agency announcement and a sample-worksp
  assert.doesNotMatch(markup,/Care rooted in community|Manage a staffing agency|Explore demo accounts|See Orellis in action/);
  const app=fs.readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
  assert.match(markup,/Agency notice/);
- assert.match(markup,/\/website#technology.*View sample workspaces.*Fictional data only/);
+ assert.doesNotMatch(markup,/\/website#technology|View sample workspaces|Fictional data only/);
  assert.match(app,/<PublicLogin announcement=\{<MobileWelcome \/>\} installation=\{<InstallBanner \/>\}/);
 });
 test('Technology renders a live headline and separately layered photos and device mockups',()=>{
