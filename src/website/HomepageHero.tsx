@@ -33,5 +33,25 @@ export function HomepageHero(){
   <div className="marketing-hero-photo min-[1120px]:absolute min-[1120px]:inset-y-0 min-[1120px]:right-0 min-[1120px]:w-[68%]">
    <WebsitePhoto src={homepageTeamPhoto} alt={`${teamAlt} in a bright hallway`} priority className="h-auto w-full min-[1120px]:h-full min-[1120px]:object-cover min-[1120px]:object-right-top"/>
   </div>
+  <svg aria-hidden="true" focusable="false" viewBox="0 0 1000 100" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-[min(9vw,160px)] w-full">
+   <defs>
+    <linearGradient id="orellis-hero-gold">
+     <stop stopColor="#E2BD6B" stopOpacity="0"/>
+     <stop offset=".38" stopColor="#C39B4B"/>
+     <stop offset=".7" stopColor="#DCB463"/>
+     <stop offset="1" stopColor="#E7C37A"/>
+    </linearGradient>
+    <linearGradient id="orellis-hero-shine">
+     <stop stopColor="#FFF7DB" stopOpacity="0"/>
+     <stop offset=".5" stopColor="#FFF7DB" stopOpacity=".85"/>
+     <stop offset="1" stopColor="#FFF7DB" stopOpacity="0"/>
+    </linearGradient>
+    <path id="orellis-hero-gold-band" d="M190 60 C300 91 425 98 550 90 C740 83 900 51 1000 0 L1000 11 C900 58 740 89 550 96 C425 103 300 95 190 63 Z"/>
+    <clipPath id="orellis-hero-gold-clip"><use href="#orellis-hero-gold-band"/></clipPath>
+   </defs>
+   <path fill="#092646" d="M466 100 C495 99 522 98 550 96 C740 89 900 58 1000 11 V100 Z"/>
+   <use href="#orellis-hero-gold-band" fill="url(#orellis-hero-gold)"/>
+   <g clipPath="url(#orellis-hero-gold-clip)"><rect className="marketing-hero-trim-shine motion-reduce:hidden" x="-220" width="220" height="100" fill="url(#orellis-hero-shine)"/></g>
+  </svg>
  </section>;
 }
