@@ -43,12 +43,27 @@ test('marketing hero uses live copy and links to existing audience destinations'
  const hero=fs.readFileSync(new URL('../src/website/HomepageHero.tsx',import.meta.url),'utf8');
  const home=fs.readFileSync(new URL('../src/website/PublicWebsite.tsx',import.meta.url),'utf8');
  assert.match(hero,/<h1[^>]*>Healthcare staffing, built around care\.<\/h1>/);
- for(const id of ['facilities','professionals','families']){
+ for(const id of ['professionals','families']){
   assert.ok(hero.includes(`href="#${id}"`));
   assert.ok(home.includes(`id:'${id}'`));
  }
+ assert.match(hero,/href="\/website\/facilities"/);
  assert.match(hero,/href="\/workspace"/);
  assert.match(home,/<WebsiteInquiryForm\/>/);
+});
+test('the Facilities tab and service strip link to the dedicated staffing page',()=>{
+ const chrome=fs.readFileSync(new URL('../src/website/WebsiteChrome.tsx',import.meta.url),'utf8');
+ const home=fs.readFileSync(new URL('../src/website/PublicWebsite.tsx',import.meta.url),'utf8');
+ const main=fs.readFileSync(new URL('../src/main.tsx',import.meta.url),'utf8');
+ const page=fs.readFileSync(new URL('../src/website/FacilitiesPage.tsx',import.meta.url),'utf8');
+ assert.ok(chrome.includes("['Facilities','/website/facilities']"));
+ assert.ok(home.includes("p.id==='facilities'?'/website/facilities'"));
+ assert.ok(main.includes(String.raw`/^\/website\/facilities\/?$/.test(pathname) ? <FacilitiesPage />`));
+ assert.match(page,/<WebsiteHeader page="facilities"\/>/);
+ for(const id of ['partnerships','staffing-categories','staffing-request'])assert.ok(page.includes(`id="${id}"`));
+ for(const role of ['RN','LPN','CNA','GNA','CMT'])assert.ok(page.includes(`code:'${role}'`));
+ assert.ok(page.includes('/website?inquiry=facility-staffing#contact'));
+ assert.match(page,/does not reserve staff or confirm a shift/);
 });
 test('public navigation retains legal destinations and the technology anchor',()=>{
  const chrome=fs.readFileSync(new URL('../src/website/WebsiteChrome.tsx',import.meta.url),'utf8');
