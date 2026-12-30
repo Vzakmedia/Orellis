@@ -24,6 +24,13 @@ test('website header and footer share the separate About page route',()=>{
  assert.match(home,/<WebsiteHeader\/>/);
  assert.match(home,/<WebsiteFooter\/>/);
 });
+test('the root opens the public website without changing the installed workspace launch route',()=>{
+ const main=fs.readFileSync(new URL('../src/main.tsx',import.meta.url),'utf8');
+ const manifest=JSON.parse(fs.readFileSync(new URL('../public/manifest.webmanifest',import.meta.url),'utf8'));
+ assert.match(main,/pathname === '\/' && !hasSignInCallback/);
+ assert.match(main,/isPublicHome \? <PublicWebsite \/>/);
+ assert.equal(manifest.start_url,'/workspace');
+});
 test('marketing hero uses live copy and links to existing audience destinations',()=>{
  const hero=fs.readFileSync(new URL('../src/website/HomepageHero.tsx',import.meta.url),'utf8');
  const home=fs.readFileSync(new URL('../src/website/PublicWebsite.tsx',import.meta.url),'utf8');

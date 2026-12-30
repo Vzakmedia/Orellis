@@ -3,7 +3,7 @@
   "name": "Orellis Care Partners",
   "short_name": "Orellis",
   "description": "Orellis care, clinician, and family workspace prototype.",
-  "start_url": "/",
+  "start_url": "/workspace",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",

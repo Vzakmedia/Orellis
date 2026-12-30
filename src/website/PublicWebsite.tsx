@@ -44,7 +44,7 @@ export function PublicWebsite(){
  const inquiry=getWebsiteInquiry(window.location.search);
  const communities=marylandCommunities.filter(c=>c.region===region);
  const counties=[...new Set(communities.map(c=>c.county))].sort();
- useMarketingMetadata('Maryland Healthcare Staffing & Home Care | Orellis Group LLC','Explore Maryland facility staffing, healthcare career inquiries, and home care. See how the Orellis mobile web workspace supports professionals, facilities, and families.','/website');
+ useMarketingMetadata('Maryland Healthcare Staffing & Home Care | Orellis Group LLC','Explore Maryland facility staffing, healthcare career inquiries, and home care. See how the Orellis mobile web workspace supports professionals, facilities, and families.','/');
  return <div className="orellis-website orellis-website-home min-h-dvh bg-[#F8F6F1] font-sans text-[#092646]">
   <WebsiteHeader/>
   <main id="website-main">

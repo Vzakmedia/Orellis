@@ -14,10 +14,17 @@ import { GustoCallback } from './GustoCallback'
 
 initializePwaInstall()
 
+const { pathname, search, hash } = window.location
+// Existing email sign-in links can return to the root with a Supabase callback.
+const callbackTokens = new URLSearchParams(hash.slice(1))
+const hasSignInCallback = new URLSearchParams(search).has('code')
+  || (callbackTokens.has('access_token') && callbackTokens.has('refresh_token'))
+const isPublicHome = (pathname === '/' && !hasSignInCallback) || /^\/website\/?$/.test(pathname)
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <AppErrorBoundary>
-    {window.location.pathname === '/gusto/callback' ? <GustoCallback /> : /^\/website\/sms-consent\/?$/.test(window.location.pathname) ? <SmsConsentPage /> : /^\/website\/privacy\/?$/.test(window.location.pathname) ? <LegalPage kind="privacy" /> : /^\/website\/terms\/?$/.test(window.location.pathname) ? <LegalPage kind="terms" /> : /^\/website\/about\/?$/.test(window.location.pathname) ? <AboutPage /> : /^\/website\/?$/.test(window.location.pathname) ? <PublicWebsite /> : window.location.pathname === '/agencies/demo' ? <AgencyDemo /> : <BackendProvider><App /></BackendProvider>}
+    {window.location.pathname === '/gusto/callback' ? <GustoCallback /> : /^\/website\/sms-consent\/?$/.test(window.location.pathname) ? <SmsConsentPage /> : /^\/website\/privacy\/?$/.test(window.location.pathname) ? <LegalPage kind="privacy" /> : /^\/website\/terms\/?$/.test(window.location.pathname) ? <LegalPage kind="terms" /> : /^\/website\/about\/?$/.test(window.location.pathname) ? <AboutPage /> : isPublicHome ? <PublicWebsite /> : window.location.pathname === '/agencies/demo' ? <AgencyDemo /> : <BackendProvider><App /></BackendProvider>}
     </AppErrorBoundary>
   </React.StrictMode>,
 )

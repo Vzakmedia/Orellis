@@ -1653,7 +1653,7 @@ function OrellisWorkspace() {
       if (cloud.profile.role === 'admin') { window.history.replaceState({}, '', '/admin'); setStage('admin'); }
       else if (cloud.profile.role === 'facility_don') { if (!window.location.pathname.startsWith('/facility/')) window.history.replaceState({}, '', '/facility/overview'); setStage('facility'); }
       else if (cloud.profile.role === 'family') { if (!window.location.pathname.startsWith('/family/')) window.history.replaceState({}, '', '/family/home'); setStage('family'); }
-      else { window.history.replaceState({}, '', '/'); setRole(cloud.profile.role === 'caregiver_cna' ? 'cna' : 'rn'); setTab('Home'); setStage('app'); }
+      else { window.history.replaceState({}, '', '/workspace'); setRole(cloud.profile.role === 'caregiver_cna' ? 'cna' : 'rn'); setTab('Home'); setStage('app'); }
     } else if (!cloud.loading && cloud.mode === 'signed-out' && (stage === 'app' || stage === 'family' || stage === 'facility' || stage === 'admin' || /^\/(family|facility|admin)(\/|$)/.test(window.location.pathname))) setStage('login');
   }, [live, cloud.ready, cloud.profile?.id, cloud.profile?.role, cloud.loading, cloud.mode, cloud.demoRole]);
   useEffect(() => {
@@ -1662,7 +1662,7 @@ function OrellisWorkspace() {
     return () => clearInterval(t);
   }, [visit.start, visit.end]);
   useEffect(() => { scroll.current?.scrollTo({ top: 0 }); setNotice(''); }, [tab, stage]);
-  async function exit() { try { await cloud.signOut(); window.history.replaceState({}, '', '/'); setModal(''); setStage('login'); } catch (e) { toast('Sign-out paused', cloudError(e)); } }
+  async function exit() { try { await cloud.signOut(); window.history.replaceState({}, '', '/workspace'); setModal(''); setStage('login'); } catch (e) { toast('Sign-out paused', cloudError(e)); } }
   function updateVisit(patch: Partial<Visit>) { setStore(s => ({ ...s, visit: { ...s.visit, ...patch } })); }
   useEffect(()=>{
     if(!live||role!=='cna'||!visit.start||visit.end)return;

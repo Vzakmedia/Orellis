@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-export function useMarketingMetadata(title: string, description: string, path?: '/website' | '/website/about') {
+export function useMarketingMetadata(title: string, description: string, path?: '/' | '/website/about') {
  useEffect(() => {
   const previousTitle = document.title;
   const existing = document.head.querySelector<HTMLMetaElement>('meta[name="description"]');
