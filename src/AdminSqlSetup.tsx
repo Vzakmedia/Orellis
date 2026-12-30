@@ -39,6 +39,10 @@ const currentFiles=new Set([
  '20270203000000_facility_realtime_coverage_and_auto_clockout.sql',
  '20270204000000_auto_closed_facility_timecard_approval.sql',
 ]);
+const inboxSteps=[
+ {file:'20261218000000_website_email_inquiries.sql',label:'Create the private website enquiry table',detail:'Run this first only if the inquiry table is missing. Despite the filename, this file does not send email.'},
+ {file:'20270206000000_admin_inquiry_inbox.sql',label:'Add the admin Messages inbox',detail:'Run this after the inquiry table and the administrative role foundation are in place. It adds enquiry pathways, shared statuses, and per-admin read tracking.'},
+] as const;
 const labels:Record<string,string>={
  '20261230000000_shift_save_contract_repair.sql':'Current shift save contract',
  '20261231000000_live_client_care_plans.sql':'Live client care plans and service locations',
@@ -77,6 +81,7 @@ const labels:Record<string,string>={
  '20270202000000_administrators_as_company_staff.sql':'Administrators as payroll-provider company staff',
  '20270203000000_facility_realtime_coverage_and_auto_clockout.sql':'Facility realtime coverage and scheduled auto-clockout enforcement',
  '20270204000000_auto_closed_facility_timecard_approval.sql':'Auto-closed facility timecard supervisor approval',
+ ...Object.fromEntries(inboxSteps.map(step=>[step.file,step.label])),
 };
 const button='inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold disabled:opacity-60';
 function save(name:string,content:string){const url=URL.createObjectURL(new Blob([content],{type:'text/plain'})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
@@ -91,6 +96,19 @@ export function AdminSqlSetup(){
    <h2 className="mt-2 font-serif text-2xl font-semibold">Database migration reference library</h2>
    <p className="mt-3 text-sm leading-7 text-slate-700">These files remain visible after successful deployment for audit and recovery. Their presence does not indicate that setup is pending. These buttons only download files; they do not apply migrations or change live data. Run a file only when a specific database check identifies it as missing.</p>
    <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950"><strong>Use the right path.</strong> For an existing Orellis database, apply only missing current repairs in order. The full archive is for a clean schema and contains historical migrations that should not be blindly rerun over a partially migrated database. Never disable RLS or change table ownership.</div>
+  </section>
+  <section aria-labelledby="inbox-sql-title" className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+   <div><h2 id="inbox-sql-title" className="font-serif text-xl font-semibold">Website enquiries &amp; admin inbox</h2><p className="mt-1 text-sm leading-6 text-slate-700">Download the missing files below and run them in order in the SQL Editor of the Supabase project connected to the website. If you already created the inquiry table, skip Step 1. Downloads don’t apply SQL or deploy the Edge Function.</p></div>
+   <ol className="grid gap-3 md:grid-cols-2">{inboxSteps.map((step,index)=>{
+    const migration=migrations.find(item=>item.file===step.file);
+    return <li key={step.file} className="min-w-0 rounded-xl border border-slate-200 bg-slate-50 p-4">
+     <p className="text-sm font-semibold text-[#795b0c]">Step {index+1}</p>
+     <h3 className="mt-1 font-serif text-lg font-semibold">{step.label}</h3>
+     <p className="mt-2 text-sm leading-6 text-slate-700">{step.detail}</p>
+     <p className="mt-2 break-all text-sm text-slate-700">{step.file}</p>
+     {migration?<button type="button" className={`${button} mt-4`} onClick={()=>save(step.file,migration.sql)}>{index===0?'Download enquiry table SQL':'Download inbox SQL'}</button>:<p role="status" className="mt-4 text-sm font-semibold text-red-900">This file isn’t available in the current build.</p>}
+    </li>;
+   })}</ol>
   </section>
   <section className="space-y-4">
    <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="font-serif text-xl font-semibold">Current live-care repairs</h2><p className="mt-1 text-sm leading-6 text-slate-600">Includes family per-visit task editing, client care plans, verified clock-in, and live/demo isolation.</p></div><button className={button} onClick={()=>save('orellis-current-live-care-repairs-ordered.sql',bundle(current))}>Download current repairs bundle</button></div>
