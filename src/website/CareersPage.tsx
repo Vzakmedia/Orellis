@@ -55,6 +55,8 @@ export function CareersPage(){
      </div></div>
      <figure className={`${innerHeroMedia} pointer-events-none z-10`}>
       <div className="absolute inset-0">
+       <div aria-hidden="true" className={`${innerHeroWidePhoto} bg-[url('/images/website/orellis-careers-hallway.webp')] bg-cover bg-right-top blur-[5px] min-[1120px]:hidden`}/>
+       <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(120deg,#081e36_0%,#081e3699_23%,transparent_60%)] min-[1120px]:hidden"/>
        <WebsitePhoto src={careersPhoto} alt="Illustrative portrait of three healthcare professionals wearing blue scrubs in a bright hallway" priority className={`${innerHeroWidePhoto} rounded-none`}/>
        <svg aria-hidden="true" focusable="false" className="pointer-events-none absolute inset-x-0 bottom-0 h-[10%] w-full min-[1120px]:hidden" viewBox="0 0 600 42" preserveAspectRatio="none"><path d="M-2 5C158-13 386 39 602 28" fill="none" stroke="#efbd62" strokeWidth="2" vectorEffect="non-scaling-stroke"/></svg>
       </div>
