@@ -9,6 +9,8 @@ const wrap='mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12';
 const eyebrow='text-sm font-bold uppercase tracking-[.15em] text-[#70531c]';
 const heading='font-serif text-3xl font-semibold leading-tight tracking-[-.035em] sm:text-4xl lg:text-5xl';
 const inquiryHref='/website?inquiry=home-care#contact';
+const heroPhoto='/images/website/orellis-home-care-hero.webp';
+const heroServices=['Personal care','Companionship','Family support'];
 const services=[
  {icon:'heart',title:'Companionship',body:'Ask about visits that make room for conversation, shared activities, and the routines your loved one enjoys.'},
  {icon:'Home',title:'Daily living support',body:'Talk with us about where an extra hand could help, such as mealtime routines or getting ready for the day.'},
@@ -34,20 +36,24 @@ export function HomeCarePage(){
  return <div className="orellis-website orellis-website-home min-h-dvh bg-[#F8F6F1] font-sans text-[#092646]">
   <WebsiteHeader page="home-care"/>
   <main id="website-main" tabIndex={-1}>
-   <div className="border-b border-[#ded8c8] bg-[#efe9dc]">
-    <div className={`${wrap} grid items-center gap-8 py-10 sm:py-14 lg:grid-cols-[.92fr_1.08fr] lg:gap-12 lg:py-16`}>
-     <div>
-      <p className={`${eyebrow} flex items-center gap-3`}><span aria-hidden="true" className="h-px w-7 shrink-0 bg-[#ba9236]"/>Home care for Maryland families</p>
-      <h1 className="mt-4 max-w-[14ch] font-serif text-[clamp(2.45rem,5.25vw,4.7rem)] font-semibold leading-[1.04] tracking-[-.05em]">Support for everyday life at home.</h1>
-      <p className="mt-5 max-w-[45ch] text-base leading-7 text-slate-700 sm:text-lg">When familiar routines get harder, it can be difficult to know where to start. Tell us what would make the day easier for you or someone you love.</p>
-      <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2"><AssessmentLink/><a href="#home-care-services" className="inline-flex min-h-11 items-center rounded-md text-sm font-semibold underline decoration-[#a6802e] underline-offset-4">Explore care options</a></div>
+   <section aria-labelledby="home-care-hero-title" className="border-b border-[#ba9236] bg-[#0b1e35] text-[#fcfaf5]">
+    <div className="relative isolate mx-auto max-w-[1920px] lg:flex lg:min-h-[min(56.28vw,1080px)] lg:items-center">
+     <div className="relative z-10 px-5 pb-7 pt-10 sm:px-8 sm:pt-12 lg:w-[42%] lg:pl-[3.85%] lg:pr-0 lg:pt-10 lg:pb-[max(5.5rem,8%)]">
+      <p className="text-sm font-bold uppercase tracking-[.3em] text-[#efbd62] lg:text-[clamp(1rem,1.75vw,1.875rem)]">Home Care</p>
+      <h1 id="home-care-hero-title" className="mt-5 font-serif text-[clamp(2.375rem,7.4vw,4.5rem)] font-semibold leading-[1.04] tracking-[-.05em] lg:text-[clamp(3rem,5.25vw,6rem)]">Care that feels <span className="block italic text-[#efbd62]">like home.</span></h1>
+      <p className="mt-5 max-w-[29ch] text-lg leading-snug sm:text-xl lg:text-[clamp(1.125rem,2vw,2.125rem)]">Compassion, dignity and personal attention, centered around the people who matter most.</p>
+      <ul aria-label="Home care topics" className="mt-6 flex flex-wrap gap-x-3 gap-y-2 text-sm font-semibold lg:text-base">{heroServices.map(topic=><li key={topic} className="flex items-center gap-2 not-first:before:size-1.5 not-first:before:rounded-full not-first:before:bg-[#efbd62]">{topic}</li>)}</ul>
+      <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2"><AssessmentLink onDark/><a href="#home-care-services" className="inline-flex min-h-11 items-center rounded-md text-sm font-semibold underline decoration-[#efbd62] underline-offset-4 focus-visible:outline-[#f3d88c]!">Explore care options</a></div>
      </div>
-     <figure className="min-w-0">
-      <div className="aspect-[16/11] overflow-hidden rounded-t-[2rem] rounded-b-xl border border-[#c7ae74] bg-[#ded8c8]"><WebsitePhoto src="/images/website/care-at-home.webp" alt="A caregiver and an older woman smiling together on a sofa at home" priority className="h-full w-full object-cover object-[78%_center]"/></div>
-      <figcaption className="mt-2 text-sm leading-6 text-slate-700">Illustrative image; not Orellis staff or clients.</figcaption>
+     <figure className="relative min-w-0 lg:absolute lg:inset-0">
+      <div className="relative aspect-[1.02] overflow-hidden lg:absolute lg:inset-0 lg:aspect-auto">
+       <WebsitePhoto src={heroPhoto} alt="Illustrative image of a caregiver holding an older woman’s hand as they smile together on a sofa" priority className="h-full w-full object-cover object-right-top"/>
+       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#0b1e35,transparent_12%)] lg:bg-[linear-gradient(90deg,#0b1e35_0%,#0b1e35cc_31%,#0b1e3533_40%,transparent_47%)] lg:[mask-image:linear-gradient(#000_78%,transparent_86%)]"/>
+      </div>
+      <figcaption className="px-5 pb-3 pt-2 text-sm text-slate-200 sm:px-8 lg:absolute lg:bottom-4 lg:left-[3.85%] lg:px-0">Illustrative image; not Orellis staff or clients.</figcaption>
      </figure>
     </div>
-   </div>
+   </section>
    <section id="home-care-services" tabIndex={-1} aria-labelledby="home-care-services-title" className={`${wrap} scroll-mt-28 py-14 lg:py-20`}>
     <p className={eyebrow}>Home care services</p><h2 id="home-care-services-title" className={`${heading} mt-3`}>What you can ask about</h2><p className="mt-4 max-w-[62ch] text-base leading-7 text-slate-700">Support starts with the person’s preferences and daily routines. These are topics to discuss with Orellis, not services booked through this page.</p>
     <div className="mt-7 grid gap-4 md:grid-cols-3">{services.map(service=><article key={service.title} className="rounded-2xl border border-[#ded8c8] bg-white p-5 sm:p-6"><span className="grid size-11 place-items-center rounded-xl bg-[#eeeadd] text-[#70531c]"><AppIcon name={service.icon}/></span><h3 className="mt-4 font-serif text-xl font-semibold sm:text-2xl">{service.title}</h3><p className="mt-2 text-base leading-7 text-slate-700">{service.body}</p></article>)}</div>
