@@ -55,9 +55,10 @@ test('public navigation retains legal destinations and the technology anchor',()
   assert.equal(image.toString('ascii',8,12),'WEBP');
  }
 });
-test('homepage follows the published service-first flow while preserving the current hero',()=>{
+test('homepage places Technology directly after the hero and preserves the remaining section order',()=>{
  const home=fs.readFileSync(new URL('../src/website/PublicWebsite.tsx',import.meta.url),'utf8');
- const sections=['<HomepageHero/>','aria-label="Explore services"','id="services"','<ApproachSection','id="coverage"','<TechnologySection/>','id="contact"'];
+ assert.match(home,/<HomepageHero\/>\s*<TechnologySection\/>/);
+ const sections=['<TechnologySection/>','aria-label="Explore services"','id="services"','<ApproachSection','id="coverage"','id="contact"'];
  for(let index=1;index<sections.length;index++)assert.ok(home.indexOf(sections[index])>home.indexOf(sections[index-1]),sections[index]);
  for(const file of ['care-at-home.webp','care-team.jpg','care-professional.jpg']){
   assert.ok(home.includes(file));
@@ -86,7 +87,7 @@ test('Technology uses the uploaded design with only one public demo action',()=>
  for(const role of ['owner','operations','billing'])assert.ok(technologyMarkup.includes(`/agencies/demo?role=${role}`));
  assert.equal((technologyMarkup.match(/target="_blank" rel="noopener noreferrer"/g)||[]).length,7);
  const app=fs.readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
- assert.match(app,/<Sheet title="Explore demo accounts"[^>]*><DemoAccountCards\/><\/Sheet>/);
+ assert.match(app,/<Sheet title="Explore demo accounts"[^\n]*><DemoAccountCards\/><\/Sheet>/);
  assert.doesNotMatch(technologyMarkup,/<select|<details|<iframe|role="tablist"/);
 });
 test('Technology artwork has a local mobile crop and an accessible desktop image',()=>{
