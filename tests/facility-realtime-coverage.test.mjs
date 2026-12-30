@@ -36,7 +36,7 @@ test('scheduled auto-clockout explicitly covers facility and home-care assignmen
 test('auto-closed facility shifts remain pending for explicit supervisor approval',()=>{
  assert.match(app,/\['completed', 'approved'\]\.includes\(s\.status\) \|\| log\.auto_clocked_out/);
  assert.match(app,/autoClockedOut: log\.auto_clocked_out/);
- assert.match(app,/Auto-closed at scheduled end · Supervisor review required/);
+ assert.match(app,/System clock-out · \{t\.approved\?'Reviewed':'Review required'\}/);
  assert.match(app,/Approve Auto-Closed Timecard/);
  assert.match(approval,/e\.signed_at is not null or e\.auto_clocked_out/);
  assert.match(approval,/s\.status<>'COMPLETED'/);

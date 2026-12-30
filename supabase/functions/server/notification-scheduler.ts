@@ -1,6 +1,6 @@
 import { Hono } from "npm:hono";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { deliverQueuedEmail } from "./resend-email.ts";
+import { deliverQueuedEmail, retryInquiryStaffAlerts } from "./resend-email.ts";
 
 export const notificationScheduler=new Hono();
 const options={auth:{persistSession:false,autoRefreshToken:false}};
@@ -23,6 +23,7 @@ notificationScheduler.post("/notifications/run",async c=>{
  try{
   const autoClosed=await db.rpc("orellis_auto_clockout_overdue_visits");
   if(autoClosed.error)throw new Error("Overdue visit enforcement is unavailable.");
+  const inquiryAlerts=await retryInquiryStaffAlerts(db).catch(()=>({checked:0,accepted:0,unavailable:true}));
   const shiftStarts=await db.rpc("orellis_generate_shift_start_notifications");
   if(shiftStarts.error)throw new Error("Shift-start notification generation is unavailable.");
   const scheduled=await db.rpc("orellis_run_notification_scheduler");
@@ -32,7 +33,7 @@ notificationScheduler.post("/notifications/run",async c=>{
   const emailIds=[...new Set((Array.isArray(due.data)?due.data:[]).map(String))].slice(0,100);
   let emailSent=0,failed=0,deferred=0;
   for(const id of emailIds)try{const result=await deliverQueuedEmail(db,id);result.sent?emailSent++:deferred++;}catch{failed++;}
-  const detail={autoClosed:Number(autoClosed.data)||0,shiftStarts:Number(shiftStarts.data)||0,emailQueued:emailIds.length,emailSent,deferred,failed};
+  const detail={autoClosed:Number(autoClosed.data)||0,shiftStarts:Number(shiftStarts.data)||0,emailQueued:emailIds.length,emailSent,deferred,failed,inquiryAlerts};
   const finished=await db.rpc("orellis_finish_automation_run",{run_id:runId,run_status:failed?"FAILED":"SUCCEEDED",run_detail:detail});
   if(finished.error)return c.json({error:"Automation completed, but its health record was not finalized.",...detail},500);
   return c.json({generated:true,...detail,smsDeferred:true});

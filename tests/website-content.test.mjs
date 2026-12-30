@@ -103,14 +103,23 @@ test('the Facilities tab and service strip link to the dedicated staffing page',
 test('public navigation retains legal destinations and the technology anchor',()=>{
  const chrome=fs.readFileSync(new URL('../src/website/WebsiteChrome.tsx',import.meta.url),'utf8');
  const home=fs.readFileSync(new URL('../src/website/PublicWebsite.tsx',import.meta.url),'utf8');
- for(const path of ['/website/privacy','/website/terms','/website/sms-consent','/website/about','/workspace']){
+ for(const path of ['/website/privacy','/website/terms','/website/about','/workspace']){
   assert.ok(chrome.includes(path),path);
  }
  assert.ok(chrome.includes('`${base}#technology`'));
  assert.match(home,/<TechnologySection\/>/);
+ assert.doesNotMatch(chrome,/\/website\/sms-consent/);
+ assert.match(home,/Images are illustrative\. Enquiries don’t book care/);
  for(const file of ['orellis-homepage-team.webp','orellis-team.webp']){
   const image=fs.readFileSync(new URL(`../public/images/website/${file}`,import.meta.url));
   assert.equal(image.toString('ascii',8,12),'WEBP');
+ }
+});
+test('mobile hero images and demo thumbnails are compressed WebP assets',()=>{
+ for(const file of ['orellis-homepage-team-768','orellis-about-team-768','orellis-facilities-team-768','orellis-careers-team-768','orellis-home-care-hero-768','demo-eleanor-thumb','demo-marcus-thumb','demo-amara-thumb','demo-david-thumb']){
+  const image=fs.readFileSync(new URL(`../public/images/website/${file}.webp`,import.meta.url));
+  assert.equal(image.toString('ascii',8,12),'WEBP');
+  assert.ok(image.length<60000,file);
  }
 });
 test('homepage places Services before Technology and Maryland coverage before the Orellis Approach',()=>{
@@ -147,19 +156,21 @@ test('Technology uses the uploaded design with only one public demo action',()=>
  assert.equal((technologyMarkup.match(/target="_blank" rel="noopener noreferrer"/g)||[]).length,7);
  assert.doesNotMatch(technologyMarkup,/<select|<details|<iframe|role="tablist"/);
 });
-test('login shows the two workspace actions without the promotional sections',()=>{
+test('login keeps workspace actions, the agency announcement and a sample-workspace disclosure',()=>{
  const {PublicLogin}=loadTsx('../src/PublicLogin.tsx',{
   './AppIcon':loadTsx('../src/AppIcon.tsx'),
   './BrandMark':{AnimatedBrandMark:()=>null},
   './lib/backend':{useBackend:()=>({})},
   './login-motion.css':{},
  });
- const markup=renderToStaticMarkup(createElement(PublicLogin,{onIntroduction:()=>{},installation:createElement('p',null,'Installation instructions')}));
+ const markup=renderToStaticMarkup(createElement(PublicLogin,{onIntroduction:()=>{},installation:createElement('p',null,'Installation instructions'),announcement:createElement('p',null,'Agency notice')}));
  assert.match(markup,/<div class="mt-3 flex items-stretch gap-2"><button [^>]*>Back to introduction<\/button><button [^>]*aria-expanded="false"[^>]*>Add Orellis to your home screen<\/button><\/div>/);
  assert.match(markup,/<div id="[^"]*-installation" hidden=""><p>Installation instructions<\/p><\/div>/);
  assert.doesNotMatch(markup,/Care rooted in community|Manage a staffing agency|Explore demo accounts|See Orellis in action/);
  const app=fs.readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
- assert.match(app,/<PublicLogin installation=\{<InstallBanner \/>\} onIntroduction=\{\(\) => setStage\('intro'\)\} \/>/);
+ assert.match(markup,/Agency notice/);
+ assert.match(markup,/\/website#technology.*View sample workspaces.*Fictional data only/);
+ assert.match(app,/<PublicLogin announcement=\{<MobileWelcome \/>\} installation=\{<InstallBanner \/>\}/);
 });
 test('Technology renders a live headline and separately layered photos and device mockups',()=>{
  for(const file of ['stage-team','stage-sign-in','stage-laptop','stage-phone','stage-plinths']){

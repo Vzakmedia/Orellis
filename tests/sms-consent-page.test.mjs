@@ -13,12 +13,14 @@ test('public SMS proof page contains carrier consent disclosures and policy link
  assert.match(page,/\/website\/terms/);
  assert.match(legal,/organizational legal or privacy review/);
  assert.match(legal,/Terms & Conditions/);
- assert.match(legal,/Mobile carriers are not responsible for delayed or undelivered messages/);
- assert.match(legal,/Do not submit or manage a phone number that you do not control/);
+ assert.match(legal,/does not send SMS notifications/);
+ assert.doesNotMatch(legal,/optional SMS notification program|\/website\/sms-consent/);
 });
 
-test('public website routes expose consent privacy and terms pages',()=>{
+test('old SMS consent links land on privacy without mounting an SMS form',()=>{
  for(const route of ['sms-consent','privacy','terms'])assert.match(routes,new RegExp(`website\\\\/${route}`));
+ assert.match(routes,/replaceState\(window\.history\.state, '', '\/website\/privacy'\)/);
+ assert.doesNotMatch(routes,/<SmsConsentPage/);
 });
 
 test('self-service consent is authenticated and can only target the current profile',()=>{

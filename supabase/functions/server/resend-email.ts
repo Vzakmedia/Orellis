@@ -65,6 +65,22 @@ async function deliverInquiryEmail(db:any,inquiryId:string,dispatchId:string,sta
  await record("ACCEPTED",sent.providerId);
  return "ACCEPTED";
 }
+export async function retryInquiryStaffAlerts(db:any){
+ const origin=new URL(Deno.env.get("ORELLIS_APP_URL")||"");
+ if(origin.protocol!=="https:")throw new Error("Trusted website origin is not configured");
+ const now=Date.now();
+ const due=await db.from("orellis_inquiry_outbound_email").select("id,inquiry_id")
+  .eq("kind","ALERT").in("status",["FAILED","PENDING"]).lt("attempts",5)
+  .gte("created_at",new Date(now-23*60*60000).toISOString()).lt("updated_at",new Date(now-5*60000).toISOString())
+  .order("updated_at").limit(3);
+ if(due.error)throw new Error("Enquiry alert retry queue unavailable");
+ let accepted=0;
+ for(const row of due.data||[]){
+  try{if(await deliverInquiryEmail(db,row.inquiry_id,row.id,origin.origin)==="ACCEPTED")accepted++;}
+  catch{console.error("Enquiry staff alert retry unavailable",{dispatchId:row.id});}
+ }
+ return {checked:due.data?.length||0,accepted};
+}
 async function fingerprint(c:{req:{header:(name:string)=>string|undefined}}){
  const address=c.req.header("cf-connecting-ip")||c.req.header("x-forwarded-for")?.split(",")[0].trim()||"unknown";
  const agent=(c.req.header("user-agent")||"unknown").slice(0,300),day=new Date().toISOString().slice(0,10);

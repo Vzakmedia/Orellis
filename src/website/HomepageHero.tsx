@@ -4,12 +4,17 @@ import { AppIcon } from '../AppIcon';
 export const teamPhoto='/images/website/orellis-team.webp';
 export const teamAlt='Illustrative portrait of three healthcare professionals in blue scrubs';
 const homepageTeamPhoto='/images/website/orellis-homepage-team.webp';
+const responsivePhotos:Record<string,readonly [number,number]>={
+ 'orellis-homepage-team.webp':[1536,1024], 'orellis-about-team.webp':[1536,1024],
+ 'orellis-facilities-team.webp':[1671,941], 'orellis-careers-team.webp':[1672,941], 'orellis-home-care-hero.webp':[1672,941],
+};
 
 export function WebsitePhoto({src,alt,className='',priority=false}:{src:string;alt:string;className?:string;priority?:boolean}){
  const [failed,setFailed]=useState(false);
+ const variant=responsivePhotos[src.split('/').pop()||''];
  return failed
   ? <div role="img" aria-label={`${alt}. Image unavailable.`} className={`${className} grid min-h-36 place-items-center bg-[#e6e0d2] p-6 text-center text-[#092646]`}><span className="text-sm">Illustrative image unavailable.</span></div>
-  : <img src={src} alt={alt} className={className} loading={priority?'eager':'lazy'} fetchPriority={priority?'high':undefined} decoding="async" width={1536} height={1024} onError={()=>setFailed(true)}/>;
+  : <img src={src} srcSet={variant?`${src.replace(/\.webp$/,'-768.webp')} 768w, ${src} ${variant[0]}w`:undefined} sizes={variant?'100vw':undefined} alt={alt} className={className} loading={priority?'eager':'lazy'} fetchPriority={priority?'high':undefined} decoding="async" width={variant?.[0]||1536} height={variant?.[1]||1024} onError={()=>setFailed(true)}/>;
 }
 
 export const heroGutters='mx-auto w-full max-w-[1440px] px-5 sm:px-10 xl:px-16';

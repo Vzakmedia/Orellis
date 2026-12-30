@@ -30,7 +30,7 @@ export type Facility = { id: string; facility_name: string; don_user_id: string;
 export type FacilityManager = { facility_id: string; profile_id: string; manager_title: string; active: boolean; is_primary: boolean };
 export type ShiftRow = { id: string; recipient_id: string | null; facility_id: string | null; division: string; care_setting: 'FACILITY'|'HOSPITAL'|'GROUP_HOME'|'PRIVATE_HOME_CARE'; title: string; city: string; unit: string; role_required: string; required_role: AccountRole; starts_at: string; ends_at: string; shift_date: string; recurrence_end_date?: string|null; recurrence_pattern?: 'DAILY'|'WEEKLY'|'WEEKDAYS'|null; schedule_weekdays?:number[]|null; schedule_off_dates?:string[]; permanent_assignment?:boolean; start_time: string; end_time: string; pay_rate: number; bill_rate: number; shift_type?: 'ONE_TIME'|'RECURRING'|'PERMANENT'; urgent_callout?: boolean; urgent: boolean; assignee_id: string | null; floating_staff_id: string | null; is_posted_to_live_feed?: boolean; previous_staff_id?:string|null; call_out_reason?:string|null; call_out_reported_at?:string|null; call_out_reported_by?:string|null; call_out_coverage_source?:'PENDING'|'FLOATING'|'LIVE_FEED'|null; call_out_notice_minutes?:number|null; call_out_late_notice?:boolean|null; call_out_pickup_approved_at?:string|null; call_out_pickup_approved_by?:string|null; call_out_pickup_approval_note?:string|null; status: string; approved_at?: string; approval_note?: string; is_demo?: boolean; care_plan_tasks: string[]; care_plan_summary: string; care_plan_adjustment_note?: string|null; care_plan_adjusted_at?: string|null };
 export type CareState = { start: number; end: number; tasks: string[]; note: string; meal: boolean; signature: string; signatureImage?: string; [key: string]: unknown };
-export type EvvRow = { id: string; shift_id: string; recipient_id: string; clinician_id: string; started_at: string; ended_at: string | null; care_state: CareState; revision: number; meal_break_minutes: number; location_verified: boolean; clock_in_latitude: number | null; clock_in_longitude: number | null; clock_in_accuracy_m: number | null; clock_in_distance_m: number | null; clock_out_location_verified: boolean; clock_out_latitude: number | null; clock_out_longitude: number | null; clock_out_accuracy_m: number | null; clock_out_distance_m: number | null; auto_clocked_out: boolean; family_ack: { name: string; image: string; at: string } | null };
+export type EvvRow = { id: string; shift_id: string; recipient_id: string; clinician_id: string; started_at: string; ended_at: string | null; care_state: CareState; revision: number; meal_break_minutes: number; location_verified: boolean; clock_in_latitude: number | null; clock_in_longitude: number | null; clock_in_accuracy_m: number | null; clock_in_distance_m: number | null; clock_out_location_verified: boolean; clock_out_latitude: number | null; clock_out_longitude: number | null; clock_out_accuracy_m: number | null; clock_out_distance_m: number | null; auto_clocked_out: boolean; auto_payable_seconds?: number; auto_meal_minutes?: number; family_ack: { name: string; image: string; at: string } | null };
 export type Credential = { id: string; staff_id: string; kind: string; file_name: string; file_path: string; expires_on: string; status: string; created_at: string; license_number: string | null; verified_by: string | null };
 export type CareMessage = { id: string; sender_id: string; recipient_id: string; body: string; kind: string; created_at: string };
 export type Recipient = { id: string; full_name: string; preferred_name?: string; about_me?: string; avatar_url?: string; guardian_id?: string|null; care_recipient_profile_id?: string|null; address?: string; city: string; state?: string; postal_code?: string; agency_fee_percent?: number; service_latitude?: number | null; service_longitude?: number | null; geofence_radius_m?: number | null; supervising_rn: string | null; supervising_rn_id?: string|null; next_rn_visit: string | null; care_plan: { summary: string; tasks: string[] }; safety_checks: { label: string; complete: boolean }[] };
@@ -38,6 +38,16 @@ type Raw = Record<string, any>;
 const blankVisit = (): CareState => ({ start: 0, end: 0, tasks: [], note: '', meal: false, signature: '' });
 export function visitFromRow(row?: EvvRow): CareState {
   return row ? { ...blankVisit(), ...row.care_state, start: Date.parse(row.started_at), end: row.ended_at ? Date.parse(row.ended_at) : 0 } : blankVisit();
+}
+export function timecardHours(row: EvvRow, shift: ShiftRow) {
+  if (!row.ended_at) return 0;
+  const start = Date.parse(row.started_at), end = Date.parse(row.ended_at);
+  if (!row.auto_clocked_out) return Math.max(0, (end - start - row.meal_break_minutes * 60000) / 3600000);
+  if (row.auto_payable_seconds != null) return row.auto_payable_seconds / 3600;
+  const from = Math.max(start, Date.parse(shift.starts_at)), through = Math.min(end, Date.parse(shift.ends_at));
+  const mealIn = Number(row.care_state.mealStartedAt || 0), mealOut = Number(row.care_state.mealEndedAt || 0);
+  const meal = mealIn ? mealOut ? Math.max(0, Math.min(through,mealOut)-Math.max(from,mealIn)) : 0 : row.meal_break_minutes * 60000;
+  return Math.min(24, Math.max(0, (through - from - meal) / 3600000));
 }
 function message(error: unknown) { return error && typeof error === 'object' && 'message' in error ? String(error.message) : 'Unable to reach the secure care service. Please retry.'; }
 function announce(title: string, detail: string) { window.dispatchEvent(new CustomEvent('orellis-toast', { detail: { title, detail } })); }
@@ -130,6 +140,8 @@ function normalizeLog(e: Raw, shifts: ShiftRow[]): EvvRow {
     clock_out_latitude:e.clock_out_latitude==null?null:Number(e.clock_out_latitude),clock_out_longitude:e.clock_out_longitude==null?null:Number(e.clock_out_longitude),
     clock_out_accuracy_m:e.clock_out_accuracy_m==null?null:Number(e.clock_out_accuracy_m),clock_out_distance_m:e.clock_out_distance_m==null?null:Number(e.clock_out_distance_m),
     auto_clocked_out: Boolean(e.auto_clocked_out),
+    auto_payable_seconds:e.auto_payable_seconds==null?undefined:Number(e.auto_payable_seconds),
+    auto_meal_minutes:e.auto_meal_minutes==null?undefined:Number(e.auto_meal_minutes),
     care_state: { ...blankVisit(), tasks: Array.isArray(e.tasks_completed) ? e.tasks_completed : [], note: e.progress_note || '',
       signature: e.signer_name || '', signatureImage: e.signature_image || '', vitals: e.vitals,
       meal: Number(e.meal_break_minutes) > 0 || Boolean(e.meal_started_at),

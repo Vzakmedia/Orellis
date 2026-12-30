@@ -20,7 +20,7 @@ const focus='focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-
 function DemoPortrait({name,portrait}:{name:string;portrait:string}){
  const [failed,setFailed]=useState(false);
  return <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-full border border-[#d8cba9] bg-[#f0ecdf] text-sm font-semibold text-navy">
-  {failed?name.split(/[\s,]+/).slice(0,2).map(part=>part[0]).join(''):<img src={`/images/demo-${portrait}.png`} width={48} height={48} alt="" className="size-full object-cover" onError={()=>setFailed(true)}/>}
+  {failed?name.split(/[\s,]+/).slice(0,2).map(part=>part[0]).join(''):<img src={`/images/website/demo-${portrait}-thumb.webp`} width={48} height={48} alt="" loading="lazy" decoding="async" className="size-full object-cover" onError={()=>setFailed(true)}/>}
  </span>;
 }
 
