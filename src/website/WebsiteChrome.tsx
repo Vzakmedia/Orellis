@@ -44,6 +44,7 @@ export function WebsiteHeader({page='home'}:{page?:WebsitePage}){
   };
  },[]);
  const base=page==='home'?'':'/website';
+ const fullHeightEmblem=page==='home'&&/^\/website\/?$/.test(globalThis.location?.pathname??'');
  const links=[['Facilities','/website/facilities'],['Professionals','/website/careers'],['Home Care','/website/home-care'],['Technology',`${base}#technology`],['About us','/website/about'],['Contact',`${base}#contact`]];
  const current=(href:string)=>href===`/website/${page}`?'page':page==='home'&&href===hash?'location':undefined;
  function followMobileLink(event:MouseEvent<HTMLAnchorElement>,href:string){
@@ -64,11 +65,14 @@ export function WebsiteHeader({page='home'}:{page?:WebsitePage}){
   <header data-scrolled={scrolled} className="marketing-header sticky top-0 z-40 border-b border-[#ded8c8] bg-[#F8F6F1] text-[#092646]">
    <div className="mx-auto flex min-h-16 w-full max-w-[1440px] items-center justify-between gap-2 px-4 py-2 sm:min-h-20 sm:px-8 xl:px-12">
     <a href="/website" aria-label="Orellis Group LLC home" aria-current={page==='home'?'page':undefined} className="marketing-wordmark inline-flex min-h-11 shrink-0 items-center rounded-md">
-     <span aria-hidden="true" className="flex flex-col items-center">
-      <span className="flex h-8 items-center gap-0.5">
-       {wordmarkUnavailable ? <span className="font-[Georgia,serif] text-2xl leading-none font-bold tracking-wide">ORELLIS</span> : <><AnimatedBrandMark size={36}/><img src="/images/orellis-wordmark-bold.webp" width={520} height={113} alt="" className="h-6 w-auto" onError={()=>setWordmarkUnavailable(true)}/></>}
+     <span aria-hidden="true" className="flex items-center gap-1">
+      {fullHeightEmblem&&!wordmarkUnavailable&&<AnimatedBrandMark size={56}/>}
+      <span className={`flex flex-col ${fullHeightEmblem?'items-start':'items-center'}`}>
+       <span className="flex h-8 items-center gap-0.5">
+        {wordmarkUnavailable ? <span className="font-[Georgia,serif] text-2xl leading-none font-bold tracking-wide">ORELLIS</span> : <>{!fullHeightEmblem&&<AnimatedBrandMark size={36}/>}<img src="/images/orellis-wordmark-bold.webp" width={520} height={113} alt="" className="h-6 w-auto" onError={()=>setWordmarkUnavailable(true)}/></>}
+       </span>
+       <span className="font-sans text-sm leading-none font-bold tracking-[.14em] uppercase">Group LLC</span>
       </span>
-      <span className={`font-sans text-sm leading-none font-bold tracking-[.14em] uppercase ${/^\/website\/?$/.test(globalThis.location?.pathname ?? '') ? (wordmarkUnavailable ? 'self-start' : 'self-start pl-[38px]') : ''}`}>Group LLC</span>
      </span>
     </a>
     <nav ref={wideNav} aria-label="Main website" className="hidden items-center gap-2 xl:flex">{links.map(([label,href])=><a key={href} href={href} aria-current={current(href)} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 text-sm font-semibold hover:bg-[#eee8d9] aria-[current=page]:bg-[#eee8d9] aria-[current=location]:bg-[#eee8d9]">{label}</a>)}</nav>
