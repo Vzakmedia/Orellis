@@ -38,6 +38,20 @@ test('sign-in, demos, callback and fallback URLs stay noindex even after launch'
  }
 });
 
+test('existing private deep links are included in static output but stay out of public search',()=>{
+ const app=fs.readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
+ const family=app.split('const familyTabs:')[1].split('const familyTeam')[0];
+ const facility=app.split('const facilityTabs:')[1].split('const facilityStaff')[0];
+ const tabs=(source,prefix)=>[...source.matchAll(/path: '([^']+)'/g)].map(match=>`${prefix}/${match[1]}`);
+ for (const path of ['/auth/complete','/account/security','/admin','/agencies',...tabs(family,'/family'),...tabs(facility,'/facility')]) {
+  assert.ok(seoPaths.includes(path),path);
+  assert.ok(!seoSitemap().includes(`${siteOrigin}${path}</loc>`),path);
+  const html=renderSeoHead(resolveSeoPage(path),true);
+  assert.match(html,/name="robots" content="noindex, nofollow"/);
+  assert.doesNotMatch(html,/canonical|property="og:/);
+ }
+});
+
 test('only the home document preloads the same responsive candidates it renders',()=>{
  const config=fs.readFileSync(new URL('../vite.config.ts',import.meta.url),'utf8');
  const hero=fs.readFileSync(new URL('../src/website/HomepageHero.tsx',import.meta.url),'utf8');

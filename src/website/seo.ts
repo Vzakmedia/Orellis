@@ -31,6 +31,16 @@ const pages = new Map<string, SeoPage>([
  ['/demo', { title: `Sample Workspace | ${brand}` }],
  ['/agencies/demo', { title: `Sample Agency Workspace | ${brand}` }],
  ['/gusto/callback', { title: `Account Connection | ${brand}` }],
+ ['/auth/complete', { title: `Account Setup | ${brand}` }],
+ ['/account/security', { title: `Account Security | ${brand}` }],
+ ['/admin', { title: `Administration | ${brand}` }],
+ ['/agencies', { title: `Agency Workspace | ${brand}` }],
+ ...['home', 'schedule', 'care-log', 'care-team', 'account'].map(
+  (tab): [string, SeoPage] => [`/family/${tab}`, { title: `Family Workspace | ${brand}` }],
+ ),
+ ...['overview', 'post-shift', 'roster', 'timecards', 'billing'].map(
+  (tab): [string, SeoPage] => [`/facility/${tab}`, { title: `Facility Workspace | ${brand}` }],
+ ),
 ]);
 const fallback: SeoPage = { title: brand };
 const notFound: SeoPage = { title: `Page not found | ${organization}` };
