@@ -34,17 +34,27 @@ test('marketing hero uses live copy and links to existing audience destinations'
  assert.match(hero,/href="\/workspace"/);
  assert.match(home,/<WebsiteInquiryForm\/>/);
 });
-test('public navigation retains legal destinations and uses the new technology anchor',()=>{
+test('public navigation retains legal destinations and the technology anchor',()=>{
  const chrome=fs.readFileSync(new URL('../src/website/WebsiteChrome.tsx',import.meta.url),'utf8');
  const home=fs.readFileSync(new URL('../src/website/PublicWebsite.tsx',import.meta.url),'utf8');
  for(const path of ['/website/privacy','/website/terms','/website/sms-consent','/website/about','/workspace']){
   assert.ok(chrome.includes(path),path);
  }
  assert.ok(chrome.includes('`${base}#technology`'));
- assert.match(home,/<TechnologySection\/>/);
+ assert.match(home,/<section id="technology"[^>]*aria-labelledby="website-workspace-title"/);
  for(const file of ['orellis-hero.webp','orellis-team.webp']){
   const image=fs.readFileSync(new URL(`../public/images/website/${file}`,import.meta.url));
   assert.equal(image.toString('ascii',8,12),'WEBP');
+ }
+});
+test('homepage follows the published service-first flow while preserving the current hero',()=>{
+ const home=fs.readFileSync(new URL('../src/website/PublicWebsite.tsx',import.meta.url),'utf8');
+ const sections=['<HomepageHero/>','aria-label="Explore services"','id="services"','<ApproachSection','id="coverage"','id="technology"','id="contact"'];
+ for(let index=1;index<sections.length;index++)assert.ok(home.indexOf(sections[index])>home.indexOf(sections[index-1]),sections[index]);
+ assert.doesNotMatch(home,/<TechnologySection\/>/);
+ for(const file of ['care-at-home.webp','care-team.jpg','care-professional.jpg']){
+  assert.ok(home.includes(file));
+  assert.ok(fs.existsSync(new URL(`../public/images/website/${file}`,import.meta.url)));
  }
 });
 const technologySource=fs.readFileSync(new URL('../src/website/TechnologySection.tsx',import.meta.url),'utf8');
