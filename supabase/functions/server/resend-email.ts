@@ -51,6 +51,11 @@ async function fingerprint(c:{req:{header:(name:string)=>string|undefined}}){
  return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,"0")).join("");
 }
 
+function logInquiryStorageFailure(operation:"rate_check"|"lookup"|"insert",reference:string,error:{code?:string}){
+ const code=typeof error.code==="string"&&/^(?:[A-Z0-9]{5}|PGRST\d{3})$/.test(error.code)?error.code:"UNKNOWN";
+ console.error("Website inquiry storage failed",{operation,reference,code});
+}
+
 resendEmail.post("/email/contact",async c=>{
  c.header("Cache-Control","no-store");
  try{
@@ -66,13 +71,23 @@ resendEmail.post("/email/contact",async c=>{
   const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}}),requestFingerprint=await fingerprint(c);
   const since=new Date(Date.now()-60*60*1000).toISOString();
   const recent=await db.from("orellis_website_inquiries").select("id",{count:"exact",head:true}).eq("request_fingerprint",requestFingerprint).gte("created_at",since);
-  if(recent.error)return c.json({error:"Inquiry protection is unavailable. Please use the published phone or email."},503);
+  if(recent.error){
+   logInquiryStorageFailure("rate_check",input.requestId,recent.error);
+   return c.json({error:"Inquiry protection is unavailable. Please use the published phone or email.",reference:input.requestId},503);
+  }
   if((recent.count||0)>=3)return c.json({error:"Too many recent inquiries. Please wait before trying again or use the published contact information."},429);
   const existing=await db.from("orellis_website_inquiries").select("id,status").eq("request_id",input.requestId).maybeSingle();
+  if(existing.error){
+   logInquiryStorageFailure("lookup",input.requestId,existing.error);
+   return c.json({error:"We could not check whether your inquiry was already saved. No email was attempted this time. Please use the published phone or email.",reference:input.requestId},503);
+  }
   if(existing.data?.status==="SUBMITTED")return c.json({message:"Your inquiry was already accepted by the email provider.",reference:input.requestId});
   if(!existing.data){
    const stored=await db.from("orellis_website_inquiries").insert({request_id:input.requestId,name:input.name,email:input.email,inquiry_kind:input.kind,message:input.message,request_fingerprint:requestFingerprint});
-   if(stored.error)return c.json({error:"Your inquiry could not be saved. No email was attempted."},503);
+   if(stored.error){
+    logInquiryStorageFailure("insert",input.requestId,stored.error);
+    return c.json({error:"Your inquiry could not be saved. No email was attempted.",reference:input.requestId},503);
+   }
   }
   try{
    const sent=await sendInquiry(input);

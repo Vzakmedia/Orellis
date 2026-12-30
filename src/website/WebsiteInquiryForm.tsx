@@ -21,7 +21,9 @@ export function WebsiteInquiryForm(){
     if(response.status===403&&body?.error==='This inquiry must be submitted from the Orellis website.'){
      setOriginBlocked(true);return;
     }
-    setError(`${typeof body?.error==='string'&&response.status!==401?body.error:unavailable}${reference}`);return;
+    const message=typeof body?.error==='string'&&response.status!==401?body.error:unavailable;
+    const fallback=message==='Your inquiry could not be saved. No email was attempted.'?' Your entries are still in the form. Please use the email or phone link above to contact Orellis.':'';
+    setError(`${message}${fallback}${reference}`);return;
    }
    if(!reference||typeof body?.message!=='string'){setError(unavailable);return;}
    setNotice(`${body.message}${reference}`);form.reset();request.current=crypto.randomUUID();

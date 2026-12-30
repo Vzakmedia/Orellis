@@ -10,8 +10,9 @@ export function parsePublicInquiry(value:unknown):PublicInquiry|null{
  if(Object.keys(input).some(key=>!["requestId","name","email","kind","message","privacyAccepted","website"].includes(key)))return null;
  const requestId=String(input.requestId||""),name=String(input.name||"").trim(),address=String(input.email||"").trim().toLowerCase();
  const kind=String(input.kind||"") as InquiryKind,message=String(input.message||"").trim(),website=String(input.website||"").trim();
- if(!uuid.test(requestId)||name.length<2||name.length>100||/[\r\n]/.test(name)||address.length>254||!email.test(address)
-  ||!inquiryKinds.includes(kind)||message.length<20||message.length>1500||input.privacyAccepted!==true||website.length>200)return null;
+ const nameLength=Array.from(name).length,messageLength=Array.from(message).length;
+ if(!uuid.test(requestId)||nameLength<2||nameLength>100||/[\r\n\0]/.test(name)||address.length>254||!email.test(address)
+  ||!inquiryKinds.includes(kind)||messageLength<20||messageLength>1500||message.includes("\0")||input.privacyAccepted!==true||website.length>200)return null;
  return {requestId,name,email:address,kind,message,privacyAccepted:true,website};
 }
 export function safeHeader(value:string){return value.replace(/[\r\n]+/g," ").trim();}

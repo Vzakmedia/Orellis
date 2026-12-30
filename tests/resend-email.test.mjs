@@ -8,6 +8,7 @@ const compiled=ts.transpileModule(rulesSource,{compilerOptions:{target:ts.Script
 const rules=await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`);
 const server=fs.readFileSync(new URL('../supabase/functions/server/resend-email.ts',import.meta.url),'utf8');
 const migration=fs.readFileSync(new URL('../supabase/migrations/20261218000000_website_email_inquiries.sql',import.meta.url),'utf8');
+const permissionsMigration=fs.readFileSync(new URL('../supabase/migrations/20270205000000_website_inquiry_service_role_permissions.sql',import.meta.url),'utf8');
 const webhookMigration=fs.readFileSync(new URL('../supabase/migrations/20261222000000_resend_webhooks.sql',import.meta.url),'utf8');
 const webhook=fs.readFileSync(new URL('../supabase/functions/server/resend-webhook.ts',import.meta.url),'utf8');
 const form=fs.readFileSync(new URL('../src/website/WebsiteInquiryForm.tsx',import.meta.url),'utf8');
@@ -17,6 +18,12 @@ test('public inquiries are bounded and reject extra or malformed fields',()=>{
  assert.deepEqual(rules.parsePublicInquiry(valid),valid);
  for(const value of [{...valid,name:'A'},{...valid,email:'bad'},{...valid,message:'short'},{...valid,kind:'CLINICAL'},{...valid,privateData:'x'}])assert.equal(rules.parsePublicInquiry(value),null);
  assert.equal(rules.safeHeader('safe\r\nBcc: attacker@example.com'),'safe Bcc: attacker@example.com');
+});
+test('public inquiry validation agrees with database character limits and rejects null bytes',()=>{
+ assert.equal(rules.parsePublicInquiry({...valid,name:'𠮷'}),null);
+ assert.equal(rules.parsePublicInquiry({...valid,message:'😀'.repeat(10)}),null);
+ assert.equal(rules.parsePublicInquiry({...valid,message:`${valid.message}\0`}),null);
+ assert.ok(rules.parsePublicInquiry({...valid,name:'𠮷田',message:'😀'.repeat(20)}));
 });
 test('Resend credentials remain server-only and email uses the HTTPS API',()=>{
  assert.match(server,/Deno\.env\.get\("RESEND_API_KEY"\)/);
@@ -33,6 +40,14 @@ test('contact workflow stores before sending and reports acceptance without prom
  assert.match(server,/recent\.count.*>=3/);
  assert.match(migration,/revoke all on public\.orellis_website_inquiries from public,anon,authenticated/);
  assert.match(form,/Do not include patient names, diagnoses, medications/);
+});
+test('only the server role has explicit inquiry access and storage failures stop before email',()=>{
+ assert.match(permissionsMigration,/revoke all on table public\.orellis_website_inquiries from public, anon, authenticated/);
+ assert.match(permissionsMigration,/grant select, insert, update on table public\.orellis_website_inquiries to service_role/);
+ assert.match(server,/if\(existing\.error\)[\s\S]*?logInquiryStorageFailure\("lookup",input\.requestId,existing\.error\)/);
+ assert.match(server,/if\(stored\.error\)[\s\S]*?logInquiryStorageFailure\("insert",input\.requestId,stored\.error\)[\s\S]*?No email was attempted\.",reference:input\.requestId/);
+ assert.match(server,/console\.error\("Website inquiry storage failed",\{operation,reference,code\}\)/);
+ assert.match(form,/Your entries are still in the form/);
 });
 test('public enquiries include the gateway credential and require a matching reference before showing success',()=>{
  assert.match(form,/apikey:publicAnonKey,Authorization:`Bearer \$\{publicAnonKey\}`/);
