@@ -1,0 +1,64 @@
+/* Public website art direction. No care-app or workspace selectors. */
+.orellis-website .about-background-art { color: #9c7929; }
+.orellis-website .about-background-values .about-background-art { color: #e7c46a; }
+.orellis-website .about-background-glow { background: radial-gradient(ellipse at 80% 35%, #c59b272b, transparent 55%), radial-gradient(ellipse at 10% 80%, #ffffff80, transparent 50%); animation: orellis-about-glow 18s ease-in-out infinite alternate; }
+.orellis-website .about-background-values .about-background-glow { background: radial-gradient(ellipse at 80% 25%, #46708038, transparent 60%), radial-gradient(ellipse at 10% 80%, #c59b2717, transparent 55%); }
+.orellis-website .about-background-rings { opacity: .14; transform-origin: 80% 40%; animation: orellis-about-drift 24s ease-in-out infinite alternate; }
+.orellis-website .about-background-ribbon { opacity: .16; animation: orellis-about-drift 20s ease-in-out -7s infinite alternate-reverse; }
+.orellis-website .about-background-trace { animation: orellis-house-roofline 14s linear infinite; }
+@keyframes orellis-about-glow { from { transform: translate(-2%, 0) scale(1); } to { transform: translate(3%, -3%) scale(1.12); } }
+@keyframes orellis-about-drift { from { transform: translate(0, 0) scale(1); } to { transform: translate(-35px, 25px) scale(1.06); } }
+@media (prefers-reduced-motion: reduce) {
+ .orellis-website .about-background-art * { animation: none !important; }
+}
+.orellis-website { --home-gold: #e7c46a; }
+.orellis-website .home-service-card { transition: transform .28s ease, box-shadow .28s ease, border-color .28s ease; }
+.orellis-website .home-service-card:hover { transform: translateY(-6px); border-color: #b59a54; box-shadow: 0 22px 50px -28px #0a224047; }
+.orellis-website .home-service-photo { transition: transform .7s ease; }
+.orellis-website .home-service-card:hover .home-service-photo { transform: scale(1.045); }
+.orellis-website .approach-card { transition: transform .3s ease, border-color .3s ease, box-shadow .3s ease; }
+.orellis-website .approach-card-accent { pointer-events: none; position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse at 0% 0%, #e7c46a1f, transparent 70%); }
+.orellis-website .approach-card-number { transition: background-color .3s ease, color .3s ease; }
+.orellis-website .approach-house-watermark { position: absolute; pointer-events: none; color: #e7c46a; }
+.orellis-website .approach-house-large { width: min(760px, 110%); height: auto; left: -65px; bottom: -105px; opacity: .14; }
+.orellis-website .approach-house-small { width: 230px; height: 175px; right: -26px; bottom: -39px; opacity: .13; }
+.orellis-website .approach-house-trace { animation: orellis-house-roofline 9s linear infinite; }
+.orellis-website .approach-house-window { opacity: .15; animation: orellis-house-welcome 9s ease-in-out infinite; }
+.orellis-website .approach-house-window-later { animation-delay: -4.5s; }
+.orellis-website .approach-card:nth-child(2) .approach-house-trace,
+.orellis-website .approach-card:nth-child(2) .approach-house-window { animation-delay: -3s; }
+.orellis-website .approach-card:nth-child(3) .approach-house-trace,
+.orellis-website .approach-card:nth-child(3) .approach-house-window { animation-delay: -6s; }
+.orellis-website .approach-cards[data-entered="true"] .approach-card { animation: orellis-approach-enter .65s cubic-bezier(.2,.7,.2,1) backwards; }
+.orellis-website .approach-cards .approach-card:nth-child(2) { animation-delay: .12s; }
+.orellis-website .approach-cards .approach-card:nth-child(3) { animation-delay: .24s; }
+@media (hover: hover) and (pointer: fine) {
+ .orellis-website .approach-card:hover { transform: translateY(-4px); border-color: #c5a455; box-shadow: 0 14px 30px -20px #e7c46a80; }
+ .orellis-website .approach-card:hover .approach-card-number { background-color: #e7c46a; color: #0a2240; }
+}
+.orellis-website .hero-orbit { pointer-events: none; position: absolute; z-index: 1; border: 1px solid #d4b36455; border-radius: 50%; }
+.orellis-website .hero-orbit-one { width: 620px; height: 620px; left: -330px; top: -360px; animation: orellis-banner-orbit 21s ease-in-out infinite alternate; }
+.orellis-website .hero-orbit-two { width: 600px; height: 600px; left: 20%; bottom: -490px; animation: orellis-banner-orbit 25s ease-in-out -8s infinite alternate-reverse; }
+.orellis-website .hero-aurora { pointer-events: none; position: absolute; inset: 0; background: radial-gradient(ellipse at 10% 80%, #416a642e, transparent 45%); animation: orellis-banner-light 16s ease-in-out infinite alternate; }
+.orellis-website .hero-human-photo { animation: orellis-banner-zoom 24s ease-in-out infinite alternate; }
+.orellis-website .hero-human-note { animation: orellis-banner-float 7s ease-in-out infinite; }
+.orellis-website .hero-copy { animation: orellis-banner-enter .8s ease-out both; }
+.orellis-website .hero-photo-blend { background: linear-gradient(180deg, #0a2240 0%, transparent 22%, transparent 70%, #0a22404d 100%); }
+.orellis-website [data-motion="paused"] *, .orellis-website [data-motion="paused"]::before { animation-play-state: paused !important; }
+@media (min-width: 1024px) {
+ .orellis-website .hero-photo-blend { background: linear-gradient(90deg, #0a2240 0%, #0a22407a 16%, transparent 48%), linear-gradient(0deg, #0a224052, transparent 45%); }
+}
+@media (prefers-reduced-motion: reduce) {
+ .orellis-website .orellis-home-hero *, .orellis-website .hero-orbit, .orellis-website .hero-aurora { animation: none !important; }
+ .orellis-website .home-service-card, .orellis-website .home-service-photo { transition: none; transform: none !important; }
+ .orellis-website .approach-card, .orellis-website .approach-card-number { animation: none !important; transition: none !important; transform: none !important; }
+ .orellis-website .approach-house-watermark * { animation: none !important; }
+}
+@keyframes orellis-banner-orbit { from { transform: translate(0,0) scale(1); } to { transform: translate(65px,35px) scale(1.18); } }
+@keyframes orellis-banner-light { from { opacity: .4; transform: translateX(0); } to { opacity: 1; transform: translateX(6%); } }
+@keyframes orellis-banner-zoom { from { transform: scale(1); } to { transform: scale(1.065) translateX(-.5%); } }
+@keyframes orellis-banner-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+@keyframes orellis-banner-enter { from { opacity: .65; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes orellis-approach-enter { from { opacity: .8; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes orellis-house-roofline { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes orellis-house-welcome { 0%,100% { opacity: .1; } 45%,65% { opacity: .7; } }

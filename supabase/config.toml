@@ -1,0 +1,4 @@
+[functions.make-server-34b2ba1e]
+# OAuth callbacks and signed provider webhooks cannot send a Supabase user JWT.
+# Protected routes still validate the bearer token and authorization in server code.
+verify_jwt = false
