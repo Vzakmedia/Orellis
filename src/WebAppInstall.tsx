@@ -40,11 +40,11 @@ export function InstallBanner() {
   }
 
   if (typeof document !== 'undefined' && (document.documentElement.dataset.orellisNative === 'true' || isStandaloneWebApp())) return null;
-  if (installState.installed) return <p role="status" className="mt-6 flex items-center gap-2 rounded-xl border border-[#ddcd9b] bg-[#fcf9ef] p-4 text-sm font-semibold text-navy"><AppIcon name="check" />Orellis is installed on this device. Open its icon to use it in its own window.</p>;
+  if (installState.installed) return <p role="status" className="flex items-center gap-2 p-5 pr-14 text-sm font-semibold text-navy"><AppIcon name="check" />Orellis is installed on this device. Open its icon to use it in its own window.</p>;
 
   const guide = guides.find(item => item.id === platform)!;
-  return <section aria-labelledby={`${id}-install`} className="mt-6 rounded-2xl border border-[#ddcd9b] bg-[#fcf9ef] p-4 text-navy sm:p-5">
-    <div className="flex items-center gap-3">
+  return <section aria-labelledby={`${id}-install`} className="p-4 text-navy sm:p-5">
+    <div className="flex items-center gap-3 pr-10">
       <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#ddcd9b] bg-white text-[#795b0c]"><AppIcon name="phone" /></span>
       <h2 id={`${id}-install`} className="font-serif text-base font-bold">Install the Orellis web app</h2>
     </div>

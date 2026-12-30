@@ -170,17 +170,23 @@ test('login keeps workspace actions and agency announcements without a demo entr
   './AppIcon':loadTsx('../src/AppIcon.tsx'),
   './BrandMark':{AnimatedBrandMark:()=>null},
   './lib/backend':{useBackend:()=>({})},
+  './lib/pwa-install':{isStandaloneWebApp:()=>false},
   './login-motion.css':{},
  });
  const markup=renderToStaticMarkup(createElement(PublicLogin,{onIntroduction:()=>{},installation:createElement('p',null,'Installation instructions'),announcement:createElement('p',null,'Agency notice')}));
- assert.match(markup,/<div class="mt-3 flex items-stretch"><button [^>]*>Back to introduction<\/button><\/div><p>Installation instructions<\/p>/);
+ assert.match(markup,/<div class="mt-3 flex items-stretch gap-2"><button [^>]*>Back to introduction<\/button><button [^>]*aria-haspopup="dialog"[^>]*>Install web app<\/button><\/div>/);
+ assert.match(markup,/<dialog [^>]*aria-label="Install the Orellis web app"[^>]*>[\s\S]*<p>Installation instructions<\/p><\/dialog>/);
+ assert.doesNotMatch(markup,/<dialog\b[^>]*\sopen(?:=|[\s>])/);
+ const login=fs.readFileSync(new URL('../src/PublicLogin.tsx',import.meta.url),'utf8');
+ assert.match(login,/showModal\(\);\s*installClose\.current\?\.focus/);
+ assert.match(login,/onClose=\{\(\)=>installTrigger\.current\?\.focus/);
  assert.doesNotMatch(markup,/Care rooted in community|Manage a staffing agency|Explore demo accounts|See Orellis in action/);
  const app=fs.readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
  assert.match(markup,/Agency notice/);
  assert.doesNotMatch(markup,/\/website#technology|View sample workspaces|Fictional data only/);
  assert.match(app,/<PublicLogin announcement=\{<MobileWelcome \/>\} installation=\{<InstallBanner \/>\}/);
 });
-test('web app install help exposes platform steps immediately and only offers a supported prompt',()=>{
+test('web app install dialog content exposes platform steps and only offers a supported prompt',()=>{
  const renderInstall=(prompt,installed=false,apple=false)=>{
   const {InstallBanner}=loadTsx('../src/WebAppInstall.tsx',{
    './AppIcon':loadTsx('../src/AppIcon.tsx'),
