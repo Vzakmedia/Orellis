@@ -45,6 +45,33 @@
  position: relative;
  border-bottom: 3px solid #BA9236;
 }
+.orellis-website .marketing-mobile-photo::before {
+ content: '';
+ position: absolute;
+ inset: 0 0 auto;
+ height: clamp(1rem, 6vw, 2.5rem);
+ z-index: 1;
+ pointer-events: none;
+ background: linear-gradient(to bottom, #F8F6F1, #F8F6F100);
+}
+@supports (backdrop-filter: blur(4px)) {
+ .orellis-website .marketing-mobile-photo::before {
+  backdrop-filter: blur(4px);
+  mask-image: linear-gradient(to bottom, #000 15%, transparent);
+ }
+}
+@media (max-width: 639px) {
+ .orellis-website .marketing-mobile-photo img {
+  max-height: clamp(8rem, 100svh - 30.5rem, 19rem);
+  object-fit: cover;
+  object-position: center top;
+ }
+}
+@media (max-width: 360px) {
+ .orellis-website .marketing-mobile-photo img {
+  max-height: clamp(7.5rem, 100svh - 32.5rem, 15rem);
+ }
+}
 @media (min-width: 1120px) {
  .orellis-website .marketing-panorama {
   display: flex;
