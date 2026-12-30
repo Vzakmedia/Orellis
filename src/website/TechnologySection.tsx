@@ -50,7 +50,7 @@ export function TechnologySection(){
   setChooserOpen(true);
  }
  return <section id="technology" aria-labelledby="marketing-tech-title" tabIndex={-1} className="border-y border-[#BA9236] bg-[#092646]">
-  <div onPointerMove={moveLight} onPointerLeave={event=>{for(const name of ['light-x','light-y','offset-x','offset-y'])event.currentTarget.style.removeProperty(`--tech-${name}`);}} className="mx-auto max-w-[1672px] overflow-hidden [--tech-offset-x:0px] [--tech-offset-y:0px] lg:grid">
+  <div onPointerMove={moveLight} onPointerLeave={event=>{for(const name of ['light-x','light-y','offset-x','offset-y'])event.currentTarget.style.removeProperty(`--tech-${name}`);}} className="mx-auto max-w-[1672px] overflow-hidden [--tech-offset-x:0px] [--tech-offset-y:0px] lg:grid min-[1672px]:overflow-visible">
    <div className="relative z-10 bg-[#f8f5f0] px-5 py-8 sm:px-10 lg:[grid-area:1/1] lg:w-[41%] lg:self-start lg:bg-transparent lg:px-0 lg:pt-[8.6%] lg:pb-0 lg:pl-[3.5%]">
     <p className="flex items-center gap-3 text-sm font-bold uppercase tracking-[.15em] text-[#795b16] lg:text-[clamp(.875rem,1.43vw,1.5rem)]"><span aria-hidden="true" className="h-0.5 w-7 shrink-0 bg-[#BA9236] lg:w-10"/>Technology-driven care</p>
     <h2 id="marketing-tech-title" className="mt-3 font-serif text-[clamp(1.75rem,7.5vw,3.25rem)] font-semibold leading-[1.08] tracking-[-.055em] text-[#092646] lg:text-[clamp(2rem,4.16vw,4.35rem)]">Care, connected.<br/>People, empowered.</h2>

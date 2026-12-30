@@ -49,10 +49,15 @@
 .orellis-website :is(#website-main, #services, #facilities, #professionals, #families, #technology, #about, #coverage, #contact, #our-story) {
  scroll-margin-top: 6.25rem;
 }
-.orellis-website .technology-artwork {
- background: radial-gradient(ellipse at 91% 92%, #ffe2b6 0%, #edc89d00 27%),
+.orellis-website #technology {
+ --technology-backdrop: radial-gradient(ellipse at 91% 92%, #ffe2b6 0%, #edc89d00 27%),
   radial-gradient(ellipse at 6% 13%, #f9f6ef 0%, #f8f5f0 25%, #f8f5f000 65%),
   linear-gradient(110deg, #f4ecdf, #bdcbd9 43%, #3f5e7c 73%, #092646 98%);
+}
+.orellis-website .technology-artwork { background: var(--technology-backdrop); }
+@media (min-width: 1672px) {
+ .orellis-website #technology { overflow: clip; background-image: var(--technology-backdrop); }
+ .orellis-website .technology-artwork { overflow: visible; background: none; }
 }
 .orellis-website .technology-artwork-light { opacity: .45; }
 @media (prefers-reduced-motion: no-preference) {
