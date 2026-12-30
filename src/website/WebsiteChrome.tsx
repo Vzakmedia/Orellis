@@ -45,6 +45,8 @@ export function WebsiteHeader({page='home'}:{page?:WebsitePage}){
  },[]);
  const base=page==='home'?'':'/website';
  const links=[['Facilities','/website/facilities'],['Professionals','/website/careers'],['Home Care','/website/home-care'],['Technology',`${base}#technology`],['About us','/website/about'],['Contact',`${base}#contact`]];
+ const [facilitiesLink,professionalsLink,homeCareLink,technologyLink,...remainingLinks]=links;
+ const desktopLinks=page==='about'?[facilitiesLink,technologyLink,professionalsLink,homeCareLink,...remainingLinks]:links;
  const current=(href:string)=>href===`/website/${page}`?'page':page==='home'&&href===hash?'location':undefined;
  function followMobileLink(event:MouseEvent<HTMLAnchorElement>,href:string){
   if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
@@ -74,7 +76,7 @@ export function WebsiteHeader({page='home'}:{page?:WebsitePage}){
       </span>
      </span>
     </a>
-    <nav ref={wideNav} aria-label="Main website" className="hidden items-center gap-2 xl:flex">{links.map(([label,href])=><a key={href} href={href} aria-current={current(href)} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 text-sm font-semibold hover:bg-[#eee8d9] aria-[current=page]:bg-[#eee8d9] aria-[current=location]:bg-[#eee8d9]">{label}</a>)}</nav>
+    <nav ref={wideNav} aria-label="Main website" className="hidden items-center gap-2 xl:flex">{desktopLinks.map(([label,href])=><a key={href} href={href} aria-current={current(href)} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 text-sm font-semibold hover:bg-[#eee8d9] aria-[current=page]:bg-[#eee8d9] aria-[current=location]:bg-[#eee8d9]">{label}</a>)}</nav>
     <div className="flex shrink-0 items-center gap-2"><a href="/workspace" className={`${button} hidden whitespace-nowrap border border-[#092646] hover:bg-white sm:inline-flex`}>Sign in<AppIcon name="arrow" className="!h-4 !w-4"/></a><button type="button" ref={trigger} aria-label={open?'Close website menu':'Open website menu'} aria-expanded={open} aria-controls="website-menu" className={`${button} inline-flex border border-[#cdc5b4] bg-white xl:hidden`} onClick={()=>setOpen(v=>!v)} onKeyDown={e=>{if(e.key==='Escape'&&open)setOpen(false);}}>{open?'Close':'Menu'}</button></div>
    </div>
    <nav ref={compactNav} id="website-menu" hidden={!open} aria-label="Mobile website" className={`${wrap} ${open?'grid':'hidden'} max-h-[calc(100dvh-5rem)] grid-cols-2 gap-2 overflow-y-auto overscroll-contain border-t border-[#ded8c8] py-3 md:grid-cols-3 xl:hidden`} onKeyDown={e=>{if(e.key==='Escape'){setOpen(false);trigger.current?.focus();}}}>{[...links,['Maryland coverage',`${base}#coverage`],['Sign in','/workspace']].map(([label,href])=><a key={href} href={href} aria-current={current(href)} onClick={event=>followMobileLink(event,href)} className="flex min-h-12 min-w-0 items-center gap-2 rounded-lg border border-[#ded8c8] bg-white px-2.5 py-2 text-sm font-semibold hover:bg-[#eee8d9] aria-[current=page]:bg-[#eee8d9] aria-[current=location]:bg-[#eee8d9]">{label}<AppIcon name="arrow" className="ml-auto hidden !h-4 !w-4 shrink-0 sm:block"/></a>)}</nav>
