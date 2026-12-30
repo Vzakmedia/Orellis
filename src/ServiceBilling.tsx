@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from './lib/backend';
 import { AppIcon } from './AppIcon';
+import { EvvTimeReview } from './EvvTimeReview';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
 import billingSql from '../supabase/migrations/20261208000000_service_invoices.sql?raw';
 
@@ -78,6 +79,7 @@ export function ServiceBilling(){
   <p className="text-sm text-slate-600">Invoice metrics cover the latest 100 ledger records, not an all-time accounting report.</p>
   <nav aria-label="Billing views" className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">{(['Ready to bill','Invoices','Activity']as const).map(item=><button key={item} aria-current={page===item?'page':undefined} className={`${button} ${page===item?'!border-navy !bg-navy !text-white':''}`} onClick={()=>{setPage(item);setError('');setNotice('');}}>{item}{item==='Invoices'&&<span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-navy">{data.invoices.length}</span>}</button>)}</nav>
   {loading&&<p role="status" className="text-sm text-slate-600">Loading authorized billing records…</p>}
+  {page==='Ready to bill' && <EvvTimeReview key={`${from}/${to}`} from={from} to={to}/>}
   {page==='Ready to bill'&&<div className="grid items-start gap-6 2xl:grid-cols-[minmax(0,1.3fr)_minmax(360px,1fr)]">
    <div className="space-y-5"><section className={card}><h3 className="font-serif text-lg font-bold">1. Choose the account and service period</h3><label className="mt-5 grid gap-2 text-sm font-semibold">Client / facility account<select className={field} value={target} onChange={e=>setTarget(e.target.value)}><option value="">Choose an account</option>{groups.map(([key,item])=><option key={key} value={key}>{item.target_name} · {item.target_kind==='client'?'Home care':'Facility staffing'}</option>)}</select></label><div className="mt-4 grid gap-4 sm:grid-cols-2"><label className="grid gap-2 text-sm font-semibold">From<input type="date" className={field} value={from} max={to} onChange={e=>setFrom(e.target.value)}/></label><label className="grid gap-2 text-sm font-semibold">Through<input type="date" className={field} value={to} min={from} max={dayKey(today)} onChange={e=>setTo(e.target.value)}/></label></div><p className="mt-4 text-sm leading-6 text-slate-600">System-closed time is limited to the posted shift window plus approved overtime, less documented unpaid breaks. Review disputed time separately before approval. Each line uses the shift’s saved bill rate.</p></section>
    <section className={card}><div className="flex flex-wrap items-center justify-between gap-3"><h3 className="font-serif text-lg font-bold">2. Review timecards</h3><button className={button} disabled={busy||!candidates.some(item=>item.shift_status==='APPROVED')} onClick={()=>setSelected(candidates.filter(item=>item.shift_status==='APPROVED').slice(0,30).map(item=>item.id))}>Select approved (max 30)</button></div>

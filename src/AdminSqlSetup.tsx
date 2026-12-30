@@ -45,6 +45,7 @@ const inboxSteps=[
  {file:'20270207000000_website_inquiry_outbound_email.sql',label:'Add outbound enquiry email',detail:'Run this after the inbox migration to enable records for staff alerts and admin replies. No incoming mail or DNS changes are needed.'},
 ] as const;
 const scheduledEvvFile='20270208000000_scheduled_evv_and_overtime_review.sql';
+const evvFinancialFile='20270209000000_evv_financial_cutoff_and_location_guards.sql';
 const labels:Record<string,string>={
  '20261230000000_shift_save_contract_repair.sql':'Current shift save contract',
  '20261231000000_live_client_care_plans.sql':'Live client care plans and service locations',
@@ -85,6 +86,7 @@ const labels:Record<string,string>={
  '20270204000000_auto_closed_facility_timecard_approval.sql':'Auto-closed facility timecard supervisor approval',
  ...Object.fromEntries(inboxSteps.map(step=>[step.file,step.label])),
  [scheduledEvvFile]:'Scheduled EVV clock-out and overtime approval',
+ [evvFinancialFile]:'EVV financial cutoff and manual clock-out location checks',
 };
 const button='inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold disabled:opacity-60';
 function save(name:string,content:string){const url=URL.createObjectURL(new Blob([content],{type:'text/plain'})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
@@ -94,6 +96,7 @@ function title(file:string){return labels[file]||file.replace(/^\d+_/,'').replac
 export function AdminSqlSetup(){
  const current=migrations.filter(item=>currentFiles.has(item.file));
  const scheduledEvv=migrations.find(item=>item.file===scheduledEvvFile);
+ const evvFinancial=migrations.find(item=>item.file===evvFinancialFile);
  return <div className="space-y-6">
   <section className="rounded-2xl border border-[#dfc77d] bg-[#fcf9ef] p-5">
    <p className="text-xs font-semibold uppercase tracking-[.16em] text-[#795b0c]">Administrator SQL library</p>
@@ -105,6 +108,7 @@ export function AdminSqlSetup(){
    <h2 className="font-serif text-xl font-semibold">Scheduled EVV clock-out and overtime</h2>
    <p className="text-sm leading-6 text-slate-700">Test in staging first. This migration requires the existing EVV, payroll, billing and admin role migrations plus Supabase Cron. Applying it schedules a job that will close eligible overdue open visits. Downloading does not apply it.</p>
    {scheduledEvv && <button type="button" className={button} onClick={()=>save(scheduledEvv.file,scheduledEvv.sql)}>Download scheduled EVV SQL</button>}
+   {evvFinancial && <div className="space-y-2 border-t border-slate-200 pt-3"><p className="text-sm leading-6 text-slate-700">After scheduled EVV is installed, test this follow-up in staging. It updates the financial cutoff and manual clock-out checks without changing the cron job or previously recorded exports.</p><button type="button" className={button} onClick={()=>save(evvFinancial.file,evvFinancial.sql)}>Download EVV cutoff and location checks SQL</button></div>}
   </section>
   <section aria-labelledby="inbox-sql-title" className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
    <div><h2 id="inbox-sql-title" className="font-serif text-xl font-semibold">Website enquiries &amp; admin inbox</h2><p className="mt-1 text-sm leading-6 text-slate-700">Download the missing files below and run them in order in the SQL Editor of the Supabase project connected to the website. If you already created the inquiry table, skip Step 1. Downloads don’t apply SQL or deploy the Edge Function.</p></div>
