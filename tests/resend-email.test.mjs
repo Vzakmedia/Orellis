@@ -10,6 +10,7 @@ const server=fs.readFileSync(new URL('../supabase/functions/server/resend-email.
 const migration=fs.readFileSync(new URL('../supabase/migrations/20261218000000_website_email_inquiries.sql',import.meta.url),'utf8');
 const permissionsMigration=fs.readFileSync(new URL('../supabase/migrations/20270205000000_website_inquiry_service_role_permissions.sql',import.meta.url),'utf8');
 const inboxMigration=fs.readFileSync(new URL('../supabase/migrations/20270206000000_admin_inquiry_inbox.sql',import.meta.url),'utf8');
+const outboundMigration=fs.readFileSync(new URL('../supabase/migrations/20270207000000_website_inquiry_outbound_email.sql',import.meta.url),'utf8');
 const webhookMigration=fs.readFileSync(new URL('../supabase/migrations/20261222000000_resend_webhooks.sql',import.meta.url),'utf8');
 const webhook=fs.readFileSync(new URL('../supabase/functions/server/resend-webhook.ts',import.meta.url),'utf8');
 const form=fs.readFileSync(new URL('../src/website/WebsiteInquiryForm.tsx',import.meta.url),'utf8');
@@ -38,14 +39,30 @@ test('Resend credentials remain server-only and email uses the HTTPS API',()=>{
  assert.doesNotMatch(form,/RESEND_API_KEY|api\.resend\.com/);
 });
 const intake=server.slice(server.indexOf('resendEmail.on("POST"'),server.indexOf('async function administrator'));
-test('both public contact routes store enquiries without sending email',()=>{
+test('both public contact routes alert staff only after a new enquiry has been saved',()=>{
  assert.match(intake,/\["\/inquiries","\/email\/contact"\]/);
  assert.match(intake,/orellis_website_inquiries"\)\.upsert[\s\S]*source_pathway[\s\S]*ignoreDuplicates:true/);
  assert.match(intake,/recent\.count.*>=3/);
- assert.doesNotMatch(intake,/sendInquiry|sendResendMail|deliverQueuedEmail|provider_id|RESEND_API_KEY/);
+ assert.match(intake,/if\(stored\.error\)[\s\S]*if\(stored\.data\)[\s\S]*deliverInquiryEmail\(db,id,id,allowed\.origin\)/);
+ assert.match(intake,/if\(existing\.data\)return c\.json\(confirmation\)/);
+ assert.match(intake,/waitUntil\(alert\)/);
+ const alertTemplate=server.slice(server.indexOf('function staffAlert'),server.indexOf('async function deliverInquiryEmail'));
+ assert.match(alertTemplate,/category[\s\S]*\/admin\?view=messages/);
+ assert.doesNotMatch(alertTemplate,/replyTo|recipient|input\.message/);
  assert.match(migration,/revoke all on public\.orellis_website_inquiries from public,anon,authenticated/);
  assert.match(form,/Do not include patient names, diagnoses, medications/);
  assert.match(form,/\/make-server-34b2ba1e\/inquiries/);
+});
+test('manual reply accepts only identifiers and text, and dispatch binds its recipient to the stored enquiry',()=>{
+ const reply={inquiryId:valid.requestId,replyId:'018f47a7-893b-7cc2-8f44-a6d9f14433de',message:'  Thank you for reaching out.  '};
+ assert.equal(rules.parseInquiryReply(reply).message,'Thank you for reaching out.');
+ for(const invalid of [{...reply,to:valid.email},{...reply,message:'short'},{...reply,message:'😀'.repeat(10)},{...reply,replyId:reply.inquiryId},{...reply,message:`${reply.message}\0`}])assert.equal(rules.parseInquiryReply(invalid),null);
+ assert.match(outboundMigration,/case when email_kind='REPLY' then enquiry\.email end/);
+ assert.match(outboundMigration,/auth\.role\(\) is distinct from 'service_role'/);
+ assert.match(outboundMigration,/orellis_reserve_inquiry_email\(uuid,uuid,text,uuid,text\) to service_role/);
+ assert.match(outboundMigration,/m\.created_at<now\(\)-interval '23 hours'/);
+ assert.match(server,/post\("\/inquiries\/reply"[\s\S]*auth=await administrator\(bearer\)[\s\S]*actor:auth\.userId/);
+ assert.match(server,/to:work\.recipient[\s\S]*replyTo:"admin@orellis\.org"/);
 });
 test('only the server role has explicit inquiry access and storage failures stop before email',()=>{
  assert.match(permissionsMigration,/revoke all on table public\.orellis_website_inquiries from public, anon, authenticated/);

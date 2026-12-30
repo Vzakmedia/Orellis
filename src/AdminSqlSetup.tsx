@@ -42,6 +42,7 @@ const currentFiles=new Set([
 const inboxSteps=[
  {file:'20261218000000_website_email_inquiries.sql',label:'Create the private website enquiry table',detail:'Run this first only if the inquiry table is missing. Despite the filename, this file does not send email.'},
  {file:'20270206000000_admin_inquiry_inbox.sql',label:'Add the admin Messages inbox',detail:'Run this after the inquiry table and the administrative role foundation are in place. It adds enquiry pathways, shared statuses, and per-admin read tracking.'},
+ {file:'20270207000000_website_inquiry_outbound_email.sql',label:'Add outbound enquiry email',detail:'Run this after the inbox migration to enable records for staff alerts and admin replies. No incoming mail or DNS changes are needed.'},
 ] as const;
 const labels:Record<string,string>={
  '20261230000000_shift_save_contract_repair.sql':'Current shift save contract',
@@ -106,7 +107,7 @@ export function AdminSqlSetup(){
      <h3 className="mt-1 font-serif text-lg font-semibold">{step.label}</h3>
      <p className="mt-2 text-sm leading-6 text-slate-700">{step.detail}</p>
      <p className="mt-2 break-all text-sm text-slate-700">{step.file}</p>
-     {migration?<button type="button" className={`${button} mt-4`} onClick={()=>save(step.file,migration.sql)}>{index===0?'Download enquiry table SQL':'Download inbox SQL'}</button>:<p role="status" className="mt-4 text-sm font-semibold text-red-900">This file isn’t available in the current build.</p>}
+     {migration?<button type="button" className={`${button} mt-4`} onClick={()=>save(step.file,migration.sql)}>{['Download enquiry table SQL','Download inbox SQL','Download outbound email SQL'][index]}</button>:<p role="status" className="mt-4 text-sm font-semibold text-red-900">This file isn’t available in the current build.</p>}
     </li>;
    })}</ol>
   </section>

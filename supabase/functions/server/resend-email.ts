@@ -1,6 +1,6 @@
 import { Hono } from "npm:hono";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { parsePublicInquiry, safeHeader } from "./email-rules.ts";
+import { inquirySubject, parseInquiryReply, parsePublicInquiry, safeHeader, type InquiryKind } from "./email-rules.ts";
 import { resendEventTypes, validResendSignature } from "./resend-webhook.ts";
 
 export const resendEmail=new Hono();
@@ -37,6 +37,34 @@ export async function deliverQueuedEmail(db:any,messageId:string){
   throw error;
  }
 }
+function staffAlert(category:InquiryKind,origin:string){
+ return {subject:inquirySubject(category),text:`A new website enquiry was saved in the Orellis admin inbox.\n\nCategory: ${category.replaceAll("_"," ")}\nSign in to review it: ${new URL("/admin?view=messages",origin).href}\n\nNo visitor details are included in this email.`};
+}
+async function deliverInquiryEmail(db:any,inquiryId:string,dispatchId:string,staffOrigin:string,
+ reply?:{actor:string;message:string}){
+ const reserved=await db.rpc("orellis_reserve_inquiry_email",{target:inquiryId,dispatch:dispatchId,email_kind:reply?"REPLY":"ALERT",
+  sender_user:reply?.actor??null,reply_body:reply?.message??null});
+ if(reserved.error||!reserved.data)throw new Error("Email reservation unavailable");
+ const work=reserved.data;
+ if(work.state!=="READY")return String(work.state);
+ const record=async (status:"ACCEPTED"|"FAILED",providerId:string|null)=>{
+  const result=await db.from("orellis_inquiry_outbound_email")
+   .update({status,provider_id:providerId,updated_at:new Date().toISOString()})
+   .eq("id",dispatchId).eq("status","PENDING").eq("attempts",work.attempt).select("id").single();
+  if(result.error)throw new Error("Email result could not be recorded");
+ };
+ let sent:{providerId:string};
+ try{
+  const mail=reply?{to:work.recipient,subject:"Re: Your Orellis enquiry",text:work.body,replyTo:"admin@orellis.org"}
+   :{to:"admin@orellis.org",...staffAlert(work.category,staffOrigin)};
+  sent=await sendResendMail({...mail,messageId:`<${dispatchId}@orellis-inquiries>`});
+ }catch{
+  await record("FAILED",null);
+  return "FAILED";
+ }
+ await record("ACCEPTED",sent.providerId);
+ return "ACCEPTED";
+}
 async function fingerprint(c:{req:{header:(name:string)=>string|undefined}}){
  const address=c.req.header("cf-connecting-ip")||c.req.header("x-forwarded-for")?.split(",")[0].trim()||"unknown";
  const agent=(c.req.header("user-agent")||"unknown").slice(0,300),day=new Date().toISOString().slice(0,10);
@@ -49,7 +77,7 @@ function logInquiryStorageFailure(operation:"rate_check"|"lookup"|"insert",refer
  console.error("Website inquiry storage failed",{operation,reference,code});
 }
 
-// Keep stale website clients working without triggering automatic emails.
+// Both paths save first. Only a newly inserted enquiry can trigger a staff alert.
 resendEmail.on("POST",["/inquiries","/email/contact"],async c=>{
  c.header("Cache-Control","no-store");
  try{
@@ -77,10 +105,19 @@ resendEmail.on("POST",["/inquiries","/email/contact"],async c=>{
    return c.json({error:"Inquiry protection is unavailable. Please use the published phone or email.",reference:input.requestId},503);
   }
   if((recent.count||0)>=3)return c.json({error:"Too many recent inquiries. Please wait before trying again or use the published contact information."},429);
-  const stored=await db.from("orellis_website_inquiries").upsert({request_id:input.requestId,name:input.name,email:input.email,inquiry_kind:input.kind,message:input.message,request_fingerprint:requestFingerprint,source_pathway:input.pathway||"general"},{onConflict:"request_id",ignoreDuplicates:true});
+  const stored=await db.from("orellis_website_inquiries").upsert({request_id:input.requestId,name:input.name,email:input.email,inquiry_kind:input.kind,message:input.message,request_fingerprint:requestFingerprint,source_pathway:input.pathway||"general"},{onConflict:"request_id",ignoreDuplicates:true}).select("id").maybeSingle();
   if(stored.error){
    logInquiryStorageFailure("insert",input.requestId,stored.error);
    return c.json({error:"Your inquiry could not be saved.",reference:input.requestId},503);
+  }
+  if(stored.data){
+   const id=stored.data.id;
+   const alert=deliverInquiryEmail(db,id,id,allowed.origin).then(state=>{
+    if(state!=="ACCEPTED")console.error("Enquiry staff alert not confirmed",{reference:input.requestId,state});
+   }).catch(()=>{console.error("Enquiry staff alert unavailable",{reference:input.requestId});});
+   const runtime=(globalThis as typeof globalThis & {EdgeRuntime?:{waitUntil:(task:Promise<void>)=>void}}).EdgeRuntime;
+   if(runtime?.waitUntil)runtime.waitUntil(alert);
+   else await alert;
   }
   return c.json(confirmation);
  }catch{return c.json({error:"The inquiry service is temporarily unavailable. Use the published phone or email."},503);}
@@ -99,8 +136,24 @@ async function administrator(bearer:string){
  try{const part=bearer.split(".")[1].replace(/-/g,"+").replace(/_/g,"/");claims=JSON.parse(atob(part.padEnd(Math.ceil(part.length/4)*4,"=")));}catch{return {error:"Invalid session claims.",status:401 as const};}
  const verified=Math.max(0,...(claims.amr||[]).filter(item=>["totp","mfa/phone"].includes(item.method)).map(item=>item.timestamp));
  if(claims.aal!=="aal2"||Date.now()/1000-verified>900)return {error:"Verify your administrator authenticator within the last 15 minutes before sending email.",status:403 as const};
- return {db:createClient(url,service,options)};
+ return {db:createClient(url,service,options),userId:identity.data.user.id};
 }
+resendEmail.post("/inquiries/reply",async c=>{
+ c.header("Cache-Control","no-store");
+ try{
+  const bearer=c.req.header("Authorization")?.replace(/^Bearer\s+/i,"")||"",auth=await administrator(bearer);
+  if("error" in auth)return c.json({error:auth.error},auth.status);
+  const raw=await c.req.text();if(encoder.encode(raw).length>14000)return c.json({error:"Reply is too large."},413);
+  let parsed:unknown;try{parsed=JSON.parse(raw);}catch{return c.json({error:"Invalid reply."},400);}
+  const input=parseInquiryReply(parsed);if(!input)return c.json({error:"Enter a reply between 20 and 2,000 characters."},400);
+  const state=await deliverInquiryEmail(auth.db,input.inquiryId,input.replyId,"",{actor:auth.userId,message:input.message});
+  if(state==="ACCEPTED")return c.json({accepted:true});
+  if(state==="NOT_FOUND")return c.json({error:"Enquiry not found."},404);
+  if(state==="CONFLICT"||state==="EXPIRED")return c.json({error:"This attempt can’t be retried. Check Resend before sending a new reply."},409);
+  if(state==="PENDING")return c.json({error:"This send is still being checked. Wait a minute and retry the same reply."},409);
+  return c.json({error:"Resend acceptance couldn’t be confirmed. Retry the same reply or check Resend before starting another."},503);
+ }catch{return c.json({error:"The reply service couldn’t confirm this send. Retry the same reply or check Resend."},503);}
+});
 resendEmail.post("/email/send-approved",async c=>{
  c.header("Cache-Control","no-store");let messageId="";
  try{

@@ -20,4 +20,15 @@ export function parsePublicInquiry(value:unknown):PublicInquiry|null{
  return {requestId,name,email:address,kind,message,privacyAccepted:true,website,...(pathway?{pathway}:{})};
 }
 export function safeHeader(value:string){return value.replace(/[\r\n]+/g," ").trim();}
+export function parseInquiryReply(value:unknown){
+ if(!value||typeof value!=="object"||Array.isArray(value))return null;
+ const input=value as Record<string,unknown>;
+ if(Object.keys(input).some(key=>!["inquiryId","replyId","message"].includes(key)))return null;
+ const {inquiryId,replyId,message}=input;
+ if(typeof inquiryId!=="string"||typeof replyId!=="string"||!uuid.test(inquiryId)||!uuid.test(replyId)
+  ||inquiryId.toLowerCase()===replyId.toLowerCase()||typeof message!=="string"||message.includes("\0"))return null;
+ const text=message.trim();
+ if(text.length<20||text.length>2000||Array.from(text).length<20)return null;
+ return {inquiryId,replyId,message:text};
+}
 export function inquirySubject(kind:InquiryKind){return `Orellis website inquiry · ${kind.replaceAll("_"," ").toLowerCase()}`;}

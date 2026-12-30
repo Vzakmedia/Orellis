@@ -1382,7 +1382,7 @@ function AdminApp({ onExit }: { onExit: () => void }) {
   const canClinical=platform||capabilities.has('clinical_compliance.manage');
   const canFinance=platform||capabilities.has('finance.manage');
   const canCommunications=platform||capabilities.has('communications.manage');
-  const [tab, setTab] = useState<AdminTab>(()=>canOperations||canClinical?'People':canFinance?'Payroll':canCommunications?'Publishing':'Overview');
+  const [tab, setTab] = useState<AdminTab>(()=>canCommunications&&new URLSearchParams(window.location.search).get('view')==='messages'?'Messages':canOperations||canClinical?'People':canFinance?'Payroll':canCommunications?'Publishing':'Overview');
   const [data, setData] = useState<AdminData>({ profiles: [], auth_users: [], audit: [] });
   const [loading, setLoading] = useState(true), [busy, setBusy] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState('');
   const [search, setSearch] = useState(''), [filter, setFilter] = useState('All');
