@@ -1,60 +1,69 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useRef, useState, type PointerEvent } from 'react';
 import { DemoAccountCards } from '../DemoAccountCards';
 
-function ArtworkLight({mobile=false}:{mobile?:boolean}){
+const stageLayers=[
+ {name:'sign-in',x:1088,y:29,w:537,h:306,alt:'Orellis workspace sign-in screen'},
+ {name:'plinths',x:558,y:758,w:1082,h:183,alt:''},
+ {name:'laptop',x:490,y:230,w:885,h:578,alt:'Laptop showing the Orellis facility workspace with sample staffing and coverage data'},
+ {name:'phone',x:1261,y:290,w:375,h:573,alt:'Phone showing the Orellis care professional workspace with a sample upcoming shift'},
+];
+
+function TechnologyArtwork(){
  const id=useId();
- return <svg aria-hidden="true" focusable="false" viewBox={mobile?'661 0 1011 941':'0 0 1672 941'} preserveAspectRatio="none" className={`pointer-events-none absolute inset-0 size-full ${mobile?'lg:hidden':'hidden lg:block'}`}>
-  <defs>
-   <clipPath id={`${id}-sky`}>
-    <path d="M550 0H1672V25H1570L1092 60L1086 229L723 239L666 304V215L622 126Z M1640 26H1672V800L1620 777L1555 770L1572 701L1637 362L1638 308Z"/>
-   </clipPath>
-   <radialGradient id={`${id}-gold`}>
-    <stop stopColor="#ffe3ac" stopOpacity=".75"/><stop offset="1" stopColor="#ffe3ac" stopOpacity="0"/>
-   </radialGradient>
-   <radialGradient id={`${id}-blue`}>
-    <stop stopColor="#86bbf6" stopOpacity=".7"/><stop offset="1" stopColor="#86bbf6" stopOpacity="0"/>
-   </radialGradient>
-  </defs>
-  <g clipPath={`url(#${id}-sky)`}>
-   <g className="technology-artwork-light">
-    <ellipse cx="970" cy="119" rx="430" ry="237" fill={`url(#${id}-gold)`}/>
-    <ellipse cx="1636" cy="483" rx="245" ry="393" fill={`url(#${id}-blue)`}/>
-   </g>
-  </g>
- </svg>;
+ const [failed,setFailed]=useState(false);
+ return <div className="technology-artwork relative isolate aspect-[1.06] min-w-0 overflow-hidden lg:[grid-area:1/1] lg:aspect-[1672/941]">
+  <div aria-hidden="true" className="technology-artwork-light pointer-events-none absolute -inset-[12%] [background:radial-gradient(ellipse_at_62%_22%,#ffe3acb0,transparent_27%),radial-gradient(ellipse_at_97%_70%,#86bbf69c,transparent_26%)]"/>
+  <div aria-hidden="true" className="pointer-events-none absolute inset-0 motion-safe:[background:radial-gradient(ellipse_at_var(--tech-light-x,72%)_var(--tech-light-y,42%),#ffe6b542,transparent_40%)]"/>
+  <div className="pointer-events-none absolute inset-x-0 bottom-0 aspect-[1672/941] max-lg:inset-x-auto max-lg:right-0 max-lg:w-[138%]">
+   <svg aria-hidden="true" focusable="false" viewBox="0 0 1672 941" className="absolute inset-0 size-full" fill="none">
+    <defs><linearGradient id={id} x1="519" y1="841" x2="1550" y2="77" gradientUnits="userSpaceOnUse"><stop stopColor="#957038" stopOpacity=".15"/><stop offset=".44" stopColor="#fff2ca"/><stop offset="1" stopColor="#b68c4e"/></linearGradient></defs>
+    <path d="M603 788C565 536 718 214 988 76C1155-9 1378-16 1445 48" stroke={`url(#${id})`} strokeWidth="2.5"/>
+   </svg>
+  </div>
+  {!failed&&<>
+   <img src="/images/website/technology/stage-team.webp" alt="Three healthcare professionals reviewing a tablet together" width={675} height={478} loading="lazy" decoding="async" onError={()=>setFailed(true)} className="absolute left-0 top-[-3%] h-auto w-[76%] lg:bottom-0 lg:top-auto lg:w-[40.37%]"/>
+   <div className="pointer-events-none absolute bottom-0 right-0 aspect-[1672/941] w-[138%] motion-safe:translate-x-(--tech-offset-x) motion-safe:translate-y-(--tech-offset-y) motion-safe:transition-transform motion-safe:duration-500 lg:w-full">
+    {stageLayers.map(({name,x,y,w,h,alt})=><img key={name} src={`/images/website/technology/stage-${name}.webp`} alt={alt} width={w} height={h} loading="lazy" decoding="async" onError={()=>setFailed(true)} className="absolute h-auto max-w-none" style={{left:`${x/1672*100}%`,top:`${y/941*100}%`,width:`${w/1672*100}%`}}/>)}
+   </div>
+  </>}
+  {failed&&<p className="absolute bottom-5 right-5 left-5 rounded-lg bg-[#092646] p-4 text-sm font-medium text-white lg:left-auto">The platform artwork is unavailable. You can still choose a demo account.</p>}
+ </div>;
 }
 
 export function TechnologySection(){
- const [imageFailed,setImageFailed]=useState(false);
  const [chooserOpen,setChooserOpen]=useState(false);
  const chooser=useRef<HTMLDialogElement>(null);
  const trigger=useRef<HTMLButtonElement>(null);
+ function moveLight(event:PointerEvent<HTMLDivElement>){
+  if(event.pointerType==='touch'||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const {left,top,width,height}=event.currentTarget.getBoundingClientRect();
+  const x=(event.clientX-left)/width,y=(event.clientY-top)/height;
+  const style=event.currentTarget.style;
+  style.setProperty('--tech-light-x',`${x*100}%`);
+  style.setProperty('--tech-light-y',`${y*100}%`);
+  style.setProperty('--tech-offset-x',`${(x-.5)*10}px`);
+  style.setProperty('--tech-offset-y',`${-(1-y)*6}px`);
+ }
  function openDemoChooser(){
   chooser.current?.showModal();
   chooser.current?.querySelector<HTMLButtonElement>('button')?.focus();
   setChooserOpen(true);
  }
  return <section id="technology" aria-labelledby="marketing-tech-title" tabIndex={-1} className="border-y border-[#BA9236] bg-[#092646]">
-  <div className="mx-auto max-w-[1672px]">
-   <div className={imageFailed?'bg-[#f8f5f0] px-5 py-9 sm:px-10 lg:py-12':'bg-[#f8f5f0] px-5 py-8 sm:px-10 lg:sr-only'}>
-    <p className="flex items-center gap-3 text-sm font-bold uppercase tracking-[.15em] text-[#795b16]"><span aria-hidden="true" className="h-px w-7 bg-[#BA9236]"/>Technology-driven care</p>
-    <h2 id="marketing-tech-title" className="mt-3 max-w-xl font-serif text-[clamp(2rem,6vw,3.25rem)] font-semibold leading-tight tracking-tight text-[#092646]">Care, connected.<br/>People, empowered.</h2>
-    <p className="mt-3 max-w-md text-base leading-6 text-[#354254]">One connected workspace for care professionals, families and facility partners.</p>
-    <p className="mt-2 text-sm font-medium text-[#354254]">Platform preview · Sample data only</p>
-    {imageFailed&&<p className="mt-4 text-sm text-[#354254]">The platform artwork is unavailable. You can still choose a demo account.</p>}
-   </div>
-   <div className="technology-artwork relative">
-    {!imageFailed&&<><picture className="block">
-     <source media="(max-width: 1023px)" srcSet="/images/website/technology-showcase-mobile.webp" width={850} height={791}/>
-     <img src="/images/website/technology-showcase.webp" width={1672} height={941} loading="lazy" decoding="async" alt="Illustrative Orellis workspace mockups on a laptop and phone, with healthcare professionals collaborating." className="block h-auto w-full" onError={()=>setImageFailed(true)}/>
-    </picture><ArtworkLight/><ArtworkLight mobile/></>}
-    <div className={imageFailed?'px-5 py-5':'absolute bottom-4 left-4 sm:bottom-6 sm:left-6 lg:bottom-auto lg:left-[3.5%] lg:top-[4.5%]'}>
+  <div onPointerMove={moveLight} onPointerLeave={event=>{for(const name of ['light-x','light-y','offset-x','offset-y'])event.currentTarget.style.removeProperty(`--tech-${name}`);}} className="mx-auto max-w-[1672px] overflow-hidden [--tech-offset-x:0px] [--tech-offset-y:0px] lg:grid">
+   <div className="relative z-10 bg-[#f8f5f0] px-5 py-8 sm:px-10 lg:[grid-area:1/1] lg:w-[41%] lg:self-start lg:bg-transparent lg:px-0 lg:pt-[8.6%] lg:pb-0 lg:pl-[3.5%]">
+    <p className="flex items-center gap-3 text-sm font-bold uppercase tracking-[.15em] text-[#795b16] lg:text-[clamp(.875rem,1.43vw,1.5rem)]"><span aria-hidden="true" className="h-0.5 w-7 shrink-0 bg-[#BA9236] lg:w-10"/>Technology-driven care</p>
+    <h2 id="marketing-tech-title" className="mt-3 font-serif text-[clamp(1.75rem,7.5vw,3.25rem)] font-semibold leading-[1.08] tracking-[-.055em] text-[#092646] lg:text-[clamp(2rem,4.16vw,4.35rem)]">Care, connected.<br/>People, empowered.</h2>
+    <p className="mt-3 max-w-[43ch] text-base leading-snug text-[#354254] lg:text-[clamp(1rem,1.45vw,1.5rem)]">One connected workspace for care professionals, families and facility partners.</p>
+    <p className="mt-2 text-sm font-medium text-[#354254] lg:text-[clamp(.875rem,1.1vw,1.125rem)]">Platform preview · Sample data only</p>
+    <div className="mt-5 lg:absolute lg:left-[8.5%] lg:top-[clamp(1.25rem,2.53vw,2.65rem)] lg:mt-0">
      <button type="button" ref={trigger} aria-haspopup="dialog" aria-controls="technology-demo-chooser" aria-expanded={chooserOpen} onClick={openDemoChooser} className="inline-flex min-h-12 items-center justify-center gap-3 rounded-lg border border-[#efd38d] bg-[#092646] px-4 py-2 text-sm font-bold text-[#f7e1a9] shadow-lg hover:bg-[#173b65] focus-visible:outline-[#efd38d]! sm:px-6">
       View demo account
       <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
      </button>
     </div>
    </div>
+   <TechnologyArtwork/>
   </div>
   <dialog ref={chooser} id="technology-demo-chooser" aria-labelledby="technology-demo-title" aria-describedby="technology-demo-description" onClose={()=>{setChooserOpen(false);trigger.current?.focus({preventScroll:true});}} onClick={event=>{if(event.target===event.currentTarget)chooser.current?.close();}} className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto overscroll-contain rounded-2xl border border-[#cbb781] bg-[#F8F6F1] p-0 text-[#092646] shadow-2xl backdrop:bg-[#07182bd9]">
    <div className="p-4 sm:p-6">

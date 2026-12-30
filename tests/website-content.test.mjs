@@ -99,16 +99,17 @@ test('Technology uses the uploaded design with only one public demo action',()=>
  assert.match(app,/<Sheet title="Explore demo accounts"[^\n]*><DemoAccountCards\/><\/Sheet>/);
  assert.doesNotMatch(technologyMarkup,/<select|<details|<iframe|role="tablist"/);
 });
-test('Technology artwork has a local mobile crop and an accessible desktop image',()=>{
- for(const file of ['technology-showcase','technology-showcase-mobile']){
-  const asset=fs.readFileSync(new URL(`../public/images/website/${file}.webp`,import.meta.url));
+test('Technology renders a live headline and separately layered photos and device mockups',()=>{
+ for(const file of ['stage-team','stage-sign-in','stage-laptop','stage-phone','stage-plinths']){
+  const asset=fs.readFileSync(new URL(`../public/images/website/technology/${file}.webp`,import.meta.url));
   assert.equal(asset.toString('ascii',8,12),'WEBP');
-  assert.ok(technologyMarkup.includes(`/images/website/${file}.webp`));
+  assert.ok(technologyMarkup.includes(`/images/website/technology/${file}.webp`));
  }
- assert.match(technologyMarkup,/<source media="\(max-width: 1023px\)"/);
- assert.match(technologyMarkup,/<img [^>]+loading="lazy"[^>]+alt="Illustrative Orellis workspace mockups/);
- assert.match(technologyMarkup,/<clipPath/);
- assert.match(technologyMarkup,/<g class="technology-artwork-light"/);
+ assert.doesNotMatch(technologyMarkup,/technology-showcase|sr-only/);
+ assert.match(technologyMarkup,/<img [^>]*alt="Three healthcare professionals reviewing a tablet together"/);
+ assert.match(technologyMarkup,/<img [^>]*alt="Laptop showing the Orellis facility workspace/);
+ assert.match(technologyMarkup,/<img [^>]*alt="Phone showing the Orellis care professional workspace/);
+ assert.match(technologyMarkup,/technology-artwork-light/);
 });
 test('public content copies only the public allowlist',()=>{
  assert.deepEqual(parsePublicContent([{channel:'website',title:'Contact',body:'Public details',phone:'3015550123',email:'team@example.com',patient:'private',auth_user_id:'private'}]),[{channel:'website',title:'Contact',body:'Public details',phone:'3015550123',email:'team@example.com'}]);
