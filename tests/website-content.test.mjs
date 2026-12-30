@@ -43,13 +43,26 @@ test('marketing hero uses live copy and links to existing audience destinations'
  const hero=fs.readFileSync(new URL('../src/website/HomepageHero.tsx',import.meta.url),'utf8');
  const home=fs.readFileSync(new URL('../src/website/PublicWebsite.tsx',import.meta.url),'utf8');
  assert.match(hero,/<h1[^>]*>Healthcare staffing, built around care\.<\/h1>/);
- for(const id of ['professionals','families']){
-  assert.ok(hero.includes(`href="#${id}"`));
-  assert.ok(home.includes(`id:'${id}'`));
- }
+ assert.match(hero,/href="#families"/);
+ assert.ok(home.includes("id:'families'"));
+ assert.ok(home.includes("id:'professionals'"));
+ assert.match(hero,/href="\/website\/careers"/);
  assert.match(hero,/href="\/website\/facilities"/);
  assert.match(hero,/href="\/workspace"/);
  assert.match(home,/<WebsiteInquiryForm\/>/);
+});
+test('the Professionals tab and service strip open the Careers page with a dedicated inquiry',()=>{
+ const chrome=fs.readFileSync(new URL('../src/website/WebsiteChrome.tsx',import.meta.url),'utf8');
+ const home=fs.readFileSync(new URL('../src/website/PublicWebsite.tsx',import.meta.url),'utf8');
+ const main=fs.readFileSync(new URL('../src/main.tsx',import.meta.url),'utf8');
+ const page=fs.readFileSync(new URL('../src/website/CareersPage.tsx',import.meta.url),'utf8');
+ assert.ok(chrome.includes("['Professionals','/website/careers']"));
+ assert.ok(home.includes("p.id==='professionals'?'/website/careers'"));
+ assert.ok(main.includes(String.raw`/^\/website\/careers\/?$/.test(pathname) ? <CareersPage />`));
+ assert.match(page,/<WebsiteHeader page="careers"\/>/);
+ for(const role of ['RN','LPN','CNA','GNA','CMT'])assert.ok(page.includes(`['${role}',`));
+ assert.ok(page.includes('/website?inquiry=careers#contact'));
+ assert.match(page,/does not guarantee an interview, employment, or placement/);
 });
 test('the Facilities tab and service strip link to the dedicated staffing page',()=>{
  const chrome=fs.readFileSync(new URL('../src/website/WebsiteChrome.tsx',import.meta.url),'utf8');

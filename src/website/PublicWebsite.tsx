@@ -50,7 +50,7 @@ export function PublicWebsite(){
    <HomepageHero/>
    <nav aria-label="Explore services" className="border-b border-[#BA9236] bg-[#092646] text-[#ead29a] [&_svg]:text-inherit [&_a:hover]:bg-[#173b65] [&_a:focus-visible]:outline-[#ead29a]!">
     <div className={`${wrap} grid grid-cols-2 gap-1 py-2 lg:grid-cols-4 lg:py-4`}>
-     {pathways.map(p=><a key={p.id} href={p.id==='facilities'?'/website/facilities':`#${p.id}`} className="flex min-h-12 min-w-0 items-center gap-1.5 rounded-lg px-2 py-2.5 text-sm font-semibold hover:bg-[#F8F6F1] sm:gap-3 sm:px-4"><AppIcon name={p.icon} className="!h-4 !w-4 shrink-0 text-[#795b16]"/>{p.label}<AppIcon name="arrow" className="ml-auto hidden !h-4 !w-4 shrink-0 text-[#795b16] sm:block"/></a>)}
+     {pathways.map(p=><a key={p.id} href={p.id==='facilities'?'/website/facilities':p.id==='professionals'?'/website/careers':`#${p.id}`} className="flex min-h-12 min-w-0 items-center gap-1.5 rounded-lg px-2 py-2.5 text-sm font-semibold hover:bg-[#F8F6F1] sm:gap-3 sm:px-4"><AppIcon name={p.icon} className="!h-4 !w-4 shrink-0 text-[#795b16]"/>{p.label}<AppIcon name="arrow" className="ml-auto hidden !h-4 !w-4 shrink-0 text-[#795b16] sm:block"/></a>)}
      <a href="#technology" className="flex min-h-12 min-w-0 items-center gap-1.5 rounded-lg px-2 py-2.5 text-sm font-semibold hover:bg-[#F8F6F1] sm:gap-3 sm:px-4"><svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0 text-[#795b16]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/></svg>Technology<AppIcon name="arrow" className="ml-auto hidden !h-4 !w-4 shrink-0 text-[#795b16] sm:block"/></a>
     </div>
    </nav>
