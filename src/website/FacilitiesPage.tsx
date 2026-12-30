@@ -1,6 +1,6 @@
 import { AppIcon } from '../AppIcon';
 import { staffingNotice } from './about-content';
-import { heroGutters, innerHeroCopy, innerHeroMedia, innerHeroStage, WebsitePhoto } from './HomepageHero';
+import { HeroRings, heroGutters, innerHeroCopy, innerHeroMedia, innerHeroStage, WebsitePhoto } from './HomepageHero';
 import { WebsiteFooter, WebsiteHeader } from './WebsiteChrome';
 import './homepage.css';
 
@@ -39,6 +39,7 @@ export function FacilitiesPage(){
   <main id="website-main" tabIndex={-1}>
    <section aria-labelledby="facility-hero-title" className="border-b border-[#ba9236] bg-[#081e36] text-[#fcfaf5]">
     <div className={innerHeroStage}>
+     <HeroRings onDark/>
      <div className={`${heroGutters} relative z-[1]`}><div className={`${innerHeroCopy} min-[1120px]:max-w-[40%]`}>
       <p className="text-sm font-bold uppercase tracking-[.25em] text-[#efbd62]">Facility partnerships</p>
       <h1 id="facility-hero-title" className="mt-5 font-serif text-[clamp(2rem,8.75vw,2.625rem)] font-semibold leading-[1.08] tracking-[-.045em] sm:text-[clamp(2.3rem,4.35vw,4.55rem)] sm:leading-[1.03] lg:mt-[2.55vw]">Confidence in <span className="block italic text-[#efbd62]">every shift.</span></h1>

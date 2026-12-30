@@ -1,5 +1,5 @@
 import { AppIcon } from '../AppIcon';
-import { heroGutters, innerHeroCopy, innerHeroMedia, innerHeroStage, WebsitePhoto } from './HomepageHero';
+import { HeroRings, heroGutters, innerHeroCopy, innerHeroMedia, innerHeroStage, WebsitePhoto } from './HomepageHero';
 import { WebsiteFooter, WebsiteHeader } from './WebsiteChrome';
 import { aboutDivisions, aboutStandards, aboutValues } from './about-content';
 import { AboutAnimatedSection } from './AboutAnimatedSection';
@@ -33,6 +33,7 @@ export function AboutPage(){
   <main id="website-main">
    <AboutAnimatedSection variant="hero">
     <div className={innerHeroStage}>
+    <HeroRings onDark/>
     <div className={`${heroGutters} relative z-[2]`}>
      <div className={`${innerHeroCopy} min-[1120px]:max-w-[40%]`}>
       <p className="text-sm font-bold uppercase tracking-[.32em] text-[#efb64c]">About Orellis</p>

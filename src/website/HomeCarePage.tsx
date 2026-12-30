@@ -1,6 +1,6 @@
 import { AppIcon } from '../AppIcon';
 import { homeCareNotice } from './about-content';
-import { heroGutters, innerHeroCopy, innerHeroMedia, innerHeroStage, innerHeroWidePhoto, WebsitePhoto } from './HomepageHero';
+import { HeroRings, heroGutters, innerHeroCopy, innerHeroMedia, innerHeroStage, innerHeroWidePhoto, WebsitePhoto } from './HomepageHero';
 import { WebsiteFooter, WebsiteHeader } from './WebsiteChrome';
 import './homepage.css';
 
@@ -36,6 +36,7 @@ export function HomeCarePage(){
   <main id="website-main" tabIndex={-1}>
    <section aria-labelledby="home-care-hero-title" className="border-b border-[#ba9236] bg-[#0b1e35] text-[#fcfaf5]">
     <div className={innerHeroStage}>
+     <HeroRings onDark/>
      <div className={`${heroGutters} relative z-10`}><div className={`${innerHeroCopy} min-[1120px]:max-w-[40%]`}>
       <p className="text-sm font-bold uppercase tracking-[.3em] text-[#efbd62]">Home Care</p>
       <h1 id="home-care-hero-title" className="mt-5 font-serif text-[clamp(2rem,8.75vw,2.625rem)] font-semibold leading-[1.08] tracking-[-.045em] sm:text-[clamp(2.3rem,4.35vw,4.55rem)] sm:leading-[1.03]">Care that feels <span className="block italic text-[#efbd62]">like home.</span></h1>

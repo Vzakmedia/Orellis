@@ -23,13 +23,17 @@ export const innerHeroCopy='w-full pb-4 pt-6 sm:py-10';
 export const innerHeroMedia='relative h-[clamp(10rem,52vw,22rem)] overflow-hidden min-[1120px]:absolute min-[1120px]:inset-0 min-[1120px]:h-auto';
 export const innerHeroWidePhoto='absolute right-0 top-0 h-full w-[145%] max-w-none object-cover object-right-top min-[1120px]:w-full';
 
+export function HeroRings({onDark=false,layer='z-[1]'}:{onDark?:boolean;layer?:string}){
+ return <div aria-hidden="true" className={`pointer-events-none absolute inset-0 overflow-hidden ${layer}${onDark?' [--hero-orbit-stroke:#efbd6266]':''}`}>
+  <span className="marketing-hero-orbit marketing-hero-orbit-one"/>
+  <span className="marketing-hero-orbit marketing-hero-orbit-two"/>
+ </div>;
+}
+
 export function HomepageHero(){
  const action='inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-md px-2 py-1 text-center text-sm font-semibold max-sm:leading-[1.125rem] sm:min-h-12 sm:px-3.5 sm:py-3';
  return <section aria-labelledby="marketing-hero-title" className="marketing-panorama relative isolate bg-[#F8F6F1] text-[#092646]">
-  <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[1] overflow-hidden">
-   <span className="marketing-hero-orbit marketing-hero-orbit-one"/>
-   <span className="marketing-hero-orbit marketing-hero-orbit-two"/>
-  </div>
+  <HeroRings/>
   <div className={`${heroGutters} relative z-[2] flex items-center`}>
    <div className="marketing-hero-copy w-full max-w-xl pb-4 pt-6 sm:py-10">
     <p className="flex items-center gap-2 text-sm font-bold uppercase tracking-[.04em] text-[#6e511a] sm:gap-3 sm:tracking-[.14em]"><span aria-hidden="true" className="h-px w-4 shrink-0 bg-[#BA9236] sm:w-8"/>Maryland healthcare staffing</p>

@@ -1,6 +1,6 @@
 import { AppIcon } from '../AppIcon';
 import { staffingNotice } from './about-content';
-import { heroGutters, innerHeroCopy, innerHeroMedia, innerHeroStage, innerHeroWidePhoto, WebsitePhoto } from './HomepageHero';
+import { HeroRings, heroGutters, innerHeroCopy, innerHeroMedia, innerHeroStage, innerHeroWidePhoto, WebsitePhoto } from './HomepageHero';
 import { WebsiteHeader, WebsiteFooter } from './WebsiteChrome';
 import './homepage.css';
 
@@ -35,6 +35,7 @@ export function CareersPage(){
   <main id="website-main" tabIndex={-1}>
    <section aria-labelledby="career-hero-title" className="border-b border-[#ba9236] bg-[#081e36] text-[#fcfaf5]">
     <div className={innerHeroStage}>
+     <HeroRings onDark layer="z-[11]"/>
      <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden overflow-hidden min-[1120px]:block">
       <div className="absolute inset-0 bg-[url('/images/website/orellis-careers-hallway.webp')] bg-cover bg-right-top blur-[5px]"/>
       <div className="absolute inset-0 bg-[linear-gradient(90deg,#071d36_0%,#071d36f7_27%,#0a2846c9_38%,#0a284654_46%,transparent_60%)]"/>

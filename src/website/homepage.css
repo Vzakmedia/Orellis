@@ -113,7 +113,7 @@
 }
 .orellis-website .marketing-hero-orbit {
  position: absolute;
- border: 1px solid #a47c2c55;
+ border: 1px solid var(--hero-orbit-stroke, #a47c2c55);
  border-radius: 50%;
 }
 .orellis-website .marketing-hero-orbit-one {
