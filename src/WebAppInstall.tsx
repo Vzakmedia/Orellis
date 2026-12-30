@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { AppIcon } from './AppIcon';
-import { clearPwaInstallPrompt, getPwaInstallState, isAppleMobile, subscribePwaInstall } from './lib/pwa-install';
+import { clearPwaInstallPrompt, getPwaInstallState, isAppleMobile, isStandaloneWebApp, subscribePwaInstall } from './lib/pwa-install';
 import { siteOrigin } from './website/seo';
 
 const guides = [
@@ -29,7 +29,7 @@ export function InstallBanner() {
     try {
       await installer.prompt();
       const { outcome } = await installer.userChoice;
-      setStatus(outcome === 'accepted' ? 'Install confirmed in your browser. Look for Orellis on your device.' : 'Installation cancelled. You can still use the steps below.');
+      setStatus(outcome === 'accepted' ? 'Install confirmed. Open the Orellis icon on your device to start the app.' : 'Installation cancelled. You can still use the steps below.');
     } catch {
       setStatus('The browser couldn’t open its install prompt. Use the steps below.');
     } finally {
@@ -39,8 +39,8 @@ export function InstallBanner() {
     }
   }
 
-  if (typeof document !== 'undefined' && document.documentElement.dataset.orellisNative === 'true') return null;
-  if (installState.installed) return <p role="status" className="mt-6 flex items-center gap-2 rounded-xl border border-[#ddcd9b] bg-[#fcf9ef] p-4 text-sm font-semibold text-navy"><AppIcon name="check" />Orellis is installed on this device.</p>;
+  if (typeof document !== 'undefined' && (document.documentElement.dataset.orellisNative === 'true' || isStandaloneWebApp())) return null;
+  if (installState.installed) return <p role="status" className="mt-6 flex items-center gap-2 rounded-xl border border-[#ddcd9b] bg-[#fcf9ef] p-4 text-sm font-semibold text-navy"><AppIcon name="check" />Orellis is installed on this device. Open its icon to use it in its own window.</p>;
 
   const guide = guides.find(item => item.id === platform)!;
   return <section aria-labelledby={`${id}-install`} className="mt-6 rounded-2xl border border-[#ddcd9b] bg-[#fcf9ef] p-4 text-navy sm:p-5">

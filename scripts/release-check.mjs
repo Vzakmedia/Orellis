@@ -24,6 +24,7 @@ async function checkBuild() {
     const page = resolveSeoPage(path);
     assert.ok(html.includes(renderSeoHead(page, false)), `${file}: route-specific SEO does not match`);
     assert.match(html, /<div id="root"><\/div>/, `${file}: missing application mount`);
+    assert.equal(html.includes('id="orellis-installed-launch"'), path === '/workspace', `${file}: installed-only launch template is out of scope`);
     assert.doesNotMatch(html, /googletagmanager\.com|google-analytics\.com/i, `${file}: unexpected analytics`);
     if (page.canonical) {
       assert.equal([...html.matchAll(/rel="canonical"/g)].length, 1, `${file}: expected one canonical URL`);
