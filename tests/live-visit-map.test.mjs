@@ -8,8 +8,9 @@ const map = readFileSync(new URL('../src/LiveVisitMap.tsx', import.meta.url), 'u
 const motion = readFileSync(new URL('../src/workspace-card-motion.css', import.meta.url), 'utf8');
 
 test('overview places the assigned shift at the top of its supporting cards', () => {
-  const start = app.indexOf(`{tab === 'Home' && <div className="desktop-dashboard">`);
-  const home = app.slice(start, app.indexOf(`{tab === 'Shifts' && <>`, start));
+  const end = app.indexOf(`{tab === 'Shifts' && <>`);
+  const start = app.lastIndexOf(`{tab === 'Home' && <div className="desktop-dashboard">`, end);
+  const home = app.slice(start, end);
   const shift = home.indexOf('<ActiveShiftCard');
   assert.ok(start > 0 && shift > 0);
   assert.ok(shift < home.indexOf('Responsible party'));

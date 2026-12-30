@@ -42,7 +42,7 @@ export function HomepageHero(){
    </div>
   </div>
   <div className="marketing-hero-photo min-[1120px]:absolute min-[1120px]:inset-y-0 min-[1120px]:right-0 min-[1120px]:w-[68%]">
-   <WebsitePhoto src={homepageTeamPhoto} alt={`${teamAlt} in a bright hallway`} priority className="h-auto w-full min-[1120px]:h-full min-[1120px]:object-cover min-[1120px]:object-right-top"/>
+   <WebsitePhoto src={homepageTeamPhoto} alt={`${teamAlt} in a bright hallway`} priority className="h-auto w-full md:max-[1120px]:aspect-[16/9] md:max-[1120px]:object-cover md:max-[1120px]:object-right-top min-[1120px]:h-full min-[1120px]:object-cover min-[1120px]:object-right-top"/>
   </div>
   <svg aria-hidden="true" focusable="false" viewBox="0 0 1000 100" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-[min(9vw,160px)] w-full">
    <defs>
