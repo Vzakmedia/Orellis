@@ -48,6 +48,22 @@ Applicants refresh their access status and can then choose **Start approved
 email, or starts the clock. Each identity may create one agency; returning never
 resets its trial. Existing workspaces are unchanged.
 
+### Repair: trial approval installed before the base workspace
+
+Use `supabase/repairs/agency_workspace_base_after_trial_approval.sql` only
+when the approval migration is already applied and all four base tables
+(`agency_organizations`, `agency_memberships`, `agency_directory`, and
+`agency_workspace_audit`) are missing. An authorized operator can run the entire
+repair once as `postgres` in Supabase SQL Editor. It checks those prerequisites,
+installs the base workspace in one transaction, and preserves the existing
+approval-gated `agency_start_trial` function and its permissions.
+Do not run the original base migration or rerun trial approval on this database.
+Record the out-of-order repair in the deployment ledger before using automated
+migration tooling so it does not attempt to replay the original base migration.
+Refresh `/agencies` and check **Platform → Load agencies** and **Load pending
+requests** separately. No frontend publication, Stripe or Gusto setup is required
+for this SQL repair.
+
 ## Stripe test mode and secrets
 
 The edge function explicitly rejects live Stripe keys and live webhook events.

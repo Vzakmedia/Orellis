@@ -34,3 +34,20 @@ test('agency UI separates request, review, and explicit approved start', () => {
   assert.match(ui, /trialReady&&trialRequest\?\.approved_at&&<button[\s\S]*?rpc\('agency_start_trial'/);
   assert.doesNotMatch(ui, /Start your free trial|Create agency & start free trial/);
 });
+
+test('base repair installs the original workspace minus the self-service trial RPC and its grants', () => {
+  const base = readFileSync(new URL('../supabase/migrations/20261207000000_agency_workspace.sql', import.meta.url), 'utf8');
+  const repair = readFileSync(new URL('../supabase/repairs/agency_workspace_base_after_trial_approval.sql', import.meta.url), 'utf8');
+  const expected = base.replace(/^begin;\s*/, '')
+    .replace(/^create function public\.agency_start_trial\(agency_name text\)[\s\S]+?^\$\$;\r?\n/m, '')
+    .replaceAll('public.agency_start_trial(text),', '');
+  const preflight = repair.match(/do \$preflight\$([\s\S]+?)\$preflight\$;/)[1];
+  for (const relation of ['agency_organizations', 'agency_memberships', 'agency_directory', 'agency_workspace_audit']) {
+    assert.ok(preflight.includes(`to_regclass('public.${relation}') is not null`));
+  }
+  assert.match(preflight, /pg_get_functiondef\(trial_rpc\)/);
+  assert.match(preflight, /r\.applicant_id=actor and r\.approved_at is not null/);
+  const workspace = repair.split('$preflight$;')[1];
+  const compact = value => value.replace(/\s+/g, '');
+  assert.ok(compact(workspace) === compact(expected), 'The repair workspace must match the original base, except for trial start and its grants.');
+});
