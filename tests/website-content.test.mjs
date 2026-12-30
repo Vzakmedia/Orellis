@@ -64,11 +64,17 @@ test('homepage follows the published service-first flow while preserving the cur
   assert.ok(fs.existsSync(new URL(`../public/images/website/${file}`,import.meta.url)));
  }
 });
-const technologySource=fs.readFileSync(new URL('../src/website/TechnologySection.tsx',import.meta.url),'utf8');
-const technologyCompiled=ts.transpileModule(technologySource,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
-const technologyModule={exports:{}};
-new Function('require','exports',technologyCompiled)(createRequire(import.meta.url),technologyModule.exports);
-const technologyMarkup=renderToStaticMarkup(createElement(technologyModule.exports.TechnologySection));
+function loadTsx(path,imports={}){
+ const source=fs.readFileSync(new URL(path,import.meta.url),'utf8');
+ const {outputText}=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}});
+ const exports={};
+ const require=createRequire(import.meta.url);
+ new Function('require','exports',outputText)(name=>imports[name]??require(name),exports);
+ return exports;
+}
+const cardsModule=loadTsx('../src/DemoAccountCards.tsx',{'./AppIcon':loadTsx('../src/AppIcon.tsx')});
+const {TechnologySection}=loadTsx('../src/website/TechnologySection.tsx',{'../DemoAccountCards':cardsModule});
+const technologyMarkup=renderToStaticMarkup(createElement(TechnologySection));
 test('Technology uses the uploaded design with only one public demo action',()=>{
  assert.match(technologyMarkup,/<section id="technology" aria-labelledby="marketing-tech-title"/);
  assert.match(technologyMarkup,/Care, connected\.<br\/>People, empowered\./);
@@ -76,7 +82,11 @@ test('Technology uses the uploaded design with only one public demo action',()=>
  assert.match(technologyMarkup,/<button[^>]*aria-haspopup="dialog"[^>]*>View demo account/);
  assert.match(technologyMarkup,/<dialog id="technology-demo-chooser" aria-labelledby="technology-demo-title"/);
  assert.equal((technologyMarkup.split('<dialog')[0].match(/<button /g)||[]).length,1);
+ for(const role of ['family','facility_don','caregiver_cna','clinician_rn'])assert.ok(technologyMarkup.includes(`/demo?role=${role}`));
  for(const role of ['owner','operations','billing'])assert.ok(technologyMarkup.includes(`/agencies/demo?role=${role}`));
+ assert.equal((technologyMarkup.match(/target="_blank" rel="noopener noreferrer"/g)||[]).length,7);
+ const app=fs.readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
+ assert.match(app,/<Sheet title="Explore demo accounts"[^\n]*><DemoAccountCards\/><\/Sheet>/);
  assert.doesNotMatch(technologyMarkup,/<select|<details|<iframe|role="tablist"/);
 });
 test('Technology artwork has a local mobile crop and an accessible desktop image',()=>{

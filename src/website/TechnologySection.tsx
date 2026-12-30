@@ -1,10 +1,5 @@
 import { useId, useRef, useState } from 'react';
-
-const demoAccounts=[
- {role:'owner',name:'Jordan Ellis',title:'Agency owner',description:'Explore agency oversight, scheduling, and team settings.'},
- {role:'operations',name:'Morgan Reed',title:'Operations manager',description:'Review staffing, provider records, and schedules.'},
- {role:'billing',name:'Taylor Brooks',title:'Billing specialist',description:'Explore sample timecards, invoices, and payroll summaries.'},
-];
+import { DemoAccountCards } from '../DemoAccountCards';
 
 function ArtworkLight({mobile=false}:{mobile?:boolean}){
  const id=useId();
@@ -61,18 +56,13 @@ export function TechnologySection(){
     </div>
    </div>
   </div>
-  <dialog ref={chooser} id="technology-demo-chooser" aria-labelledby="technology-demo-title" aria-describedby="technology-demo-description" onClose={()=>{setChooserOpen(false);trigger.current?.focus({preventScroll:true});}} onClick={event=>{if(event.target===event.currentTarget)chooser.current?.close();}} className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto overscroll-contain rounded-2xl border border-[#cbb781] bg-[#F8F6F1] p-0 text-[#092646] shadow-2xl backdrop:bg-[#07182bd9]">
+  <dialog ref={chooser} id="technology-demo-chooser" aria-labelledby="technology-demo-title" aria-describedby="technology-demo-description" onClose={()=>{setChooserOpen(false);trigger.current?.focus({preventScroll:true});}} onClick={event=>{if(event.target===event.currentTarget)chooser.current?.close();}} className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto overscroll-contain rounded-2xl border border-[#cbb781] bg-[#F8F6F1] p-0 text-[#092646] shadow-2xl backdrop:bg-[#07182bd9]">
    <div className="p-4 sm:p-6">
-    <div className="flex items-start justify-between gap-3">
-     <div><p className="text-sm font-bold uppercase tracking-[.12em] text-[#795b16]">Sample data only</p><h2 id="technology-demo-title" className="mt-1 font-serif text-2xl font-semibold leading-tight">Choose a demo account</h2></div>
+    <div className="mb-3 flex items-start justify-between gap-3">
+     <div><p className="text-sm font-bold uppercase tracking-[.12em] text-[#795b16]">Sample data only</p><h2 id="technology-demo-title" className="mt-1 font-serif text-2xl font-semibold leading-tight">Explore demo accounts</h2></div>
      <button type="button" onClick={()=>chooser.current?.close()} className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-[#d5c7a6] bg-white px-3 text-sm font-semibold hover:bg-[#eee8d9]">Close</button>
     </div>
-    <p id="technology-demo-description" className="mt-2 text-sm leading-6 text-[#354254]">Explore a fictional agency workspace. No sign-in required, and no live records are connected.</p>
-    <ul className="mt-4 grid gap-2">
-     {demoAccounts.map(account=><li key={account.role}><a href={`/agencies/demo?role=${account.role}`} className="grid min-h-11 grid-cols-[1fr_auto] items-center gap-3 rounded-xl border border-[#d5c7a6] bg-white p-3 hover:bg-[#f1ead9]">
-      <span><span className="block text-base font-bold">{account.title}</span><span className="mt-0.5 block text-sm leading-5 text-[#354254]">{account.name} · {account.description}</span></span><span aria-hidden="true" className="text-lg leading-none text-[#795b16]">→</span>
-     </a></li>)}
-    </ul>
+    <DemoAccountCards descriptionId="technology-demo-description"/>
    </div>
   </dialog>
  </section>;
