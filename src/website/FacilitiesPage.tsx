@@ -1,6 +1,6 @@
 import { AppIcon } from '../AppIcon';
 import { staffingNotice } from './about-content';
-import { heroGutters, innerHeroCopy, innerHeroMedia, innerHeroStage, innerHeroWidePhoto, WebsitePhoto } from './HomepageHero';
+import { heroGutters, innerHeroCopy, innerHeroMedia, innerHeroStage, WebsitePhoto } from './HomepageHero';
 import { WebsiteFooter, WebsiteHeader } from './WebsiteChrome';
 import { useMarketingMetadata } from './useMarketingMetadata';
 import './homepage.css';
@@ -9,7 +9,7 @@ const wrap='mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12';
 const eyebrow='text-sm font-bold uppercase tracking-[.15em] text-[#795b16]';
 const heading='font-serif text-3xl font-semibold leading-tight tracking-[-.035em] sm:text-4xl lg:text-5xl';
 const inquiryHref='/website?inquiry=facility-staffing#contact';
-const heroPhoto='/images/website/orellis-facility-partnerships.webp';
+const heroPhoto='/images/website/orellis-facilities-team.webp';
 const facilitySettings=['Skilled nursing','Rehabilitation','Healthcare facilities'];
 const sections=[['partnerships','Facility partnerships'],['staffing-categories','Staffing categories'],['staffing-request','Request journey']];
 const partnerships=[
@@ -50,8 +50,9 @@ export function FacilitiesPage(){
      </div></div>
      <figure className={innerHeroMedia}>
       <div className="absolute inset-0">
-       <WebsitePhoto src={heroPhoto} alt="Illustrative scene of a facility administrator and two healthcare professionals reviewing a tablet" priority className={innerHeroWidePhoto}/>
-       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#081e36,transparent_22%)] min-[1120px]:bg-[linear-gradient(90deg,#081e36_0%,#081e36fa_23%,#081e36eb_34%,#081e36a8_42%,#081e362e_51%,transparent_61%)]"/>
+       <div aria-hidden="true" className="pointer-events-none absolute -inset-2 bg-[url('/images/website/orellis-facilities-hallway.webp')] bg-cover bg-center blur-[5px]"/>
+       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,#081e36,#081e3655_70%)] min-[1120px]:bg-[linear-gradient(90deg,#081e36_0%,#081e36fa_23%,#081e36eb_34%,#081e36a8_42%,#081e362e_51%,transparent_64%)]"/>
+       <WebsitePhoto src={heroPhoto} alt="Illustrative scene of a facility administrator and two healthcare professionals reviewing a tablet" priority className="absolute inset-y-0 right-0 h-full w-full object-contain object-right-bottom min-[1120px]:w-[80%]"/>
        <svg aria-hidden="true" focusable="false" className="pointer-events-none absolute inset-x-0 bottom-0 h-[28%] w-full" viewBox="0 0 1672 264" preserveAspectRatio="none">
         <defs><linearGradient id="facility-hero-gold"><stop stopColor="#b28138"/><stop offset=".24" stopColor="#fff0a6"/><stop offset=".57" stopColor="#c7923e"/><stop offset="1" stopColor="#fff1a7"/></linearGradient></defs>
         <path d="M690 268C873 221 1056 227 1220 181C1406 131 1492 69 1672 1" fill="none" stroke="url(#facility-hero-gold)" strokeWidth="4" vectorEffect="non-scaling-stroke"/>
