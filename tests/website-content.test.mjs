@@ -50,7 +50,7 @@ test('public navigation retains legal destinations and the technology anchor',()
  }
  assert.ok(chrome.includes('`${base}#technology`'));
  assert.match(home,/<TechnologySection\/>/);
- for(const file of ['orellis-hero.webp','orellis-team.webp']){
+ for(const file of ['orellis-homepage-team.webp','orellis-team.webp']){
   const image=fs.readFileSync(new URL(`../public/images/website/${file}`,import.meta.url));
   assert.equal(image.toString('ascii',8,12),'WEBP');
  }

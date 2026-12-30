@@ -27,7 +27,7 @@ export function useMarketingMetadata(title: string, description: string, path?: 
    update('meta','property','og:title','content',title);
    update('meta','property','og:description','content',description);
    update('meta','property','og:url','content',url);
-   update('meta','property','og:image','content','https://www.orellis.org/images/website/orellis-hero.webp');
+   update('meta','property','og:image','content',`https://www.orellis.org/images/website/${path==='/'?'orellis-homepage-team.webp':'orellis-hero.webp'}`);
   }
   return () => {
    restore.forEach(reset=>reset());

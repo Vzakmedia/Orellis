@@ -3,12 +3,13 @@ import { AppIcon } from '../AppIcon';
 
 export const teamPhoto='/images/website/orellis-team.webp';
 export const teamAlt='Illustrative portrait of three healthcare professionals in blue scrubs';
+const homepageTeamPhoto='/images/website/orellis-homepage-team.webp';
 
-export function WebsitePhoto({src,alt,className=''}:{src:string;alt:string;className?:string}){
+export function WebsitePhoto({src,alt,className='',priority=false}:{src:string;alt:string;className?:string;priority?:boolean}){
  const [failed,setFailed]=useState(false);
  return failed
   ? <div role="img" aria-label={`${alt}. Image unavailable.`} className={`${className} grid min-h-36 place-items-center bg-[#e6e0d2] p-6 text-center text-[#092646]`}><span className="text-sm">Illustrative image unavailable.</span></div>
-  : <img src={src} alt={alt} className={className} loading="lazy" decoding="async" width={1536} height={1024} onError={()=>setFailed(true)}/>;
+  : <img src={src} alt={alt} className={className} loading={priority?'eager':'lazy'} fetchPriority={priority?'high':undefined} decoding="async" width={1536} height={1024} onError={()=>setFailed(true)}/>;
 }
 
 export function HomepageHero(){
@@ -29,6 +30,8 @@ export function HomepageHero(){
     <p className="mt-1 max-w-[43ch] text-sm leading-6 text-slate-700">Staffing and home care services are subject to applicable licensing and authorized scope.</p>
    </div>
   </div>
-  <div className="marketing-mobile-photo min-[1120px]:hidden"><WebsitePhoto src={teamPhoto} alt={teamAlt} className="h-auto w-full"/></div>
+  <div className="marketing-hero-photo min-[1120px]:absolute min-[1120px]:inset-y-0 min-[1120px]:right-0 min-[1120px]:w-[68%]">
+   <WebsitePhoto src={homepageTeamPhoto} alt={`${teamAlt} in a bright hallway`} priority className="h-auto w-full min-[1120px]:h-full min-[1120px]:object-cover min-[1120px]:object-right-top"/>
+  </div>
  </section>;
 }
