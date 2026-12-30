@@ -17,6 +17,14 @@ test('About page inquiry links show context without confirming bookings',()=>{
  assert.match(getWebsiteInquiry('?inquiry=careers').body,/No employment or placement has been confirmed/);
  for(const search of ['', '?inquiry=unknown', '?inquiry=<script>alert(1)</script>', '?inquiry=__proto__'])assert.equal(getWebsiteInquiry(search),null);
 });
+test('About hero uses the supplied portrait and keeps its animation wrapper',()=>{
+ const about=fs.readFileSync(new URL('../src/website/AboutPage.tsx',import.meta.url),'utf8');
+ const image=fs.readFileSync(new URL('../public/images/website/orellis-about-team.webp',import.meta.url));
+ assert.equal(image.toString('ascii',8,12),'WEBP');
+ assert.match(about,/<AboutAnimatedSection variant="hero">[\s\S]*?Built around care\.[\s\S]*?Driven by[\s\S]*?people\./);
+ assert.match(about,/<WebsitePhoto src=\{aboutTeamPhoto\}[^>]*priority/);
+ assert.match(about,/<AboutPhotoEdge desktop\/>\s*<AboutPhotoEdge\/>/);
+});
 test('website header and footer share the separate About page route',()=>{
  const chrome=fs.readFileSync(new URL('../src/website/WebsiteChrome.tsx',import.meta.url),'utf8');
  assert.equal((chrome.match(/\['About us','\/website\/about'\]/g)||[]).length,2);
