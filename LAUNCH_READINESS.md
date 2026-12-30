@@ -1,0 +1,34 @@
+# Orellis launch gates
+
+This repository provides a responsive website and mobile web app. An install manifest is not an App Store or Google Play release. Source implementation, successful builds, and database RPC checks are not production or clinical certification.
+
+## Local verification
+
+Run `pnpm verify`: TypeScript, every `tests/*.test.mjs` test, and the production build. Source-contract tests do not exercise deployed RLS or third-party delivery.
+
+The application entry point includes a render-error recovery screen and browser connectivity notices. A browser “online” event does not prove backend reachability. These notices do not implement offline synchronization, queue mutations, or persist clinical data. The error boundary does not catch every asynchronous or event-handler error; individual workflows must still report failures.
+
+## Current external blockers
+
+- Make has reported its 4 KB environment-variable storage limit. Resolve capacity before adding credentials; never shorten secrets, put private keys in `VITE_*`, or commit credentials.
+- Replace Twilio credentials exposed in screenshots. The administrator-only trial diagnostic and governed messaging subsystem use server-only credentials after Edge redeployment. The governed path stores purpose-specific consent evidence, enforces STOP suppressions, responds safely to HELP/START, validates signed inbound and delivery callbacks, applies quiet hours and rate limits, uses unique idempotency keys, and permits only reviewed fixed non-clinical templates. Production sending remains disabled until actual external A2P/sender approval and organizational privacy approval are recorded. Those approvals, webhook deployment, carrier delivery, policy correctness, and end-to-end production testing remain launch gates.
+- Resend is implemented for bounded website inquiries and manually controlled operational email while Hostinger remains the DNS host. Apply both email migrations, verify the domain in Resend through Hostinger DNS, configure Resend SMTP separately in Supabase Auth, redeploy the Edge Function, and test with non-clinical accounts. API acceptance is not inbox delivery; event processing requires a signed Resend webhook.
+- Firebase configuration alone does not enable push. Permission UX, service worker, scoped subscription storage, server delivery, token cleanup, and device testing remain required.
+- Select a license-verification provider with permitted API access and Maryland RN/CNA coverage. Human approval remains necessary; do not infer verification from uploaded evidence alone.
+- Name the payroll provider and confirm API access, employee mappings, approved-hours policy, and sandbox scope. No payroll submission, tax filing, or payouts are enabled by this checklist.
+
+## Deployment acceptance
+
+1. The owner reports the onboarding SQL is applied. Re-run the authorized Admin readiness probes and verify Edge redeployment separately; do not assume either from the local build.
+2. Follow `ADMIN_ONBOARDING_SETUP.md` with dedicated non-clinical test accounts. Test temporary-password replacement, invitation/reset delivery, MFA, approval, suspension, and recovery.
+3. Test negative access: anonymous, wrong role, unassigned record, another facility/organization, pending/suspended user, stale MFA. Test direct API requests, not just hidden UI.
+4. Validate scheduling, shift changes, cancellation, time entry, manual credential review, assignments, and audit history across the four care roles. Check concurrent changes and failed/repeated submissions.
+5. Verify publishing drafts remain private; publish/unpublish and stale edits behave correctly on two devices.
+6. Validate custom HTTPS domain, Auth redirect allowlist, SMTP sender authentication, public contact details, emergency guidance, privacy notice, terms, and support ownership.
+7. Test keyboard navigation, screen reader flows, large text, reduced motion, small screens, iOS Safari and Android Chrome. Test denied permissions, offline/reconnect, expired sessions, and failed media.
+8. Confirm database backup/restore, incident response, access reviews, retention/deletion rules, vendor agreements, and independent privacy/security review before real sensitive data.
+9. Review Stripe mode and payment flows separately. Existing test-mode billing is not permission to enable live charging.
+
+## Release decision
+
+Maintain test evidence, owners, dates, and unresolved defects outside this static document in the team's controlled release process. No automatic “launch ready” status is derived from this checklist. Do not release clinical workflows until the responsible organization signs off on operational, legal, privacy, and security requirements.

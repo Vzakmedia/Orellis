@@ -1,0 +1,34 @@
+{
+  "name": "figma-make-app",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "verify": "tsc --noEmit && node --test tests/*.test.mjs && vite build",
+    "test:billing": "node --test tests/service-invoice-rules.test.mjs",
+    "test:locations": "node --test tests/maryland-locations.test.mjs",
+    "test:website": "node --test tests/website-content.test.mjs",
+    "format": "oxfmt"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "jspdf": "^4.2.1",
+    "qrcode-generator": "^2.0.4",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^6.0.0",
+    "oxfmt": "^0.76.0",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.7.0",
+    "vite": "^8.1.7"
+  }
+}

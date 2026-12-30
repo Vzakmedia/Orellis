@@ -1,0 +1,13 @@
+.orellis-login .login-watermark { animation: orellis-login-drift 18s ease-in-out infinite alternate; }
+.orellis-login .login-watermark circle { transform-box: fill-box; transform-origin: center; animation: orellis-login-ring 12s ease-in-out infinite alternate; }
+.orellis-login .login-watermark circle:nth-child(2) { animation-delay: -6s; }
+.orellis-login .login-watermark-small { animation-duration: 15s; animation-delay: -5s; }
+.orellis-login .login-watermark-trace { animation: orellis-login-trace 10s linear infinite; }
+.orellis-login[data-login-motion="paused"] .login-watermark,
+.orellis-login[data-login-motion="paused"] .login-watermark * { animation-play-state: paused !important; }
+@keyframes orellis-login-drift { from { transform: translate(0,0); } to { transform: translate(-18px,16px); } }
+@keyframes orellis-login-ring { from { transform: scale(1); opacity: .7; } to { transform: scale(1.07); opacity: 1; } }
+@keyframes orellis-login-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+ .orellis-login .login-watermark, .orellis-login .login-watermark * { animation: none !important; }
+}

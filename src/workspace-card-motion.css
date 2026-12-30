@@ -1,0 +1,22 @@
+/* Decorative motion only; interactive contents and clinical status indicators stay still. */
+.care-workspace .workspace-feature-card { position: relative; isolation: isolate; overflow: hidden; }
+.care-workspace .workspace-feature-card > :not(.workspace-card-art) { position: relative; z-index: 1; }
+.care-workspace .workspace-card-art { animation: orellis-card-drift 18s ease-in-out infinite alternate; }
+.care-workspace .workspace-card-trace { animation: orellis-card-trace 12s linear infinite; }
+.care-workspace .workspace-soft-card, .care-workspace .workspace-profile-card { transition: box-shadow .25s ease, border-color .25s ease; }
+.care-workspace .workspace-shift-card { transition: box-shadow .25s ease, border-color .25s ease; }
+.care-workspace[data-card-motion="paused"] .workspace-card-art,
+.care-workspace[data-card-motion="paused"] .workspace-card-art *,
+.care-workspace[data-card-motion="paused"] .workspace-feature-card,
+.care-workspace[data-card-motion="paused"] .workspace-soft-card,
+.care-workspace[data-card-motion="paused"] .workspace-profile-card { animation-play-state: paused !important; }
+@media (hover: hover) and (pointer: fine) {
+ .care-workspace .workspace-soft-card:hover, .care-workspace .workspace-profile-card:hover, .care-workspace .workspace-shift-card:hover { border-color: #ac9558; box-shadow: 0 10px 25px -18px #0a224066; }
+}
+@keyframes orellis-card-drift { from { transform: translate(0,0) scale(1); } to { transform: translate(-12px,10px) scale(1.04); } }
+@keyframes orellis-card-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+ .care-workspace .workspace-card-art, .care-workspace .workspace-card-art *,
+ .care-workspace .workspace-feature-card, .care-workspace .workspace-soft-card,
+ .care-workspace .workspace-profile-card { animation: none !important; transition: none !important; }
+}

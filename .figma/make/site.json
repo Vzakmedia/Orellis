@@ -1,0 +1,14 @@
+{
+  "title": "Orellis Care Partners",
+  "icons": {
+    "icon": "/orellis-favicon.png"
+  },
+  "description": "Explore Orellis Care Partners’ healthcare services and workforce solutions, connecting patients, care professionals, and communities with resources for better health.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
