@@ -55,10 +55,11 @@ test('public navigation retains legal destinations and the technology anchor',()
   assert.equal(image.toString('ascii',8,12),'WEBP');
  }
 });
-test('homepage places the service navigation directly before Technology',()=>{
+test('homepage places Services before Technology and Maryland coverage before the Orellis Approach',()=>{
  const home=fs.readFileSync(new URL('../src/website/PublicWebsite.tsx',import.meta.url),'utf8');
- assert.match(home,/<nav aria-label="Explore services"[\s\S]*?<\/nav>\s*<TechnologySection\/>/);
- const sections=['<HomepageHero/>','aria-label="Explore services"','<TechnologySection/>','id="services"','<ApproachSection','id="coverage"','id="contact"'];
+ assert.match(home,/<section id="services"[\s\S]*?<\/section>\s*<TechnologySection\/>/);
+ assert.match(home,/<section id="coverage"[\s\S]*?<\/section>\}\s*\{\(!home\|\|approach\)&&<ApproachSection/);
+ const sections=['<HomepageHero/>','aria-label="Explore services"','id="services"','<TechnologySection/>','id="coverage"','<ApproachSection','id="contact"'];
  for(let index=1;index<sections.length;index++)assert.ok(home.indexOf(sections[index])>home.indexOf(sections[index-1]),sections[index]);
  for(const file of ['care-at-home.webp','care-team.jpg','care-professional.jpg']){
   assert.ok(home.includes(file));
