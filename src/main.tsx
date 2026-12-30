@@ -12,17 +12,36 @@ import { PublicNotFound } from './website/PublicNotFound'
 import { LegalPage } from './website/LegalPage'
 import { AppErrorBoundary } from './AppResilience'
 import { initializePwaInstall } from './lib/pwa-install'
+import { AnimatedBrandMark } from './BrandMark'
+import { mobileLaunchLayout, mobileLaunchMessage, mobileLaunchName, mobileLaunchStatus } from './mobile-launch'
 
-const WorkspaceEntry = lazy(() => import('./WorkspaceEntry'))
+const nativeApp = import.meta.env.MODE === 'mobile'
+const WorkspaceEntry = nativeApp ? lazy(async () => {
+  const entry = import('./WorkspaceEntry')
+  if (pathname === '/workspace' && !search && !hash && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    // Let the first animated screen paint while the workspace chunk loads.
+    const [ready] = await Promise.all([entry, new Promise(resolve => window.setTimeout(resolve, 950))])
+    return ready
+  }
+  return entry
+}) : lazy(() => import('./WorkspaceEntry'))
 const AgencyDemo = lazy(() => import('./AgencyDemo').then(module => ({ default: module.AgencyDemo })))
 const GustoCallback = lazy(() => import('./GustoCallback').then(module => ({ default: module.GustoCallback })))
 
 function RouteLoading() {
+  if (nativeApp) return <main className={mobileLaunchLayout} data-native-launch="animated">
+    <div className="w-full max-w-sm">
+      <div className="mb-5 flex justify-center"><AnimatedBrandMark size={160} /></div>
+      <p className={mobileLaunchName}>Orellis Care Partners</p>
+      <p role="status" className={mobileLaunchStatus}>{mobileLaunchMessage}</p>
+    </div>
+  </main>
   return <main className="grid min-h-dvh place-items-center bg-[#F8F6F1] px-5 text-navy">
     <p role="status" className="rounded-xl border border-[#ded8c8] bg-white px-5 py-4 text-sm font-semibold">Loading Orellis workspace…</p>
   </main>
 }
 
+if (nativeApp) document.documentElement.dataset.orellisNative = 'true'
 initializePwaInstall()
 
 if (/^\/website\/sms-consent\/?$/.test(window.location.pathname)) {

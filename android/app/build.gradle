@@ -1,5 +1,14 @@
 apply plugin: 'com.android.application'
 
+def storeSigningFile = rootProject.file('keystore.properties')
+def storeSigning = new Properties()
+if (storeSigningFile.isFile()) {
+    storeSigningFile.withInputStream { storeSigning.load(it) }
+    if (['storeFile', 'storePassword', 'keyAlias', 'keyPassword'].any { !storeSigning.getProperty(it) }) {
+        throw new GradleException('Complete the Android upload signing properties locally.')
+    }
+}
+
 android {
     namespace = "org.orellis.care"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -16,8 +25,19 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (storeSigningFile.isFile()) {
+            storeUpload {
+                storeFile rootProject.file(storeSigning.getProperty('storeFile'))
+                storePassword storeSigning.getProperty('storePassword')
+                keyAlias storeSigning.getProperty('keyAlias')
+                keyPassword storeSigning.getProperty('keyPassword')
+            }
+        }
+    }
     buildTypes {
         release {
+            if (storeSigningFile.isFile()) signingConfig signingConfigs.storeUpload
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

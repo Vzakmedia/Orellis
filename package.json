@@ -11,6 +11,8 @@
     "verify:live": "node scripts/release-check.mjs --live",
     "prepare:hostinger": "node scripts/prepare-distribution.mjs hostinger",
     "prepare:mobile": "node scripts/prepare-distribution.mjs mobile",
+    "build:store:ios": "node scripts/build-store-artifact.mjs ios",
+    "build:store:android": "node scripts/build-store-artifact.mjs android",
     "test:billing": "node --test tests/service-invoice-rules.test.mjs",
     "test:locations": "node --test tests/maryland-locations.test.mjs",
     "test:website": "node --test tests/website-content.test.mjs",

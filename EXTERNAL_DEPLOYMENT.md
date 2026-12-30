@@ -41,6 +41,11 @@ assets, not a remote live website shell. It keeps the existing login gate and
 does not add push, offline data caching, any new location permission, or a
 native sign-in callback.
 
+The native build shows the Orellis emblem on the system launch screen, then
+uses the existing ribbon animation while the workspace opens. On devices with
+reduced motion enabled it uses the still emblem without a timed hold. The
+website build keeps its standard startup and receives no app launch overlay.
+
 1. Use Node 22+ and the project's pnpm version. The native projects use the
    approved permanent identifier **`org.orellis.care`**. In the company's
    [Apple Developer account](https://developer.apple.com/account/), register
@@ -68,6 +73,22 @@ native sign-in callback.
    The native defaults are version **1.0**, build **1** on both platforms.
    Keep distribution limited to invited internal testers; don't promote the
    release to a public track.
+   To generate upload files from a signed build workstation:
+   - **iOS:** In Xcode, configure the Apple team, distribution certificate and
+     provisioning for `org.orellis.care` first. Set `ORELLIS_APPLE_TEAM_ID` locally
+     and run `pnpm build:store:ios` on macOS. The signed `.ipa` is exported to
+     `build/store/ios/export/`. Upload with Transporter or Xcode and select
+     TestFlight internal distribution. Move old output before running again.
+   - **Android:** In the local, git-ignored `android/keystore.properties`,
+     configure `storeFile`, `storePassword`, `keyAlias`, and `keyPassword` for
+     the organization's Play upload key. Prefer an absolute path outside the
+     repo for `storeFile`. With the Android SDK and JDK available on macOS or
+     Linux, run `pnpm build:store:android`; on Windows, use Android Studio's
+     signed bundle wizard. The CLI checks signing before placing
+     `orellis-release.aab` in `build/store/android/`. Upload to Play Console's
+     internal track. Do not paste signing material into chat.
+   - Increment both build numbers before reusing a store record that already
+     accepted build 1. Neither command uploads anything.
 4. Before distributing even an internal build, verify on real devices:
    cold start, sign-in and sign-out with dedicated non-clinical accounts,
    session expiry, authenticator prompts, navigation and Android back behavior,

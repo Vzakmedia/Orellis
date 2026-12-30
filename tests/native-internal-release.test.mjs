@@ -28,3 +28,21 @@ test('iOS uses an opaque 1024-pixel launcher icon', () => {
   assert.equal(image[25], 2, 'PNG must contain RGB without an alpha channel');
   assert.equal(image.includes(Buffer.from('tRNS')), false);
 });
+
+test('the app startup animation is gated by the mobile build mode', () => {
+  const entry = read('src/main.tsx');
+  const prepare = read('scripts/prepare-distribution.mjs');
+  assert.match(entry, /import\.meta\.env\.MODE === 'mobile'/);
+  assert.match(entry, /if \(nativeApp\) return[\s\S]*data-native-launch="animated"[\s\S]*<AnimatedBrandMark/);
+  assert.match(entry, /!matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches/);
+  assert.match(prepare, /mode: target === 'mobile' \? 'mobile' : 'production'/);
+  assert.match(prepare, /data-native-launch="static"/);
+});
+
+test('store commands package locally without upload and reject unsigned Android output', () => {
+  const script = read('scripts/build-store-artifact.mjs');
+  assert.match(script, /<key>destination<\/key><string>export<\/string>/);
+  assert.match(script, /'-exportArchive'/);
+  assert.match(script, /run\('jarsigner',/);
+  assert.match(script, /did not pass signing verification/);
+});
