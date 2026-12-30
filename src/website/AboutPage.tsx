@@ -1,5 +1,5 @@
 import { AppIcon } from '../AppIcon';
-import { WebsitePhoto } from './HomepageHero';
+import { heroGutters, innerHeroCopy, innerHeroMedia, innerHeroStage, WebsitePhoto } from './HomepageHero';
 import { WebsiteFooter, WebsiteHeader } from './WebsiteChrome';
 import { aboutDivisions, aboutStandards, aboutValues } from './about-content';
 import { AboutAnimatedSection } from './AboutAnimatedSection';
@@ -18,7 +18,7 @@ const mobileArc='M-2 55C229 112 617 114 1002 31';
 function AboutPhotoEdge({desktop=false}:{desktop?:boolean}){
  const curve=desktop?desktopArc:mobileArc;
  const id=desktop?'about-desktop-gold':'about-mobile-gold';
- return <svg aria-hidden="true" focusable="false" className={desktop?'pointer-events-none absolute inset-0 hidden h-full w-full lg:block':'pointer-events-none absolute inset-x-0 bottom-0 h-[15%] min-h-8 w-full lg:hidden'} viewBox={desktop?'0 0 1672 941':'0 0 1000 120'} preserveAspectRatio="none">
+ return <svg aria-hidden="true" focusable="false" className={desktop?'pointer-events-none absolute inset-0 hidden h-full w-full min-[1120px]:block':'pointer-events-none absolute inset-x-0 bottom-0 h-[15%] min-h-8 w-full min-[1120px]:hidden'} viewBox={desktop?'0 0 1672 941':'0 0 1000 120'} preserveAspectRatio="none">
   <defs><linearGradient id={id} x1="0" x2={desktop?'.19':'1'} y1="0" y2={desktop?'.65':'0'}><stop stopColor="#efb64c" stopOpacity={desktop?'0':'1'}/><stop offset={desktop?'.3':'1'} stopColor="#efb64c"/></linearGradient></defs>
   <path d={`${curve}${desktop?'V942H-2V-10Z':'V121H-2Z'}`} fill="#06203b"/>
   <path d={curve} fill="none" stroke={`url(#${id})`} strokeWidth="2.5" vectorEffect="non-scaling-stroke"/>
@@ -34,21 +34,23 @@ export function AboutPage(){
   <WebsiteHeader page="about"/>
   <main id="website-main">
    <AboutAnimatedSection variant="hero">
-    <div className="relative z-[2] px-5 pb-8 pt-12 sm:px-8 sm:pt-16 lg:flex lg:min-h-[max(35rem,56.28vw)] lg:items-center lg:px-[3.65vw] lg:py-14">
-     <div>
+    <div className={innerHeroStage}>
+    <div className={`${heroGutters} relative z-[2]`}>
+     <div className={`${innerHeroCopy} min-[1120px]:max-w-[40%]`}>
       <p className="text-sm font-bold uppercase tracking-[.32em] text-[#efb64c]">About Orellis</p>
       <h1 className="mt-5 font-serif text-[clamp(2rem,8.75vw,2.625rem)] font-semibold leading-[1.08] tracking-[-.045em] sm:text-[clamp(2.3rem,4.35vw,50px)] sm:leading-[1.03] lg:mt-[2vw]"><span className="block">Built around care.</span><span className="block">Driven by</span><span className="block text-[#efb64c]">people.</span></h1>
       <p className="mt-6 max-w-[29ch] pr-[14px] text-base leading-6 lg:mt-[2.7vw] lg:max-w-[30vw]">Our mission is to connect compassionate care, dedicated professionals and the communities they serve.</p>
       <div className="mt-7 lg:mt-[2.9vw]"><span aria-hidden="true" className="mb-4 block h-1 w-24 bg-[#efb64c] lg:mb-[1.65vw] lg:w-[9.6vw]"/><p className="max-w-[35vw] text-sm leading-6 max-lg:max-w-none">Better Care. Stronger Workforce. Healthier Communities.</p></div>
      </div>
     </div>
-    <div className="relative lg:absolute lg:inset-0">
-     <div className="lg:absolute lg:inset-y-0 lg:left-[32%] lg:right-0">
-      <WebsitePhoto src={aboutTeamPhoto} alt="Illustrative portrait of three healthcare professionals wearing Orellis uniform patches" priority className="h-auto w-full lg:h-full lg:object-cover lg:object-[50%_top]"/>
+    <div className={innerHeroMedia}>
+     <div className="h-full min-[1120px]:absolute min-[1120px]:inset-y-0 min-[1120px]:left-[32%] min-[1120px]:right-0">
+      <WebsitePhoto src={aboutTeamPhoto} alt="Illustrative portrait of three healthcare professionals wearing Orellis uniform patches" priority className="h-full w-full object-cover object-top"/>
      </div>
      <div aria-hidden="true" className="about-hero-photo-blend pointer-events-none absolute inset-0"/>
      <AboutPhotoEdge desktop/>
      <AboutPhotoEdge/>
+    </div>
     </div>
    </AboutAnimatedSection>
    <div className={`${wrap} flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pt-4`}>

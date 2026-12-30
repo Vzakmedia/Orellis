@@ -1,6 +1,6 @@
 import { AppIcon } from '../AppIcon';
 import { homeCareNotice } from './about-content';
-import { WebsitePhoto } from './HomepageHero';
+import { heroGutters, innerHeroCopy, innerHeroMedia, innerHeroStage, innerHeroWidePhoto, WebsitePhoto } from './HomepageHero';
 import { WebsiteFooter, WebsiteHeader } from './WebsiteChrome';
 import { useMarketingMetadata } from './useMarketingMetadata';
 import './homepage.css';
@@ -37,20 +37,20 @@ export function HomeCarePage(){
   <WebsiteHeader page="home-care"/>
   <main id="website-main" tabIndex={-1}>
    <section aria-labelledby="home-care-hero-title" className="border-b border-[#ba9236] bg-[#0b1e35] text-[#fcfaf5]">
-    <div className="relative isolate mx-auto max-w-[1920px] lg:flex lg:min-h-[min(56.28vw,1080px)] lg:items-center">
-     <div className="relative z-10 px-5 pb-7 pt-10 sm:px-8 sm:pt-12 lg:w-[42%] lg:pl-[3.85%] lg:pr-0 lg:pt-10 lg:pb-[max(5.5rem,8%)]">
+    <div className={innerHeroStage}>
+     <div className={`${heroGutters} relative z-10`}><div className={`${innerHeroCopy} min-[1120px]:max-w-[40%]`}>
       <p className="text-sm font-bold uppercase tracking-[.3em] text-[#efbd62]">Home Care</p>
       <h1 id="home-care-hero-title" className="mt-5 font-serif text-[clamp(2rem,8.75vw,2.625rem)] font-semibold leading-[1.08] tracking-[-.045em] sm:text-[clamp(2.3rem,4.35vw,4.55rem)] sm:leading-[1.03]">Care that feels <span className="block italic text-[#efbd62]">like home.</span></h1>
       <p className="mt-5 max-w-[38ch] text-base leading-6">Compassion, dignity and personal attention, centered around the people who matter most.</p>
       <ul aria-label="Home care topics" className="mt-6 flex flex-wrap gap-x-3 gap-y-2 text-sm font-semibold">{heroServices.map(topic=><li key={topic} className="flex items-center gap-2 not-first:before:size-1.5 not-first:before:rounded-full not-first:before:bg-[#efbd62]">{topic}</li>)}</ul>
       <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2"><AssessmentLink onDark/><a href="#home-care-services" className="inline-flex min-h-11 items-center rounded-md text-sm font-semibold underline decoration-[#efbd62] underline-offset-4 focus-visible:outline-[#f3d88c]!">Explore care options</a></div>
-     </div>
-     <figure className="relative min-w-0 lg:absolute lg:inset-0">
-      <div className="relative aspect-[1.02] overflow-hidden lg:absolute lg:inset-0 lg:aspect-auto">
-       <WebsitePhoto src={heroPhoto} alt="Illustrative image of a caregiver holding an older woman’s hand as they smile together on a sofa" priority className="h-full w-full object-cover object-right-top"/>
-       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#0b1e35,transparent_12%)] lg:bg-[linear-gradient(90deg,#0b1e35_0%,#0b1e35cc_31%,#0b1e3533_40%,transparent_47%)] lg:[mask-image:linear-gradient(#000_78%,transparent_86%)]"/>
+     </div></div>
+     <figure className={innerHeroMedia}>
+      <div className="absolute inset-0">
+       <WebsitePhoto src={heroPhoto} alt="Illustrative image of a caregiver holding an older woman’s hand as they smile together on a sofa" priority className={innerHeroWidePhoto}/>
+       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#0b1e35,transparent_12%)] min-[1120px]:bg-[linear-gradient(90deg,#0b1e35_0%,#0b1e35cc_31%,#0b1e3533_40%,transparent_47%)] min-[1120px]:[mask-image:linear-gradient(#000_78%,transparent_86%)]"/>
       </div>
-      <figcaption className="px-5 pb-3 pt-2 text-sm text-slate-200 sm:px-8 lg:absolute lg:bottom-4 lg:left-[3.85%] lg:px-0">Illustrative image; not Orellis staff or clients.</figcaption>
+      <figcaption className={`${heroGutters} pointer-events-none absolute inset-x-0 bottom-0 pb-2 text-sm text-white`}><span className="inline-block rounded bg-[#0b1e35] px-2 py-1">Illustrative image; not Orellis staff or clients.</span></figcaption>
      </figure>
     </div>
    </section>

@@ -12,6 +12,12 @@ export function WebsitePhoto({src,alt,className='',priority=false}:{src:string;a
   : <img src={src} alt={alt} className={className} loading={priority?'eager':'lazy'} fetchPriority={priority?'high':undefined} decoding="async" width={1536} height={1024} onError={()=>setFailed(true)}/>;
 }
 
+export const heroGutters='mx-auto w-full max-w-[1440px] px-5 sm:px-10 xl:px-16';
+export const innerHeroStage='relative isolate mx-auto max-w-[1920px] overflow-hidden min-[1120px]:flex min-[1120px]:min-h-[clamp(550px,41.66vw,850px)] min-[1120px]:items-center';
+export const innerHeroCopy='w-full pb-4 pt-6 sm:py-10';
+export const innerHeroMedia='relative h-[clamp(10rem,52vw,22rem)] overflow-hidden min-[1120px]:absolute min-[1120px]:inset-0 min-[1120px]:h-auto';
+export const innerHeroWidePhoto='absolute right-0 top-0 h-full w-[145%] max-w-none object-cover object-right-top min-[1120px]:w-full';
+
 export function HomepageHero(){
  const action='inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-md px-2 py-1 text-center text-sm font-semibold max-sm:leading-[1.125rem] sm:min-h-12 sm:px-3.5 sm:py-3';
  return <section aria-labelledby="marketing-hero-title" className="marketing-panorama relative isolate bg-[#F8F6F1] text-[#092646]">
@@ -19,7 +25,7 @@ export function HomepageHero(){
    <span className="marketing-hero-orbit marketing-hero-orbit-one"/>
    <span className="marketing-hero-orbit marketing-hero-orbit-two"/>
   </div>
-  <div className="relative z-[2] mx-auto flex w-full max-w-[1440px] items-center px-5 sm:px-10 xl:px-16">
+  <div className={`${heroGutters} relative z-[2] flex items-center`}>
    <div className="marketing-hero-copy w-full max-w-xl pb-4 pt-6 sm:py-10">
     <p className="flex items-center gap-2 text-sm font-bold uppercase tracking-[.04em] text-[#6e511a] sm:gap-3 sm:tracking-[.14em]"><span aria-hidden="true" className="h-px w-4 shrink-0 bg-[#BA9236] sm:w-8"/>Maryland healthcare staffing</p>
     <h1 id="marketing-hero-title" className="mt-3 font-serif text-[clamp(2rem,8.75vw,2.625rem)] font-semibold leading-[1.08] tracking-[-.045em] sm:mt-4 sm:text-[clamp(2.3rem,4.35vw,4.55rem)] sm:leading-[1.03]">Healthcare staffing, built around care.</h1>

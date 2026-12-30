@@ -1,6 +1,6 @@
 import { AppIcon } from '../AppIcon';
 import { staffingNotice } from './about-content';
-import { WebsitePhoto } from './HomepageHero';
+import { heroGutters, innerHeroCopy, innerHeroMedia, innerHeroStage, innerHeroWidePhoto, WebsitePhoto } from './HomepageHero';
 import { WebsiteFooter, WebsiteHeader } from './WebsiteChrome';
 import { useMarketingMetadata } from './useMarketingMetadata';
 import './homepage.css';
@@ -40,18 +40,18 @@ export function FacilitiesPage(){
   <WebsiteHeader page="facilities"/>
   <main id="website-main" tabIndex={-1}>
    <section aria-labelledby="facility-hero-title" className="border-b border-[#ba9236] bg-[#081e36] text-[#fcfaf5]">
-    <div className="relative isolate mx-auto max-w-[1920px] overflow-hidden lg:flex lg:min-h-[min(56.28vw,1080px)] lg:items-center">
-     <div className="relative z-[1] px-5 pb-7 pt-10 sm:px-8 sm:pt-12 lg:w-[47%] lg:py-14 lg:pl-[3.65%]">
+    <div className={innerHeroStage}>
+     <div className={`${heroGutters} relative z-[1]`}><div className={`${innerHeroCopy} min-[1120px]:max-w-[40%]`}>
       <p className="text-sm font-bold uppercase tracking-[.25em] text-[#efbd62]">Facility partnerships</p>
       <h1 id="facility-hero-title" className="mt-5 font-serif text-[clamp(2rem,8.75vw,2.625rem)] font-semibold leading-[1.08] tracking-[-.045em] sm:text-[clamp(2.3rem,4.35vw,4.55rem)] sm:leading-[1.03] lg:mt-[2.55vw]">Confidence in <span className="block italic text-[#efbd62]">every shift.</span></h1>
       <p className="mt-5 max-w-[38ch] text-base leading-6 lg:mt-[2.5vw]">A people-first approach to healthcare staffing, built around the needs of your facility.</p>
       <ul className="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold leading-snug lg:mt-[2.3vw]">{facilitySettings.map(setting=><li key={setting} className="flex items-center gap-2 before:size-1.5 before:shrink-0 before:rounded-full before:bg-[#efbd62]">{setting}</li>)}</ul>
       <div className="mt-6"><RequestLink/></div>
-     </div>
-     <figure className="relative min-w-0 lg:absolute lg:inset-0">
-      <div className="relative aspect-[16/11] lg:absolute lg:inset-0 lg:aspect-auto">
-       <WebsitePhoto src={heroPhoto} alt="Illustrative scene of a facility administrator and two healthcare professionals reviewing a tablet" priority className="h-full w-full object-cover object-[right_top]"/>
-       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#081e36,transparent_22%)] lg:bg-[linear-gradient(90deg,#081e36_0%,#081e36fa_23%,#081e36eb_34%,#081e36a8_42%,#081e362e_51%,transparent_61%)]"/>
+     </div></div>
+     <figure className={innerHeroMedia}>
+      <div className="absolute inset-0">
+       <WebsitePhoto src={heroPhoto} alt="Illustrative scene of a facility administrator and two healthcare professionals reviewing a tablet" priority className={innerHeroWidePhoto}/>
+       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#081e36,transparent_22%)] min-[1120px]:bg-[linear-gradient(90deg,#081e36_0%,#081e36fa_23%,#081e36eb_34%,#081e36a8_42%,#081e362e_51%,transparent_61%)]"/>
        <svg aria-hidden="true" focusable="false" className="pointer-events-none absolute inset-x-0 bottom-0 h-[28%] w-full" viewBox="0 0 1672 264" preserveAspectRatio="none">
         <defs><linearGradient id="facility-hero-gold"><stop stopColor="#b28138"/><stop offset=".24" stopColor="#fff0a6"/><stop offset=".57" stopColor="#c7923e"/><stop offset="1" stopColor="#fff1a7"/></linearGradient></defs>
         <path d="M690 268C873 221 1056 227 1220 181C1406 131 1492 69 1672 1" fill="none" stroke="url(#facility-hero-gold)" strokeWidth="4" vectorEffect="non-scaling-stroke"/>

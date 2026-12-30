@@ -7,7 +7,7 @@
 .orellis-website .about-background-hero .about-background-glow { background: radial-gradient(ellipse at 32% 73%, #7299b42b, transparent 30%), radial-gradient(ellipse at 17% 15%, #44668b38, transparent 28%); }
 .orellis-website .about-hero-photo-blend { background: linear-gradient(to bottom, #06203b, transparent 16%); }
 .orellis-website .about-hero-trace { opacity: .45; }
-@media (min-width: 1024px) {
+@media (min-width: 1120px) {
  .orellis-website .about-hero-photo-blend { background: linear-gradient(90deg, #06203b 32%, #06203bf2 35%, #06203b95 38%, transparent 47%); }
 }
 .orellis-website .about-background-rings { opacity: .14; transform-origin: 80% 40%; animation: orellis-about-drift 24s ease-in-out infinite alternate; }
