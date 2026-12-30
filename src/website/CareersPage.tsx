@@ -37,11 +37,15 @@ export function CareersPage(){
   <main id="website-main" tabIndex={-1}>
    <section aria-labelledby="career-hero-title" className="border-b border-[#ba9236] bg-[#081e36] text-[#fcfaf5]">
     <div className="relative isolate mx-auto max-w-[1920px] overflow-hidden lg:flex lg:min-h-[min(56.28vw,1080px)] lg:items-center">
+     <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden overflow-hidden lg:block">
+      <div className="absolute inset-0 bg-[url('/images/website/orellis-careers-hallway.webp')] bg-cover bg-right-top blur-[5px]"/>
+      <div className="absolute inset-0 bg-[linear-gradient(90deg,#071d36_0%,#071d36f7_27%,#0a2846c9_38%,#0a284654_46%,transparent_60%)]"/>
+     </div>
      <svg aria-hidden="true" focusable="false" className="pointer-events-none absolute bottom-[10%] left-0 hidden h-[10%] w-[40%] lg:block" viewBox="0 0 672 94" preserveAspectRatio="none">
       <defs><linearGradient id="career-hero-gold"><stop stopColor="#b68234"/><stop offset=".45" stopColor="#f8d97d"/><stop offset=".8" stopColor="#dfb35c"/><stop offset="1" stopColor="#dfb35c" stopOpacity="0"/></linearGradient></defs>
       <path d="M-4 20C186-24 396 10 676 90" fill="none" stroke="url(#career-hero-gold)" strokeWidth="4" vectorEffect="non-scaling-stroke"/>
      </svg>
-     <div className="relative z-[1] px-5 pb-7 pt-10 sm:px-8 sm:pt-12 lg:w-[43%] lg:pb-[max(6rem,10%)] lg:pt-12 lg:pl-[3.65%]">
+     <div className="relative z-20 px-5 pb-7 pt-10 sm:px-8 sm:pt-12 lg:w-[37%] lg:pb-[max(6rem,10%)] lg:pt-12 lg:pr-0 lg:pl-[3.65%]">
       <p className="text-sm font-bold uppercase tracking-[.25em] text-[#efbd62] lg:text-[clamp(1rem,1.65vw,1.75rem)]">Careers at Orellis</p>
       <h1 id="career-hero-title" className="mt-5 font-serif text-[clamp(2.3rem,7.4vw,4.5rem)] font-semibold leading-[1.03] tracking-[-.05em] lg:text-[clamp(3rem,5.35vw,6rem)]">Build your <span className="block italic text-[#efbd62]">next chapter</span> in healthcare.</h1>
       <p className="mt-5 max-w-[33ch] text-lg font-medium leading-snug lg:text-[clamp(1.125rem,1.85vw,2rem)]">Your skills. Your purpose. A future built around the care you give.</p>
@@ -49,10 +53,9 @@ export function CareersPage(){
       <ul aria-label="Staffing categories" className="mt-5 flex flex-wrap gap-x-3 gap-y-1 text-sm font-semibold lg:text-base">{opportunities.flatMap(({roles})=>roles).map(([code,label])=><li key={code} className="flex items-center gap-2 not-first:before:size-1.5 not-first:before:rounded-full not-first:before:bg-[#efbd62]"><abbr title={label} className="no-underline">{code}</abbr></li>)}</ul>
       <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2"><CareersInquiryLink/><a href="#career-opportunities" className="inline-flex min-h-11 items-center rounded-md text-sm font-semibold underline decoration-[#efbd62] underline-offset-4 focus-visible:outline-[#f3d88c]!">Explore staffing roles</a></div>
      </div>
-     <figure className="relative min-w-0 lg:absolute lg:inset-y-0 lg:right-0 lg:w-[68.3%]">
+     <figure className="pointer-events-none relative z-10 min-w-0 lg:absolute lg:inset-0">
       <div className="relative aspect-[4/3] lg:absolute lg:inset-0 lg:aspect-auto">
-       <WebsitePhoto src={careersPhoto} alt="Illustrative portrait of three healthcare professionals wearing blue scrubs in a bright hallway" priority className="h-full w-full object-cover object-right-top"/>
-       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#081e36,transparent_18%)] lg:bg-[linear-gradient(90deg,#081e36_0%,#081e3670_12%,transparent_26%)]"/>
+       <WebsitePhoto src={careersPhoto} alt="Illustrative portrait of three healthcare professionals wearing blue scrubs in a bright hallway" priority className="h-full w-full rounded-none object-cover object-right-top"/>
        <svg aria-hidden="true" focusable="false" className="pointer-events-none absolute inset-x-0 bottom-0 h-[10%] w-full lg:hidden" viewBox="0 0 600 42" preserveAspectRatio="none"><path d="M-2 5C158-13 386 39 602 28" fill="none" stroke="#efbd62" strokeWidth="2" vectorEffect="non-scaling-stroke"/></svg>
       </div>
      </figure>
