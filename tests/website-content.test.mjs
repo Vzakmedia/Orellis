@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 const source=fs.readFileSync(new URL('../src/website/public-content.ts',import.meta.url),'utf8');
 const compiled=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
@@ -30,7 +33,6 @@ test('marketing hero uses live copy and links to existing audience destinations'
  }
  assert.match(hero,/href="\/workspace"/);
  assert.match(home,/<WebsiteInquiryForm\/>/);
- assert.match(home,/Illustrative interface concept/);
 });
 test('public navigation retains legal destinations and uses the new technology anchor',()=>{
  const chrome=fs.readFileSync(new URL('../src/website/WebsiteChrome.tsx',import.meta.url),'utf8');
@@ -39,11 +41,38 @@ test('public navigation retains legal destinations and uses the new technology a
   assert.ok(chrome.includes(path),path);
  }
  assert.ok(chrome.includes('`${base}#technology`'));
- assert.match(home,/id="technology"/);
- for(const file of ['orellis-hero.webp','orellis-team.webp','orellis-technology-concept.webp']){
+ assert.match(home,/<TechnologySection\/>/);
+ for(const file of ['orellis-hero.webp','orellis-team.webp']){
   const image=fs.readFileSync(new URL(`../public/images/website/${file}`,import.meta.url));
   assert.equal(image.toString('ascii',8,12),'WEBP');
  }
+});
+const technologySource=fs.readFileSync(new URL('../src/website/TechnologySection.tsx',import.meta.url),'utf8');
+const technologyCompiled=ts.transpileModule(technologySource,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
+const technologyModule={exports:{}};
+new Function('require','exports',technologyCompiled)(createRequire(import.meta.url),technologyModule.exports);
+const technologyMarkup=renderToStaticMarkup(createElement(technologyModule.exports.TechnologySection));
+test('Technology renders three linked role tabs and selects only Professionals by default',()=>{
+ assert.match(technologyMarkup,/<section id="technology" aria-labelledby="marketing-tech-title"/);
+ assert.ok(technologyMarkup.includes('Powered by technology. Driven by people.'));
+ assert.match(technologyMarkup,/role="tablist" aria-label="Orellis demo workspace roles"/);
+ for(const role of ['professionals','facilities','families']){
+  const active=role==='professionals';
+  assert.match(technologyMarkup,new RegExp(`role="tab" id="tech-tab-${role}" aria-controls="tech-panel-${role}" aria-selected="${active}" tabindex="${active?0:-1}"`));
+  assert.match(technologyMarkup,new RegExp(`role="tabpanel" id="tech-panel-${role}" aria-labelledby="tech-tab-${role}"[^>]+${active?'class=':'hidden=""'}`));
+ }
+ assert.equal((technologyMarkup.match(/hidden=""/g)||[]).length,2);
+});
+test('Technology uses ten local, lazy, dimensioned demo screenshots with clear disclosures',()=>{
+ const files=['caregiver-home','caregiver-shifts','facility-overview','facility-request','facility-roster','facility-timecard','family-home','family-schedule','family-care-log','workspace-sign-in'];
+ assert.equal((technologyMarkup.match(/<img /g)||[]).length,files.length);
+ for(const file of files){
+  const asset=fs.readFileSync(new URL(`../public/images/website/technology/${file}.webp`,import.meta.url));
+  assert.equal(asset.toString('ascii',8,12),'WEBP');
+  assert.match(technologyMarkup,new RegExp(`<img src="/images/website/technology/${file}\\.webp" width="[0-9]+" height="[0-9]+" loading="lazy" decoding="async" alt="[^"]+"`));
+ }
+ assert.equal((technologyMarkup.match(/Actual Orellis demo interface\. Sample data only; no live clinical records, location tracking or performance metrics shown\./g)||[]).length,2);
+ assert.doesNotMatch(technologyMarkup,/<iframe|href="\/workspace/);
 });
 test('public content copies only the public allowlist',()=>{
  assert.deepEqual(parsePublicContent([{channel:'website',title:'Contact',body:'Public details',phone:'3015550123',email:'team@example.com',patient:'private',auth_user_id:'private'}]),[{channel:'website',title:'Contact',body:'Public details',phone:'3015550123',email:'team@example.com'}]);

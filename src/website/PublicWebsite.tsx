@@ -12,6 +12,7 @@ import { cmsSection } from '../content-cms';
 import { usePublicCms } from './usePublicCms';
 import { WebsiteInquiryForm } from './WebsiteInquiryForm';
 import { useMarketingMetadata } from './useMarketingMetadata';
+import { TechnologySection } from './TechnologySection';
 import './homepage.css';
 
 const link='inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#946e14] focus-visible:ring-offset-4';
@@ -23,11 +24,6 @@ const pathways=[
  {id:'facilities',number:'01',icon:'Home',tag:'For facility partners',title:'Staffing solutions',body:'Discuss coverage needs for your facility, from individual shifts to longer-term scheduling. These are intended staffing categories, not a live roster.',note:'Facility staffing is subject to Maryland Health Care Staff Agency (HCSA) licensing and authorized scope.',cta:'Discuss staffing needs'},
  {id:'professionals',number:'02',icon:'Credentials',tag:'For healthcare professionals',title:'Build your career in care',body:'Tell us about your experience and credentials. Our team can explain screening, credential review, and next steps. An inquiry does not guarantee work or placement.',note:'Staffing opportunities are subject to review, availability, and authorized HCSA scope.',cta:'Connect with our team'},
  {id:'families',number:'03',icon:'heart',tag:'For individuals & families',title:'Home care inquiries',body:'Start a conversation about personal care, companionship, or support with day-to-day routines. We can discuss your needs and explain the next steps.',note:'Home care is separate from facility staffing and is subject to Maryland Residential Service Agency (RSA) licensing and authorized scope.',cta:'Discuss care at home'},
-];
-const technology=[
- {icon:'user',title:'Role-based dashboards',body:'Authorized users can access their workspace from browsers on iOS, Android, and desktop. No download or app-store listing.'},
- {icon:'shield',title:'Screening & credential review',body:'Orellis uses Checkr for background screening and reviews credentials as part of onboarding. Screening alone does not establish eligibility.'},
- {icon:'lock',title:'Payroll & oversight',body:'Gusto supports payroll for eligible staff. Administrators oversee onboarding, staffing, and account workflows.'},
 ];
 const questions=[
  {q:'Where in Maryland can I request services?',a:'We welcome inquiries from every Maryland region, including all 23 counties and Baltimore City. Specific services, staff availability, scheduling, and eligibility must be confirmed directly with Orellis.'},
@@ -50,14 +46,7 @@ export function PublicWebsite(){
   <WebsiteHeader/>
   <main id="website-main">
    <HomepageHero/>
-   <section id="technology" aria-labelledby="marketing-tech-title" className="scroll-mt-6 border-[#BA9236] bg-[#092646] text-white border-[2px]">
-    <div className={`${wrap} grid gap-8 py-14 lg:grid-cols-2 lg:items-center lg:gap-14 lg:py-20`}>
-     <div><p className="text-sm font-semibold uppercase tracking-[.15em] text-[#e6c775]">Technology</p><h2 id="marketing-tech-title" className="mt-3 font-serif text-4xl font-semibold leading-tight tracking-tight lg:text-5xl">Tools to coordinate care and staffing.</h2>
-      <ul className="mt-6 divide-y divide-[#426080] border-y border-[#426080]">{technology.map(feature=><li key={feature.title} className="flex gap-4 py-4"><AppIcon name={feature.icon} className="mt-1 !h-5 !w-5 shrink-0 text-[#e6c775]"/><div><h3 className="font-semibold">{feature.title}</h3><p className="mt-1 text-sm leading-6 text-slate-200">{feature.body}</p></div></li>)}</ul>
-     </div>
-     <figure className="min-w-0"><WebsitePhoto src="/images/website/orellis-technology-concept.webp" alt="Concept artwork of a workforce dashboard on a laptop and a schedule on a phone" className="h-auto w-full rounded-xl border border-[#8093a8]"/><figcaption className="mt-3 text-sm leading-6 text-[#f1dbab]">Illustrative interface concept</figcaption></figure>
-    </div>
-   </section>
+   <TechnologySection/>
    <div className="border-b border-[#ded8c8] bg-[#F8F6F1]"><div className={`${wrap} flex flex-wrap items-center justify-between gap-x-5 gap-y-1 py-2.5`}/></div>
    <section id="services" aria-labelledby="marketing-services-title" className={`${wrap} scroll-mt-6 py-14 lg:py-20`}>
     <div className="mb-9 grid gap-4 md:grid-cols-[1.2fr_.8fr] md:items-end"><div><p className="text-sm font-bold uppercase tracking-[.15em] text-[#795b16]">Who we work with</p><h2 id="marketing-services-title" className="mt-3 font-serif text-4xl font-semibold leading-tight tracking-tight lg:text-5xl">Connecting the people<br className="hidden md:block"/> who make care possible.</h2></div><p className="max-w-md text-base leading-7 text-slate-700">Orellis Group LLC helps Maryland facilities, healthcare professionals, and families understand their options and take the next step.</p></div>
