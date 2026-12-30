@@ -10,7 +10,8 @@ let deferredPrompt: InstallPrompt | null = null;
 let installed = false;
 
 function detectInstalled() {
-  return window.matchMedia('(display-mode: standalone)').matches ||
+  return document.documentElement.dataset.orellisNative === 'true' ||
+    window.matchMedia('(display-mode: standalone)').matches ||
     Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
 }
 
@@ -32,6 +33,7 @@ export function initializePwaInstall() {
   if (initialized) return;
   initialized = true;
   installed = detectInstalled();
+  if (document.documentElement.dataset.orellisNative === 'true') return;
   window.addEventListener('beforeinstallprompt', event => {
     event.preventDefault();
     deferredPrompt = event as InstallPrompt;

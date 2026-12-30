@@ -44,12 +44,12 @@ async function checkBuild() {
   console.log(`Release build: ${documents.length} HTML documents verified; indexing and analytics remain disabled.`);
 }
 
-async function checkLive() {
+async function checkLive(origin) {
   // Fixed, credential-free public HTTP GET checks. Never invoke app APIs or follow redirects.
   const failures = [];
   async function probe(path, check) {
     try {
-      const response = await fetch(new URL(path, siteOrigin), {
+      const response = await fetch(new URL(path, origin), {
         method: 'GET', redirect: 'manual', credentials: 'omit', signal: AbortSignal.timeout(8000),
       });
       check(response, await response.text());
@@ -89,7 +89,15 @@ async function checkLive() {
 }
 
 try {
-  if (process.argv.includes('--live')) await checkLive();
+  if (process.argv.includes('--live')) {
+    const args = process.argv.slice(2).filter(arg => arg !== '--live' && arg !== '--');
+    if (args.length && (args.length !== 2 || args[0] !== '--origin')) throw new Error('Usage: pnpm verify:live [--origin https://preview.example.org]');
+    const target = new URL(args[1] ?? siteOrigin);
+    if (target.protocol !== 'https:' || target.href !== `${target.origin}/`) {
+      throw new Error('--origin must be an HTTPS origin without credentials, a path, query, or fragment.');
+    }
+    await checkLive(target.origin);
+  }
   else await checkBuild();
 } catch (error) {
   console.error(error.message);
