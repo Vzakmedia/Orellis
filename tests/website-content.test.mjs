@@ -43,13 +43,26 @@ test('marketing hero uses live copy and links to existing audience destinations'
  const hero=fs.readFileSync(new URL('../src/website/HomepageHero.tsx',import.meta.url),'utf8');
  const home=fs.readFileSync(new URL('../src/website/PublicWebsite.tsx',import.meta.url),'utf8');
  assert.match(hero,/<h1[^>]*>Healthcare staffing, built around care\.<\/h1>/);
- assert.match(hero,/href="#families"/);
+ assert.match(hero,/href="\/website\/home-care"/);
  assert.ok(home.includes("id:'families'"));
  assert.ok(home.includes("id:'professionals'"));
  assert.match(hero,/href="\/website\/careers"/);
  assert.match(hero,/href="\/website\/facilities"/);
  assert.match(hero,/href="\/workspace"/);
  assert.match(home,/<WebsiteInquiryForm\/>/);
+});
+test('the Home Care tab opens the family support page with its existing assessment inquiry',()=>{
+ const chrome=fs.readFileSync(new URL('../src/website/WebsiteChrome.tsx',import.meta.url),'utf8');
+ const home=fs.readFileSync(new URL('../src/website/PublicWebsite.tsx',import.meta.url),'utf8');
+ const main=fs.readFileSync(new URL('../src/main.tsx',import.meta.url),'utf8');
+ const page=fs.readFileSync(new URL('../src/website/HomeCarePage.tsx',import.meta.url),'utf8');
+ assert.ok(chrome.includes("['Home Care','/website/home-care']"));
+ assert.ok(home.includes("'/website/careers':'/website/home-care'"));
+ assert.ok(main.includes(String.raw`/^\/website\/home-care\/?$/.test(pathname) ? <HomeCarePage />`));
+ assert.match(page,/<WebsiteHeader page="home-care"\/>/);
+ for(const id of ['home-care-services','family-experience','home-care-faq'])assert.ok(page.includes(`id="${id}"`));
+ assert.ok(page.includes('/website?inquiry=home-care#contact'));
+ assert.match(page,/does not schedule an assessment or confirm care/);
 });
 test('the Professionals tab and service strip open the Careers page with a dedicated inquiry',()=>{
  const chrome=fs.readFileSync(new URL('../src/website/WebsiteChrome.tsx',import.meta.url),'utf8');

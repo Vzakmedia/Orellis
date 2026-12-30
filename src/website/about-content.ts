@@ -1,7 +1,7 @@
 export const homeCareNotice='Home care is subject to Maryland Residential Service Agency (RSA) licensing and authorized scope.';
 export const staffingNotice='Facility staffing is subject to Maryland Health Care Staff Agency (HCSA) licensing and authorized scope.';
 export const aboutDivisions=[
- {name:'Orellis Home Care',subtitle:'A separate pathway for individuals and families',icon:'Home',number:'01',body:'Families can ask about support at home and what to expect from an assessment.',notice:homeCareNotice,features:['Companionship inquiries','Daily living support inquiries'],cta:'Explore home care',href:'/website#families'},
+ {name:'Orellis Home Care',subtitle:'A separate pathway for individuals and families',icon:'Home',number:'01',body:'Families can ask about support at home and what to expect from an assessment.',notice:homeCareNotice,features:['Companionship inquiries','Daily living support inquiries'],cta:'Explore home care',href:'/website/home-care'},
  {name:'Orellis Healthcare Staffing',subtitle:'Workforce coordination for Maryland facilities',icon:'Credentials',number:'02',body:'We welcome facility inquiries for intended RN, LPN, CNA, GNA, and CMT staffing categories.',notice:staffingNotice,features:['Shift coverage inquiries','Agency-coordinated credential review'],cta:'Explore facility staffing',href:'/website#facilities'},
 ];
 export const aboutStandards=[

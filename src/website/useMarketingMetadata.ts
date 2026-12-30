@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-export function useMarketingMetadata(title: string, description: string, path?: '/' | '/website/about' | '/website/facilities' | '/website/careers') {
+export function useMarketingMetadata(title: string, description: string, path?: '/' | '/website/about' | '/website/facilities' | '/website/careers' | '/website/home-care') {
  useEffect(() => {
   const previousTitle = document.title;
   const existing = document.head.querySelector<HTMLMetaElement>('meta[name="description"]');
@@ -27,7 +27,8 @@ export function useMarketingMetadata(title: string, description: string, path?: 
    update('meta','property','og:title','content',title);
    update('meta','property','og:description','content',description);
    update('meta','property','og:url','content',url);
-   update('meta','property','og:image','content',`https://www.orellis.org/images/website/${path==='/website/about'?'orellis-hero.webp':path==='/website/careers'?'care-professional.jpg':'orellis-homepage-team.webp'}`);
+   const socialPhoto=path==='/website/about'?'orellis-hero.webp':path==='/website/careers'?'care-professional.jpg':path==='/website/home-care'?'care-at-home.webp':'orellis-homepage-team.webp';
+   update('meta','property','og:image','content',`https://www.orellis.org/images/website/${socialPhoto}`);
   }
   return () => {
    restore.forEach(reset=>reset());

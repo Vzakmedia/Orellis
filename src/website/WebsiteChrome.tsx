@@ -4,7 +4,7 @@ import { AppIcon } from '../AppIcon';
 
 const wrap='mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12';
 const button='min-h-11 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-[#946e14] focus-visible:ring-offset-4';
-type WebsitePage='home'|'about'|'facilities'|'careers'|'legal'|'sms';
+type WebsitePage='home'|'about'|'facilities'|'careers'|'home-care'|'legal'|'sms';
 export function WebsiteHeader({page='home'}:{page?:WebsitePage}){
  const [open,setOpen]=useState(false),[scrolled,setScrolled]=useState(false),trigger=useRef<HTMLButtonElement>(null);
  const [hash,setHash]=useState(()=>window.location.hash);
@@ -23,7 +23,7 @@ export function WebsiteHeader({page='home'}:{page?:WebsitePage}){
   };
  },[]);
  const base=page==='home'?'':'/website';
- const links=[['Facilities','/website/facilities'],['Professionals','/website/careers'],['Home Care',`${base}#families`],['Technology',`${base}#technology`],['About us','/website/about'],['Contact',`${base}#contact`]];
+ const links=[['Facilities','/website/facilities'],['Professionals','/website/careers'],['Home Care','/website/home-care'],['Technology',`${base}#technology`],['About us','/website/about'],['Contact',`${base}#contact`]];
  const current=(href:string)=>href===`/website/${page}`?'page':page==='home'&&href===hash?'location':undefined;
  function followMobileLink(event:MouseEvent<HTMLAnchorElement>,href:string){
   if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
