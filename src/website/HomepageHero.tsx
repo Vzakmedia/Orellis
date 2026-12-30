@@ -23,6 +23,7 @@ export function HomepageHero(){
     <div className="mt-5 flex flex-wrap gap-2"><a href="#facilities" className={`${action} bg-[#092646] text-white hover:bg-[#173b65]`}>Explore Staffing Solutions<AppIcon name="arrow" className="!h-4 !w-4 shrink-0"/></a><a href="#professionals" className={`${action} border border-[#092646] bg-[#F8F6F1] hover:bg-white`}>Healthcare Professionals</a></div>
     <div className="flex flex-wrap gap-x-5"><a href="#families" className="inline-flex min-h-11 items-center text-sm font-semibold underline decoration-[#BA9236] underline-offset-4">Home care for families</a><a href="/workspace" className="inline-flex min-h-11 items-center text-sm font-semibold underline decoration-[#BA9236] underline-offset-4">Open your workspace</a></div>
     <p className="mt-1 max-w-[43ch] text-sm leading-6 text-slate-700">Staffing and home care services are subject to applicable licensing and authorized scope.</p>
+    <a href="#coverage" className="inline-flex min-h-11 items-center gap-2 pb-[7px] pl-[6px] text-sm font-semibold underline decoration-[#BA9236] underline-offset-4"><AppIcon name="pin" className="!h-4 !w-4 text-[#795b16]"/>Explore Maryland coverage</a>
    </div>
   </div>
   <div className="min-[1120px]:hidden"><WebsitePhoto src={teamPhoto} alt={teamAlt} className="h-auto w-full"/></div>
