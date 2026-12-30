@@ -44,7 +44,6 @@ export function WebsiteHeader({page='home'}:{page?:WebsitePage}){
   };
  },[]);
  const base=page==='home'?'':'/website';
- const fullHeightEmblem=page==='home'&&/^\/website\/?$/.test(globalThis.location?.pathname??'');
  const links=[['Facilities','/website/facilities'],['Professionals','/website/careers'],['Home Care','/website/home-care'],['Technology',`${base}#technology`],['About us','/website/about'],['Contact',`${base}#contact`]];
  const current=(href:string)=>href===`/website/${page}`?'page':page==='home'&&href===hash?'location':undefined;
  function followMobileLink(event:MouseEvent<HTMLAnchorElement>,href:string){
@@ -66,10 +65,10 @@ export function WebsiteHeader({page='home'}:{page?:WebsitePage}){
    <div className="mx-auto flex min-h-16 w-full max-w-[1440px] items-center justify-between gap-2 px-4 py-2 sm:min-h-20 sm:px-8 xl:px-12">
     <a href="/website" aria-label="Orellis Group LLC home" aria-current={page==='home'?'page':undefined} className="marketing-wordmark inline-flex min-h-11 shrink-0 items-center rounded-md">
      <span aria-hidden="true" className="flex items-center gap-1">
-      {fullHeightEmblem&&!wordmarkUnavailable&&<AnimatedBrandMark size={56}/>}
-      <span className={`flex flex-col ${fullHeightEmblem?'items-start':'items-center'}`}>
-       <span className="flex h-8 items-center gap-0.5">
-        {wordmarkUnavailable ? <span className="font-[Georgia,serif] text-2xl leading-none font-bold tracking-wide">ORELLIS</span> : <>{!fullHeightEmblem&&<AnimatedBrandMark size={36}/>}<img src="/images/orellis-wordmark-bold.webp" width={520} height={113} alt="" className="h-6 w-auto" onError={()=>setWordmarkUnavailable(true)}/></>}
+      {!wordmarkUnavailable&&<AnimatedBrandMark size={56}/>}
+      <span className="flex flex-col items-start">
+       <span className="flex h-8 items-center">
+        {wordmarkUnavailable ? <span className="font-[Georgia,serif] text-2xl leading-none font-bold tracking-wide">ORELLIS</span> : <img src="/images/orellis-wordmark-bold.webp" width={520} height={113} alt="" className="h-6 w-auto" onError={()=>setWordmarkUnavailable(true)}/>}
        </span>
        <span className="font-sans text-sm leading-none font-bold tracking-[.14em] uppercase">Group LLC</span>
       </span>
