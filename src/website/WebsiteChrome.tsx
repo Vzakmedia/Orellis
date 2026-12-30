@@ -4,7 +4,7 @@ import { AppIcon } from '../AppIcon';
 
 const wrap='mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12';
 const button='min-h-11 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-[#946e14] focus-visible:ring-offset-4';
-type WebsitePage='home'|'about'|'facilities'|'careers'|'home-care'|'app'|'legal'|'sms'|'not-found';
+type WebsitePage='home'|'about'|'facilities'|'careers'|'home-care'|'app'|'privacy'|'terms'|'sms'|'not-found';
 export function WebsiteHeader({page='home'}:{page?:WebsitePage}){
  const [open,setOpen]=useState(false),[scrolled,setScrolled]=useState(false),trigger=useRef<HTMLButtonElement>(null);
  const [wordmarkUnavailable,setWordmarkUnavailable]=useState(false);

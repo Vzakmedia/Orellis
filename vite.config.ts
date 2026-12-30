@@ -6,6 +6,7 @@ import path from 'node:path'
 
 import siteConfiguration from './.figma/make/site.json'
 import { renderSeoHead, resolveSeoPage, seoPaths, seoRobots, seoSitemap, siteOrigin } from './src/website/seo'
+import { homepageHero } from './src/website/hero-media'
 
 
 // Vite config — https://vitejs.dev/config/
@@ -56,7 +57,11 @@ function orellisSeo(indexing: boolean): Plugin {
   function withSeo(html: string, pathname: string, search = '', index = indexing) {
     const slot = /<!-- orellis:seo-start -->[\s\S]*?<!-- orellis:seo-end -->/
     if (!slot.test(html)) throw new Error('Missing Orellis SEO slot')
-    return html.replace(slot, () => renderSeoHead(resolveSeoPage(pathname, search), index))
+    const page = resolveSeoPage(pathname, search)
+    const heroPreload = page.canonical === '/'
+      ? `\n    <link rel="preload" as="image" imagesrcset="${homepageHero.srcSet}" imagesizes="${homepageHero.sizes}" fetchpriority="high">`
+      : ''
+    return html.replace(slot, () => renderSeoHead(page, index) + heroPreload)
   }
   return {
     name: 'orellis-seo',

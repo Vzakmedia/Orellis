@@ -8,9 +8,9 @@ export function LegalPage({kind}:{kind:'privacy'|'terms'}){
  const privacy=kind==='privacy';
  const title=privacy?'Privacy notice':'Terms & Conditions';
  return <div className="orellis-website min-h-dvh bg-[#faf9f5] font-sans text-navy">
-  <WebsiteHeader page="legal"/>
+  <WebsiteHeader page={kind}/>
   <main id="website-main" className={`${wrap} py-12 sm:py-16`}>
-   <nav aria-label="Breadcrumb" className="mb-6 text-sm text-slate-600"><a href="/website" className="underline decoration-[#C59B27] underline-offset-4">Home</a><span aria-hidden="true"> / </span><span aria-current="page">{title}</span></nav>
+   <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-2 text-sm text-slate-600"><a href="/website" className="inline-flex min-h-11 items-center rounded-sm underline decoration-[#C59B27] underline-offset-4">Home</a><span aria-hidden="true">/</span><span aria-current="page">{title}</span></nav>
    <p className="text-sm font-semibold uppercase tracking-[.14em] text-[#795b16]">Orellis Care Partners, LLC</p>
    <h1 className="mt-4 font-serif text-4xl font-semibold tracking-tight sm:text-5xl">{title}</h1>
    <p className="mt-5 max-w-3xl text-base leading-8 text-slate-700">This operational notice describes the website and workspace. It is not a statement that organizational legal or privacy review is complete.</p>
@@ -30,6 +30,6 @@ export function LegalPage({kind}:{kind:'privacy'|'terms'}){
    </div>
    <p className="mt-8 text-sm leading-7 text-slate-600">Questions? Visit the <a href="/website#contact" className="font-semibold underline decoration-[#C59B27] underline-offset-4">public contact section</a> for current agency-published contact information.</p>
   </main>
-  <WebsiteFooter page="legal"/>
+  <WebsiteFooter page={kind}/>
  </div>;
 }

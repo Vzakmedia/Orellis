@@ -1,20 +1,25 @@
 import { useState } from 'react';
 import { AppIcon } from '../AppIcon';
+import { homepageHero } from './hero-media';
 
 export const teamPhoto='/images/website/orellis-team.webp';
 export const teamAlt='Illustrative portrait of three healthcare professionals in blue scrubs';
-const homepageTeamPhoto='/images/website/orellis-homepage-team.webp';
 const responsivePhotos:Record<string,readonly [number,number]>={
  'orellis-homepage-team.webp':[1536,1024], 'orellis-about-team.webp':[1536,1024],
  'orellis-facilities-team.webp':[1671,941], 'orellis-careers-team.webp':[1672,941], 'orellis-home-care-hero.webp':[1672,941],
 };
+const cardPhotoSizes:Record<string,readonly [number,number]>={
+ 'care-team.jpg':[900,600], 'care-at-home.webp':[1264,848], 'orellis-professional-recruitment.webp':[1200,800],
+};
 
-export function WebsitePhoto({src,alt,className='',priority=false}:{src:string;alt:string;className?:string;priority?:boolean}){
+export function WebsitePhoto({src,alt,className='',priority=false,srcSet,sizes}:{src:string;alt:string;className?:string;priority?:boolean;srcSet?:string;sizes?:string}){
  const [failed,setFailed]=useState(false);
- const variant=responsivePhotos[src.split('/').pop()||''];
+ const name=src.split('/').pop()||'';
+ const variant=responsivePhotos[name];
+ const dimensions=variant ?? cardPhotoSizes[name];
  return failed
   ? <div role="img" aria-label={`${alt}. Image unavailable.`} className={`${className} grid min-h-36 place-items-center bg-[#e6e0d2] p-6 text-center text-[#092646]`}><span className="text-sm">Illustrative image unavailable.</span></div>
-  : <img src={src} srcSet={variant?`${src.replace(/\.webp$/,'-768.webp')} 768w, ${src} ${variant[0]}w`:undefined} sizes={variant?'100vw':undefined} alt={alt} className={className} loading={priority?'eager':'lazy'} fetchPriority={priority?'high':undefined} decoding="async" width={variant?.[0]||1536} height={variant?.[1]||1024} onError={()=>setFailed(true)}/>;
+  : <img src={src} srcSet={srcSet ?? (variant?`${src.replace(/\.webp$/,'-768.webp')} 768w, ${src} ${variant[0]}w`:undefined)} sizes={sizes ?? (variant?'100vw':undefined)} alt={alt} className={className} loading={priority?'eager':'lazy'} fetchPriority={priority?'high':undefined} decoding="async" width={dimensions?.[0]} height={dimensions?.[1]} onError={()=>setFailed(true)}/>;
 }
 
 export const heroGutters='mx-auto w-full max-w-[1440px] px-5 sm:px-10 xl:px-16';
@@ -46,7 +51,7 @@ export function HomepageHero(){
    </div>
   </div>
   <div className="marketing-hero-photo min-[1120px]:absolute min-[1120px]:inset-y-0 min-[1120px]:right-0 min-[1120px]:w-[68%]">
-   <WebsitePhoto src={homepageTeamPhoto} alt={`${teamAlt} in a bright hallway`} priority className="h-auto w-full md:max-[1120px]:aspect-[16/9] md:max-[1120px]:object-cover md:max-[1120px]:object-right-top min-[1120px]:h-full min-[1120px]:object-cover min-[1120px]:object-right-top"/>
+   <WebsitePhoto {...homepageHero} alt={`${teamAlt} in a bright hallway`} priority className="h-auto w-full md:max-[1120px]:aspect-[16/9] md:max-[1120px]:object-cover md:max-[1120px]:object-right-top min-[1120px]:h-full min-[1120px]:object-cover min-[1120px]:object-right-top"/>
   </div>
   <svg aria-hidden="true" focusable="false" viewBox="0 0 1000 100" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-[min(9vw,160px)] w-full">
    <defs>

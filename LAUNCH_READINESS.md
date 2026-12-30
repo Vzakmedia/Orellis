@@ -29,6 +29,20 @@ The application entry point includes a render-error recovery screen and browser 
 8. Confirm database backup/restore, incident response, access reviews, retention/deletion rules, vendor agreements, and independent privacy/security review before real sensitive data.
 9. Review Stripe mode and payment flows separately. Existing test-mode billing is not permission to enable live charging.
 
+## Production infrastructure verification
+
+The following are read-only observations or release checks; none authorizes a DNS, hosting, Supabase, payment or analytics change.
+
+| Area | Observed | Still required |
+| --- | --- | --- |
+| Domain and TLS | The HTTPS `www.orellis.org` endpoint responded successfully. HTTPS on the apex redirected to `www`; HTTP on `www` redirected to HTTPS. The sampled HTTPS responses included HSTS. The current host returned HTTP 404 with `noindex` for a missing public path. | Confirm DNS and certificate ownership, renewal alerts, and HTTPS redirects and security headers across public and private paths after any release. Check for mixed content on real devices. |
+| Search routing | Sampled live home, About, workspace and demo documents served `noindex`. The host served `robots.txt` with `Disallow: /` and returned the sitemap. | Keep indexing disabled until separately approved. Verify titles, canonicals, social previews, sitemap and direct 404 status against the release build, not just the current site. |
+| Environment and backend | The frontend references an existing Supabase project. No isolated staging project has been provided. The local build does not prove deployed access controls or environment configuration. | Inventory required variable **names** and owners in Make and Supabase; never copy values into documentation or browser variables. Verify separate staging IDs, Auth origins, JWT/MFA checks, cross-user and cross-facility access, and storage rules with fictional accounts. |
+| Errors and monitoring | The app has a local recovery boundary; no remote error collector was verified. | Choose owners, alert destinations, retention and escalation. Test sanitized alerts, excluding identities, location, medical data, tokens, request bodies and query strings from telemetry. |
+| Backups and recovery | Backup settings, retention and usable restores were not verified. | Confirm backup coverage and retention, set recovery objectives, and prove a restore into an isolated environment before production reliance. Include private media and configuration in the recovery plan. |
+| Transactional email | Source supports Resend and Supabase Auth email. Branded delivery, domain authentication and mailbox delivery were not tested. | Verify sender/reply-to, SPF, DKIM and DMARC; test branded invite/reset templates, bounces and deliveries with staging accounts only. Do not enable scheduled sending as part of this check. |
+| Analytics | No analytics is configured in the checked-in site settings. | If separately approved, restrict analytics to public marketing pages and collect only necessary aggregate events. Exclude workspace routes, identifiers, form fields and URL query strings; review consent, disclosure, access and retention before enabling it. |
+
 ## Search launch (separate approval)
 
 - The public app overview is at `/website/app`. The web app is accessed in a browser; this is not app-store optimization or an app-store release.

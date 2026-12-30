@@ -2,7 +2,7 @@ export const siteOrigin = 'https://www.orellis.org';
 const organization = 'Orellis Group LLC';
 const brand = 'Orellis Care Partners';
 
-type SeoPage = { title: string; description?: string; canonical?: string; image?: string };
+type SeoPage = { title: string; description?: string; canonical?: string; image?: string; noindex?: true };
 
 function publicPage(canonical: string, title: string, description: string, image: string): SeoPage {
  return { canonical, title, description, image: `/images/website/${image}` };
@@ -23,8 +23,10 @@ const pages = new Map<string, SeoPage>([
   'Ask about companionship, daily living support, and personal care in Maryland. Learn what families can expect from a home care assessment.', 'orellis-home-care-hero.webp')],
  ['/website/app', publicPage('/website/app', `Orellis Care Partners App | Care & Staffing Workspace`,
   'Explore the Orellis web app for care professionals, families, and facility partners. Learn what your workspace offers and how to sign in.', 'technology-showcase.webp')],
- ['/website/privacy', { title: `Privacy Notice | ${brand}` }],
- ['/website/terms', { title: `Terms & Conditions | ${brand}` }],
+ ['/website/privacy', { ...publicPage('/website/privacy', `Privacy Notice | ${brand}`,
+  'Read how Orellis handles general website enquiries and where to direct privacy questions about the website and authorized workspace.', 'orellis-about-team.webp'), noindex: true }],
+ ['/website/terms', { ...publicPage('/website/terms', `Terms & Conditions | ${brand}`,
+  'Read the terms for using the Orellis website and authorized workspace, including account responsibilities and limits on public enquiries.', 'orellis-about-team.webp'), noindex: true }],
  ['/workspace', { title: `Sign in | ${brand}` }],
  ['/demo', { title: `Sample Workspace | ${brand}` }],
  ['/agencies/demo', { title: `Sample Agency Workspace | ${brand}` }],
@@ -33,7 +35,7 @@ const pages = new Map<string, SeoPage>([
 const fallback: SeoPage = { title: brand };
 const notFound: SeoPage = { title: `Page not found | ${organization}` };
 export const seoPaths = [...pages.keys()];
-const canonicalPaths = [...new Set([...pages.values()].flatMap(page => page.canonical ? [page.canonical] : []))];
+const canonicalPaths = [...new Set([...pages.values()].flatMap(page => page.canonical && !page.noindex ? [page.canonical] : []))];
 
 export function isRootSignInCallback(pathname: string, search: string, hash = '') {
  if (pathname !== '/') return false;
@@ -60,21 +62,25 @@ export function renderSeoHead(page: SeoPage, indexing: boolean) {
  const meta = (key: string, name: string, value: string) => `<meta data-orellis-seo ${key}="${name}" content="${escapeHtml(value)}">`;
  const tags = [
   `<title data-orellis-seo>${escapeHtml(page.title)}</title>`,
-  meta('name', 'robots', page.canonical && indexing ? 'index, follow' : 'noindex, nofollow'),
+  meta('name', 'robots', page.canonical && !page.noindex && indexing ? 'index, follow' : 'noindex, nofollow'),
  ];
  if (page.canonical) {
   const url = `${siteOrigin}${page.canonical}`;
   tags.push(`<link data-orellis-seo rel="canonical" href="${url}">`,
    meta('property', 'og:type', 'website'), meta('property', 'og:site_name', brand),
-   meta('property', 'og:url', url), meta('property', 'og:title', page.title),
+   meta('property', 'og:url', url), meta('property', 'og:title', page.title), meta('property', 'og:locale', 'en_US'),
    meta('name', 'twitter:title', page.title));
   if (page.description) tags.push(meta('name', 'description', page.description),
    meta('property', 'og:description', page.description), meta('name', 'twitter:description', page.description));
   if (page.image) tags.push(meta('property', 'og:image', siteOrigin + page.image),
    meta('name', 'twitter:card', 'summary_large_image'), meta('name', 'twitter:image', siteOrigin + page.image));
   if (page.canonical === '/') {
-   const data = { '@context': 'https://schema.org', '@type': 'Organization', name: organization, alternateName: brand,
-    url: siteOrigin, logo: `${siteOrigin}/images/orellis-icon-512.png` };
+   const data = { '@context': 'https://schema.org', '@graph': [
+    { '@type': 'Organization', '@id': `${siteOrigin}/#organization`, name: organization, alternateName: brand,
+     url: `${siteOrigin}/`, logo: `${siteOrigin}/images/orellis-icon-512.png` },
+    { '@type': 'WebSite', '@id': `${siteOrigin}/#website`, url: `${siteOrigin}/`, name: organization,
+     inLanguage: 'en-US', publisher: { '@id': `${siteOrigin}/#organization` } },
+   ] };
    tags.push(`<script data-orellis-seo type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`);
   }
  }

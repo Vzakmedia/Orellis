@@ -1,9 +1,6 @@
-import React from 'react'
+import React, { lazy, Suspense } from 'react'
 import ReactDOM from 'react-dom/client'
-import App from './App'
 import './index.css'
-import { BackendProvider } from './lib/backend'
-import { AgencyDemo } from './AgencyDemo'
 import { PublicWebsite } from './website/PublicWebsite'
 import { AboutPage } from './website/AboutPage'
 import { FacilitiesPage } from './website/FacilitiesPage'
@@ -15,7 +12,16 @@ import { PublicNotFound } from './website/PublicNotFound'
 import { LegalPage } from './website/LegalPage'
 import { AppErrorBoundary } from './AppResilience'
 import { initializePwaInstall } from './lib/pwa-install'
-import { GustoCallback } from './GustoCallback'
+
+const WorkspaceEntry = lazy(() => import('./WorkspaceEntry'))
+const AgencyDemo = lazy(() => import('./AgencyDemo').then(module => ({ default: module.AgencyDemo })))
+const GustoCallback = lazy(() => import('./GustoCallback').then(module => ({ default: module.GustoCallback })))
+
+function RouteLoading() {
+  return <main className="grid min-h-dvh place-items-center bg-[#F8F6F1] px-5 text-navy">
+    <p role="status" className="rounded-xl border border-[#ded8c8] bg-white px-5 py-4 text-sm font-semibold">Loading Orellis workspace…</p>
+  </main>
+}
 
 initializePwaInstall()
 
@@ -36,7 +42,9 @@ document.head.insertAdjacentHTML('beforeend', renderSeoHead(resolveSeoPage(pathn
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <AppErrorBoundary>
-    {isPublicNotFound(pathname) ? <PublicNotFound /> : window.location.pathname === '/gusto/callback' ? <GustoCallback /> : /^\/website\/privacy\/?$/.test(window.location.pathname) ? <LegalPage kind="privacy" /> : /^\/website\/terms\/?$/.test(window.location.pathname) ? <LegalPage kind="terms" /> : /^\/website\/about\/?$/.test(window.location.pathname) ? <AboutPage /> : /^\/website\/facilities\/?$/.test(pathname) ? <FacilitiesPage /> : /^\/website\/careers\/?$/.test(pathname) ? <CareersPage /> : /^\/website\/home-care\/?$/.test(pathname) ? <HomeCarePage /> : /^\/website\/app\/?$/.test(pathname) ? <AppOverview /> : isPublicHome ? <PublicWebsite /> : /^\/agencies\/demo\/?$/.test(pathname) ? <AgencyDemo /> : <BackendProvider><App /></BackendProvider>}
+      <Suspense fallback={<RouteLoading />}>
+        {isPublicNotFound(pathname) ? <PublicNotFound /> : window.location.pathname === '/gusto/callback' ? <GustoCallback /> : /^\/website\/privacy\/?$/.test(window.location.pathname) ? <LegalPage kind="privacy" /> : /^\/website\/terms\/?$/.test(window.location.pathname) ? <LegalPage kind="terms" /> : /^\/website\/about\/?$/.test(window.location.pathname) ? <AboutPage /> : /^\/website\/facilities\/?$/.test(pathname) ? <FacilitiesPage /> : /^\/website\/careers\/?$/.test(pathname) ? <CareersPage /> : /^\/website\/home-care\/?$/.test(pathname) ? <HomeCarePage /> : /^\/website\/app\/?$/.test(pathname) ? <AppOverview /> : isPublicHome ? <PublicWebsite /> : /^\/agencies\/demo\/?$/.test(pathname) ? <AgencyDemo /> : <WorkspaceEntry />}
+      </Suspense>
     </AppErrorBoundary>
   </React.StrictMode>,
 )
