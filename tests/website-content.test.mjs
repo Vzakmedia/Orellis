@@ -69,32 +69,22 @@ const technologyCompiled=ts.transpileModule(technologySource,{compilerOptions:{t
 const technologyModule={exports:{}};
 new Function('require','exports',technologyCompiled)(createRequire(import.meta.url),technologyModule.exports);
 const technologyMarkup=renderToStaticMarkup(createElement(technologyModule.exports.TechnologySection));
-test('Technology renders three linked role tabs and selects only Professionals by default',()=>{
+test('Technology uses the uploaded design with only one public demo action',()=>{
  assert.match(technologyMarkup,/<section id="technology" aria-labelledby="marketing-tech-title"/);
- assert.ok(technologyMarkup.includes('Powered by technology. Driven by people.'));
- assert.match(technologyMarkup,/role="tablist" aria-label="Orellis demo workspace roles"/);
- for(const role of ['professionals','facilities','families']){
-  const active=role==='professionals';
-  assert.match(technologyMarkup,new RegExp(`role="tab" id="tech-tab-${role}" aria-controls="tech-panel-${role}" aria-selected="${active}" tabindex="${active?0:-1}"`));
-  assert.match(technologyMarkup,new RegExp(`role="tabpanel" id="tech-panel-${role}" aria-labelledby="tech-tab-${role}"[^>]+${active?'class=':'hidden=""'}`));
- }
- assert.equal((technologyMarkup.match(/hidden=""/g)||[]).length,2);
+ assert.match(technologyMarkup,/Care, connected\.<br\/>People, empowered\./);
+ assert.match(technologyMarkup,/Platform preview · Sample data only/);
+ assert.equal((technologyMarkup.match(/<a /g)||[]).length,1);
+ assert.match(technologyMarkup,/<a href="\/agencies\/demo"[^>]*>View demo account/);
+ assert.doesNotMatch(technologyMarkup,/<button|<select|<details|<iframe|role="tablist"/);
 });
-test('Technology uses transparent local screenshots and distinguishes the desktop mockup from the live workspace',()=>{
- const files=['caregiver-home','caregiver-shifts','facility-overview','facility-request','facility-roster','facility-timecard','family-home','family-schedule','family-care-log','family-next-visit','family-care-team','family-account','family-recipient','workspace-sign-in'];
- assert.equal((technologyMarkup.match(/<img /g)||[]).length,3);
- for(const file of files){
-  const asset=fs.readFileSync(new URL(`../public/images/website/technology/${file}.webp`,import.meta.url));
+test('Technology artwork has a local mobile crop and an accessible desktop image',()=>{
+ for(const file of ['technology-showcase','technology-showcase-mobile']){
+  const asset=fs.readFileSync(new URL(`../public/images/website/${file}.webp`,import.meta.url));
   assert.equal(asset.toString('ascii',8,12),'WEBP');
-  assert.equal(asset.toString('ascii',12,16),'VP8X');
-  assert.ok(asset[20]&0x10,`${file} should have an alpha channel`);
-  assert.ok(technologySource.includes(`${file}.webp`));
+  assert.ok(technologyMarkup.includes(`/images/website/${file}.webp`));
  }
- for(const file of ['caregiver-home','facility-overview','family-home'])assert.match(technologyMarkup,new RegExp(`<img src="/images/website/technology/${file}\\.webp" width="[0-9]+" height="[0-9]+" loading="lazy" decoding="async" alt="[^"]+"`));
- assert.match(technologyMarkup,/role="group" aria-label="Device view"/);
- assert.match(technologySource,/Illustrative desktop mockup · Not a live dashboard/);
- assert.equal((technologyMarkup.match(/Actual Orellis demo interface\. Sample data only; no live clinical records, location tracking or performance metrics shown\./g)||[]).length,2);
- assert.doesNotMatch(technologyMarkup,/<iframe|href="\/workspace/);
+ assert.match(technologyMarkup,/<source media="\(max-width: 1023px\)"/);
+ assert.match(technologyMarkup,/<img [^>]+loading="lazy"[^>]+alt="Illustrative Orellis workspace mockups/);
 });
 test('public content copies only the public allowlist',()=>{
  assert.deepEqual(parsePublicContent([{channel:'website',title:'Contact',body:'Public details',phone:'3015550123',email:'team@example.com',patient:'private',auth_user_id:'private'}]),[{channel:'website',title:'Contact',body:'Public details',phone:'3015550123',email:'team@example.com'}]);

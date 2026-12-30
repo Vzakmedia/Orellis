@@ -16,7 +16,6 @@ import { TechnologySection } from './TechnologySection';
 import './homepage.css';
 
 const link='inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#946e14] focus-visible:ring-offset-4';
-const primary=`${link} bg-[#092646] text-white hover:bg-[#173b65]`;
 const secondary=`${link} border border-[#cdc5b4] bg-white text-navy hover:bg-[#f6f3eb]`;
 const contactLink='inline-flex min-h-11 min-w-0 items-center gap-2 rounded-lg border border-[#cdc5b4] bg-white px-3 py-2 text-sm font-semibold hover:bg-[#f6f3eb]';
 const wrap='mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12';
@@ -37,7 +36,7 @@ const questions=[
 export function PublicWebsite(){
  const {content,state,refresh,refreshing}=usePublicContent();
  const cms=usePublicCms(),home=cms.documents['website.home'];
- const servicesIntro=home&&cmsSection(home,'services_intro'),approach=home&&cmsSection(home,'approach'),coverage=home&&cmsSection(home,'coverage'),workspace=home&&cmsSection(home,'workspace');
+ const servicesIntro=home&&cmsSection(home,'services_intro'),approach=home&&cmsSection(home,'approach'),coverage=home&&cmsSection(home,'coverage');
  const item=content.find(c=>c.channel==='website');
  const phone=dispatchPhone(item?.phone),email=publicEmail(item?.email||'')||'admin@orellis.org';
  const [region,setRegion]=useState('');
@@ -84,12 +83,6 @@ export function PublicWebsite(){
     </div>
    </div></section>}
    <TechnologySection/>
-   <section aria-labelledby="website-workspace-title" className="border-b border-[#ded8c8] bg-[#eeeade]">
-    <div className={`${wrap} grid items-center gap-5 py-10 lg:grid-cols-[1fr_auto] lg:gap-12`}>
-     <div><p className={eyebrow}>{workspace?.fields.eyebrow||'Already connected?'}</p><h2 id="website-workspace-title" className="mt-3 whitespace-pre-wrap font-serif text-3xl font-semibold leading-tight tracking-tight">{workspace?.fields.title||'Your Orellis workspace is here.'}</h2><p className="mt-3 max-w-2xl text-sm leading-7 text-slate-700">Use your assigned account to access the tools and records authorized for your role on mobile or desktop. No download is needed.</p></div>
-     <div className="flex flex-wrap gap-3"><a href={workspace?.fields.cta_href||'/workspace'} className={primary}>{workspace?.fields.cta_label||'Sign in to your workspace'}<AppIcon name="arrow" className="!h-4 !w-4 shrink-0"/></a><a href="/agencies" className={secondary}>Existing agency workspace</a></div>
-    </div>
-   </section>
    <section className={`${wrap} py-14 lg:py-20`}><div className="grid gap-7 lg:grid-cols-[.8fr_1.2fr] lg:gap-16"><div><p className={eyebrow}>A little clarity</p><h2 className={`${heading} mt-3`}>Good questions.<br/>A clear place to start.</h2></div><div className="divide-y divide-[#ded8c8] border-y border-[#ded8c8]">{questions.map(q=><details key={q.q} className="group py-1"><summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded-md py-3 font-serif text-lg font-semibold leading-7 [&::-webkit-details-marker]:hidden">{q.q}<span aria-hidden="true" className="shrink-0 font-sans text-xl text-[#795b16] group-open:hidden">+</span><span aria-hidden="true" className="hidden shrink-0 font-sans text-xl text-[#795b16] group-open:inline">−</span></summary><p className="pb-4 pr-4 text-sm leading-7 text-slate-700">{q.a}</p></details>)}</div></div></section>
    <section id="contact" aria-labelledby="website-contact-title" className={`${wrap} scroll-mt-6 pb-14 lg:pb-20`}><div className="grid items-start gap-5 rounded-2xl border border-[#d5c8a5] bg-[#eee8d9] p-5 sm:p-7 lg:grid-cols-[.85fr_1.15fr] lg:gap-10"><div><p className={eyebrow}>General enquiries</p><h2 id="website-contact-title" className="mt-2 font-serif text-2xl font-semibold tracking-tight sm:text-3xl">{item?.title||'Contact Orellis Group LLC'}</h2><p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">{item?.body||'Ask about home care, staffing, or working with Orellis.'}</p><p className="mt-2 text-sm leading-6 text-slate-700">Please don’t share sensitive health information. For emergencies, call 911.</p>
      <div className="mt-3 flex flex-wrap gap-2">{phone&&<a href={`tel:${phone}`} className={`${contactLink} break-all`}><AppIcon name="phone" className="!h-4 !w-4 shrink-0"/>{item?.phone}</a>}<a href={`mailto:${encodeURIComponent(email).replace('%40','@')}`} className={contactLink}><AppIcon name="mail" className="!h-4 !w-4 shrink-0"/><span className="min-w-0 break-all">{email}</span></a></div>
