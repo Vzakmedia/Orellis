@@ -66,7 +66,11 @@
  .orellis-website :is(.marketing-panorama, .marketing-mobile-photo)::after {
   background: linear-gradient(104deg, transparent 18%, #ffe9a76e 42%, #fff7db 50%, #ffe9a76e 57%, transparent 78%) no-repeat;
   background-size: 36% 100%;
-  animation: orellis-hero-trim-reflection 4.2s ease-in-out both;
+  animation: orellis-hero-trim-reflection 4.2s ease-in-out infinite;
+ }
+ .orellis-website .marketing-panorama[data-reflection-paused="true"]::after,
+ .orellis-website .marketing-panorama[data-reflection-paused="true"] .marketing-mobile-photo::after {
+  animation-play-state: paused;
  }
  @media (min-width: 1120px) {
   @supports (mask-image: url('/images/website/orellis-hero-trim-mask.svg')) {
