@@ -106,11 +106,6 @@
   background-size: 36% 100%;
   animation: orellis-hero-trim-reflection 4.2s ease-in-out infinite;
  }
- .orellis-website .marketing-panorama[data-motion-paused="true"]::after,
- .orellis-website .marketing-panorama[data-motion-paused="true"] .marketing-mobile-photo::after,
- .orellis-website .marketing-panorama[data-motion-paused="true"] .marketing-hero-orbit {
-  animation-play-state: paused;
- }
  @media (min-width: 1120px) {
   @supports (mask-image: url('/images/website/orellis-hero-trim-mask.svg')) {
    .orellis-website .marketing-panorama::after {
