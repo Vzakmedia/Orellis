@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
-import { renderSeoHead, resolveSeoPage, seoPaths, seoRobots, seoSitemap, siteOrigin } from '../src/website/seo.ts';
+import { isPublicNotFound, renderSeoHead, resolveSeoPage, seoPaths, seoRobots, seoSitemap, siteOrigin } from '../src/website/seo.ts';
 
 test('every public search page has a unique title, canonical, description and existing share image',()=>{
  const uniquePages = seoPaths.filter(path=>path!=='/website').map(path=>resolveSeoPage(path)).filter(page=>page.canonical);
@@ -39,4 +39,17 @@ test('sitemap lists only canonical marketing URLs and robots advertises it only 
  assert.match(seoRobots(false),/Disallow: \//);
  assert.doesNotMatch(seoRobots(false),/Sitemap:/);
  assert.ok(seoRobots(true).includes(`Sitemap: ${siteOrigin}/sitemap.xml`));
+});
+
+test('public not-found metadata remains noindex and does not affect existing destinations',()=>{
+ for (const path of ['/website/unknown','/website/missing/nested/','/404.html']) {
+  assert.equal(isPublicNotFound(path),true);
+  const head=renderSeoHead(resolveSeoPage(path),true);
+  assert.match(head,/<title[^>]*>Page not found \| Orellis Group LLC<\/title>/);
+  assert.match(head,/content="noindex, nofollow"/);
+  assert.doesNotMatch(head,/canonical/);
+ }
+ for(const path of [...seoPaths,'/website/about/','/website/sms-consent/','/workspace/family','/account/security']) {
+  assert.equal(isPublicNotFound(path),false,path);
+ }
 });

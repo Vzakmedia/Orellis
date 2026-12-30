@@ -10,7 +10,8 @@ import { FacilitiesPage } from './website/FacilitiesPage'
 import { CareersPage } from './website/CareersPage'
 import { HomeCarePage } from './website/HomeCarePage'
 import { AppOverview } from './website/AppOverview'
-import { isRootSignInCallback, renderSeoHead, resolveSeoPage, siteOrigin } from './website/seo'
+import { isPublicNotFound, isRootSignInCallback, renderSeoHead, resolveSeoPage, siteOrigin } from './website/seo'
+import { PublicNotFound } from './website/PublicNotFound'
 import { LegalPage } from './website/LegalPage'
 import { AppErrorBoundary } from './AppResilience'
 import { initializePwaInstall } from './lib/pwa-install'
@@ -35,7 +36,7 @@ document.head.insertAdjacentHTML('beforeend', renderSeoHead(resolveSeoPage(pathn
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <AppErrorBoundary>
-    {window.location.pathname === '/gusto/callback' ? <GustoCallback /> : /^\/website\/privacy\/?$/.test(window.location.pathname) ? <LegalPage kind="privacy" /> : /^\/website\/terms\/?$/.test(window.location.pathname) ? <LegalPage kind="terms" /> : /^\/website\/about\/?$/.test(window.location.pathname) ? <AboutPage /> : /^\/website\/facilities\/?$/.test(pathname) ? <FacilitiesPage /> : /^\/website\/careers\/?$/.test(pathname) ? <CareersPage /> : /^\/website\/home-care\/?$/.test(pathname) ? <HomeCarePage /> : /^\/website\/app\/?$/.test(pathname) ? <AppOverview /> : isPublicHome ? <PublicWebsite /> : /^\/agencies\/demo\/?$/.test(pathname) ? <AgencyDemo /> : <BackendProvider><App /></BackendProvider>}
+    {isPublicNotFound(pathname) ? <PublicNotFound /> : window.location.pathname === '/gusto/callback' ? <GustoCallback /> : /^\/website\/privacy\/?$/.test(window.location.pathname) ? <LegalPage kind="privacy" /> : /^\/website\/terms\/?$/.test(window.location.pathname) ? <LegalPage kind="terms" /> : /^\/website\/about\/?$/.test(window.location.pathname) ? <AboutPage /> : /^\/website\/facilities\/?$/.test(pathname) ? <FacilitiesPage /> : /^\/website\/careers\/?$/.test(pathname) ? <CareersPage /> : /^\/website\/home-care\/?$/.test(pathname) ? <HomeCarePage /> : /^\/website\/app\/?$/.test(pathname) ? <AppOverview /> : isPublicHome ? <PublicWebsite /> : /^\/agencies\/demo\/?$/.test(pathname) ? <AgencyDemo /> : <BackendProvider><App /></BackendProvider>}
     </AppErrorBoundary>
   </React.StrictMode>,
 )

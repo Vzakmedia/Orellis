@@ -84,6 +84,7 @@ function orellisSeo(indexing: boolean): Plugin {
           this.emitFile({ type: 'asset', fileName: `${pathname.slice(1)}/index.html`, source: withSeo(shell, pathname) })
         }
         this.emitFile({ type: 'asset', fileName: 'app-shell.html', source: withSeo(shell, '/app-shell.html', '', false) })
+        this.emitFile({ type: 'asset', fileName: '404.html', source: withSeo(shell, '/404.html', '', false) })
         this.emitFile({ type: 'asset', fileName: 'robots.txt', source: seoRobots(indexing) })
         this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: seoSitemap() })
       },

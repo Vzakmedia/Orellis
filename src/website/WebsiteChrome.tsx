@@ -4,7 +4,7 @@ import { AppIcon } from '../AppIcon';
 
 const wrap='mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12';
 const button='min-h-11 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-[#946e14] focus-visible:ring-offset-4';
-type WebsitePage='home'|'about'|'facilities'|'careers'|'home-care'|'app'|'legal'|'sms';
+type WebsitePage='home'|'about'|'facilities'|'careers'|'home-care'|'app'|'legal'|'sms'|'not-found';
 export function WebsiteHeader({page='home'}:{page?:WebsitePage}){
  const [open,setOpen]=useState(false),[scrolled,setScrolled]=useState(false),trigger=useRef<HTMLButtonElement>(null);
  const [wordmarkUnavailable,setWordmarkUnavailable]=useState(false);
@@ -62,7 +62,11 @@ export function WebsiteHeader({page='home'}:{page?:WebsitePage}){
   setOpen(false);
  }
  return <>
-  <a href="#website-main" className="sr-only z-50 rounded-lg bg-white p-4 focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to main content</a>
+  <a href="#website-main" onClick={()=>{
+   const main=document.getElementById('website-main');
+   if(main&&!main.hasAttribute('tabindex'))main.tabIndex=-1;
+   main?.focus({preventScroll:true});
+  }} className="sr-only z-50 rounded-lg bg-white p-4 focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to main content</a>
   <header data-scrolled={scrolled} className="marketing-header sticky top-0 z-40 border-b border-[#ded8c8] bg-[#F8F6F1] text-[#092646]">
    <div className="mx-auto flex min-h-16 w-full max-w-[1440px] items-center justify-between gap-2 px-4 py-2 sm:min-h-20 sm:px-8 xl:px-12">
     <a href="/website" aria-label="Orellis Group LLC home" aria-current={page==='home'?'page':undefined} className="marketing-wordmark inline-flex min-h-11 shrink-0 items-center rounded-md">

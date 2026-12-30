@@ -31,6 +31,7 @@ const pages = new Map<string, SeoPage>([
  ['/gusto/callback', { title: `Account Connection | ${brand}` }],
 ]);
 const fallback: SeoPage = { title: brand };
+const notFound: SeoPage = { title: `Page not found | ${organization}` };
 export const seoPaths = [...pages.keys()];
 const canonicalPaths = [...new Set([...pages.values()].flatMap(page => page.canonical ? [page.canonical] : []))];
 
@@ -40,8 +41,14 @@ export function isRootSignInCallback(pathname: string, search: string, hash = ''
  return new URLSearchParams(search).has('code') || (tokens.has('access_token') && tokens.has('refresh_token'));
 }
 
+export function isPublicNotFound(pathname: string) {
+ const path = pathname.replace(/\/$/, '');
+ return path === '/404.html' || (path.startsWith('/website/') && path !== '/website/sms-consent' && !pages.has(path));
+}
+
 export function resolveSeoPage(pathname: string, search = '', hash = ''): SeoPage {
  if (isRootSignInCallback(pathname, search, hash)) return fallback;
+ if (isPublicNotFound(pathname)) return notFound;
  return pages.get(pathname.replace(/\/$/, '') || '/') ?? fallback;
 }
 
