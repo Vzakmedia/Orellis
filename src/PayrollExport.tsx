@@ -94,7 +94,7 @@ export function PayrollExport() {
       {gustoNotice&&<p role="status" className="rounded-xl bg-emerald-50 p-4 text-sm leading-7 text-emerald-900">{gustoNotice}</p>}
     </section>
     {gusto?.connected&&<GustoEmployeeMapping/>}
-    <p className="text-sm leading-7 text-slate-700">Only approved, signed clinical timecards with valid hours and staff pay rates appear in the Orellis CSV. Administrators are company staff and can be mapped to Gusto above, but their compensation, hours, salary, taxes, and payment remain provider-managed and are not calculated by Orellis. Already-exported shifts are excluded.</p>
+    <p className="text-sm leading-7 text-slate-700">The CSV uses approved timecards with valid hours and staff pay rates: signed manual clock-outs or supervisor-approved system clock-outs. Review recorded time that falls outside the eligible export window separately; the CSV is not a determination of wages owed. Administrators can be mapped to Gusto, but their compensation remains provider-managed. Already-exported shifts are excluded.</p>
     <form className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:grid-cols-3" onSubmit={e => { e.preventDefault(); setNotice(''); void load(); }}>
       <label className="space-y-2 text-sm font-semibold">First service date<input required disabled={busy} type="date" className={control} value={start} onChange={e => { setStart(e.target.value); invalidate(); }} /></label>
       <label className="space-y-2 text-sm font-semibold">Last service date<input required disabled={busy} type="date" min={start} className={control} value={end} onChange={e => { setEnd(e.target.value); invalidate(); }} /></label>

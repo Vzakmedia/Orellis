@@ -5,6 +5,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 import siteConfiguration from './.figma/make/site.json'
+import { renderSeoHead, resolveSeoPage, seoPaths, seoRobots, seoSitemap, siteOrigin } from './src/website/seo'
+import { homepageHero } from './src/website/hero-media'
 
 
 // Vite config — https://vitejs.dev/config/
@@ -22,6 +24,7 @@ export default defineConfig(({ mode }) => {
 react(),
       tailwindcss(),
       figmaSiteConfiguration(siteConfiguration),
+      orellisSeo(mode === 'production' && siteConfiguration.robots.index === true),
       figmaPublicDirSync(),
       figmaErrorOverlayReplay(),
       figmaMissedUpdateReload(),
@@ -49,6 +52,50 @@ react(),
     },
   }
 })
+
+function orellisSeo(indexing: boolean): Plugin {
+  function withSeo(html: string, pathname: string, search = '', index = indexing) {
+    const slot = /<!-- orellis:seo-start -->[\s\S]*?<!-- orellis:seo-end -->/
+    if (!slot.test(html)) throw new Error('Missing Orellis SEO slot')
+    const page = resolveSeoPage(pathname, search)
+    const heroPreload = page.canonical === '/'
+      ? `\n    <link rel="preload" as="image" imagesrcset="${homepageHero.srcSet}" imagesizes="${homepageHero.sizes}" fetchpriority="high">`
+      : ''
+    return html.replace(slot, () => renderSeoHead(page, index) + heroPreload)
+  }
+  return {
+    name: 'orellis-seo',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const pathname = new URL(req.url ?? '/', siteOrigin).pathname
+        if (pathname !== '/robots.txt' && pathname !== '/sitemap.xml') return next()
+        res.setHeader('Content-Type', pathname === '/robots.txt' ? 'text/plain; charset=utf-8' : 'application/xml; charset=utf-8')
+        res.end(pathname === '/robots.txt' ? seoRobots(false) : seoSitemap())
+      })
+    },
+    transformIndexHtml(html, context) {
+      if (!context.server) return html
+      const request = new URL(context.originalUrl ?? context.path, siteOrigin)
+      return withSeo(html, request.pathname, request.search, false)
+    },
+    generateBundle: {
+      order: 'post',
+      handler(_options, bundle) {
+        const entry = bundle['index.html']
+        if (entry?.type !== 'asset' || typeof entry.source !== 'string') this.error('Missing built Orellis entry HTML')
+        const shell = entry.source
+        entry.source = withSeo(shell, '/')
+        for (const pathname of seoPaths.filter(path => path !== '/')) {
+          this.emitFile({ type: 'asset', fileName: `${pathname.slice(1)}/index.html`, source: withSeo(shell, pathname) })
+        }
+        this.emitFile({ type: 'asset', fileName: 'app-shell.html', source: withSeo(shell, '/app-shell.html', '', false) })
+        this.emitFile({ type: 'asset', fileName: '404.html', source: withSeo(shell, '/404.html', '', false) })
+        this.emitFile({ type: 'asset', fileName: 'robots.txt', source: seoRobots(indexing) })
+        this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: seoSitemap() })
+      },
+    },
+  }
+}
 
 type FigmaSiteConfiguration = {
   title?: string
@@ -90,38 +137,18 @@ function figmaSiteConfiguration(config: FigmaSiteConfiguration): Plugin {
   }
 
   const title = config.title ?? "Orellis Care Partners"
-  const description = config.description ?? ''
   // Imported HTML keeps its own favicon. New Makes use PNG because Google Search does not
   // support SVG favicons, even though browsers do.
   const favicon = config.icons?.icon ?? '/favicon.png'
-  const socialImage = config.openGraph?.image ?? ''
   const language = sanitizeHtmlValue(config.language) || 'en'
   const googleAnalyticsId = sanitizeHtmlValue(config.analytics?.googleAnalyticsId)
   const headStart = config.customScripts?.headStart ?? ''
   const headEnd = config.customScripts?.headEnd ?? ''
   const bodyStart = config.customScripts?.bodyStart ?? ''
   const bodyEnd = config.customScripts?.bodyEnd ?? ''
-  const robotsTxt = config.robots?.index === false ? 'User-agent: *\nDisallow: /\n' : ''
 
   return {
     name: 'figma-site-configuration',
-    configureServer(server) {
-      server.middlewares.use((req, res, next) => {
-        if (!robotsTxt || req.url?.split('?')[0] !== '/robots.txt') return next()
-
-        res.setHeader('Content-Type', 'text/plain; charset=utf-8')
-        res.end(robotsTxt)
-      })
-    },
-    generateBundle() {
-      if (!robotsTxt) return
-
-      this.emitFile({
-        type: 'asset',
-        fileName: 'robots.txt',
-        source: robotsTxt,
-      })
-    },
     transformIndexHtml: {
       order: 'pre',
       handler(html) {
@@ -134,27 +161,8 @@ function figmaSiteConfiguration(config: FigmaSiteConfiguration): Plugin {
         result = replaceHtmlCommentSlot(result, 'figma:body-end', bodyEnd)
 
         const tags: HtmlTagDescriptor[] = []
-        if (description) {
-          tags.push({ tag: 'meta', attrs: { name: 'description', content: description }, injectTo: 'head' })
-        }
-        if (config.robots?.index === false) {
-          tags.push({ tag: 'meta', attrs: { name: 'robots', content: 'noindex, nofollow' }, injectTo: 'head' })
-        }
         if (favicon) {
           tags.push({ tag: 'link', attrs: { rel: 'icon', href: favicon }, injectTo: 'head' })
-        }
-        if (title) {
-          tags.push({ tag: 'meta', attrs: { property: 'og:title', content: title }, injectTo: 'head' })
-        }
-        if (description) {
-          tags.push({ tag: 'meta', attrs: { property: 'og:description', content: description }, injectTo: 'head' })
-        }
-        if (socialImage) {
-          tags.push(
-            { tag: 'meta', attrs: { property: 'og:image', content: socialImage }, injectTo: 'head' },
-            { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' }, injectTo: 'head' },
-            { tag: 'meta', attrs: { name: 'twitter:image', content: socialImage }, injectTo: 'head' },
-          )
         }
 
         if (googleAnalyticsId) {

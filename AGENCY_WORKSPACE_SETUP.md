@@ -11,6 +11,8 @@ The isolated schema supports agency owners, client/facility/provider directories
 archive/restore, audited changes, fixed 14-day trials, read-only expiry, and test
 subscription billing. Membership roles exist in the schema; staff invitations and
 role-management UI are not implemented. No tenant file uploads are exposed.
+External agency SaaS is not launching yet. Stripe setup below is for a later
+test-only billing rollout; Gusto is deferred. Neither is required for trial review.
 
 **Do not onboard paying customers or collect patient health information yet.**
 Tenant scheduling, clinical credentials, EVV, clinical storage, payroll exports,
@@ -29,11 +31,38 @@ The migration creates new tables. It does not migrate existing clinical data.
 Applying it twice will fail safely inside its transaction; use the migration
 ledger rather than manually re-running a completed migration.
 
-Configure Supabase Auth with email confirmation, SMTP, abuse/rate limits, and the
-published app's `/agencies` redirect allowlist. Signups create Auth identities;
-confirmed owners explicitly create their agency and start their trial afterward.
-Each identity may create one agency; returning never resets its trial. This is
-not full anti-abuse protection against people registering multiple emails.
+After the agency workspace and delegated administrator role migrations are in
+place, apply `supabase/migrations/20270210000000_agency_trial_approval.sql`
+**before publishing** the matching frontend. Do not rerun the initial migration
+on an existing install. No change to project-wide Supabase Auth signup policy
+or email configuration is needed for this release.
+
+An applicant needs a confirmed login to request access. Use the existing
+authorized account process if public signup is disabled. In `/agencies`,
+the applicant chooses **Submit access request**. An Orellis Platform Admin
+with authenticator verification goes to **Agency Workspace → Platform → Load
+pending requests**, verifies the applicant, then selects **Approve access**.
+Approval is recorded with the reviewer and timestamp; self-approval is blocked.
+Applicants refresh their access status and can then choose **Start approved
+14-day trial**. Neither requesting nor approving creates a workspace, sends an
+email, or starts the clock. Each identity may create one agency; returning never
+resets its trial. Existing workspaces are unchanged.
+
+### Repair: trial approval installed before the base workspace
+
+Use `supabase/repairs/agency_workspace_base_after_trial_approval.sql` only
+when the approval migration is already applied and all four base tables
+(`agency_organizations`, `agency_memberships`, `agency_directory`, and
+`agency_workspace_audit`) are missing. An authorized operator can run the entire
+repair once as `postgres` in Supabase SQL Editor. It checks those prerequisites,
+installs the base workspace in one transaction, and preserves the existing
+approval-gated `agency_start_trial` function and its permissions.
+Do not run the original base migration or rerun trial approval on this database.
+Record the out-of-order repair in the deployment ledger before using automated
+migration tooling so it does not attempt to replay the original base migration.
+Refresh `/agencies` and check **Platform → Load agencies** and **Load pending
+requests** separately. No frontend publication, Stripe or Gusto setup is required
+for this SQL repair.
 
 ## Stripe test mode and secrets
 
@@ -109,10 +138,16 @@ databases, BAAs, or legal/compliance certification based on the pricing screen.
 
 ## Acceptance tests before any external onboarding
 
-Use separate confirmed test users A and B; never seeded care-demo identities:
+Use a disposable environment and separate confirmed test users A and B;
+never seeded care-demo identities or real clinical records:
 
-1. Each creates an agency without a card; trial end is exactly server-created
-   +14 days. Retrying creation returns the same agency and does not extend it.
+1. Confirm A and B can submit a request but cannot start a trial before approval,
+   including by direct RPC call. Confirm ordinary users cannot list or approve
+   requests, and an administrator cannot self-approve. Approve only A first:
+   verify no workspace is created yet and B still cannot start. Then have A
+   start a trial without a card; trial end is server-created +14 days. Verify
+   retrying returns the same agency and does not extend it. Approve B separately
+   before the remaining two-agency checks.
 2. Add client/facility/provider records. Search, archive, restore, counts, and
    audit all agree. Refresh preserves records.
 3. With B's JWT, query A's organization, directory, memberships, and audit IDs:
@@ -125,7 +160,7 @@ Use separate confirmed test users A and B; never seeded care-demo identities:
 6. Concurrently add the 15th and 16th unit: serialized SQL permits only the
    allowance. Restoring an archived record above the cap fails. Providers remain
    excluded.
-7. Open test checkout for both intervals, verify totals in Stripe, and use only
+7. **Deferred billing acceptance (steps 7–10):** Open test checkout for both intervals, verify totals in Stripe, and use only
    Stripe-provided test cards. Canceling checkout never grants paid access.
 8. Repeated checkout clicks/tabs must reuse an open same-plan session or fail
    safely. A per-agency server lease serializes checkout creation.

@@ -131,7 +131,10 @@ export function AnimatedBrandMark({ size = 44 }: { size?: number }) {
   const [failed, setFailed] = useState(false);
   return <span role="img" aria-label="Orellis Care Partners emblem" data-brand-mark="animated" style={{width:size,height:size}} className="relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white">
     {failed ? <AppIcon name="heart" className="!h-7 !w-7 text-navy" /> : <span aria-hidden="true" className="relative block aspect-[400/340] w-full overflow-hidden">
-      <img src="/images/orellis-emblem.png" alt="" className="block h-full w-full" onError={() => setFailed(true)}/>
+      <picture className="block h-full w-full">
+        <source type="image/webp" srcSet="/images/orellis-emblem.webp"/>
+        <img src="/images/orellis-emblem.png" alt="" width={800} height={680} className="block h-full w-full" onError={() => setFailed(true)}/>
+      </picture>
       <RibbonOrbit emblemOnly />
     </span>}
   </span>;

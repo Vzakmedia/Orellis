@@ -402,7 +402,9 @@ export function AgencyDispatchContact() {
 export function MobileWelcome() {
   const { content } = usePublished(); const item = content.find(c => c.channel === 'mobile');
   const cms=usePublicCms(),welcome=cms.documents['app.welcome']&&cmsSection(cms.documents['app.welcome'],'welcome');
-  return item||welcome ? <aside className="my-4 space-y-2 rounded-xl border border-[#e3d4a8] bg-[#fcf9ef] p-4"><h2 className="font-serif text-base font-semibold">{welcome?.fields.title||item?.title}</h2><p className="whitespace-pre-wrap break-words text-sm leading-6">{welcome?.fields.body||item?.body}</p>{welcome&&<a href={welcome.fields.cta_href||'/workspace'} className={`${action} inline-flex items-center bg-navy !text-white`}>{welcome.fields.cta_label||'Open your workspace'}</a>}{item?.phone && <p className="break-words text-sm">{item.phone}</p>}{item?.email && <p className="break-all text-sm">{item.email}</p>}</aside> : null;
+  const title=welcome?.fields.title||item?.title;
+  if (/^care rooted in community[.!]?\s*$/i.test(title?.trim()??'')) return null;
+  return item||welcome ? <aside className="my-4 space-y-2 rounded-xl border border-[#e3d4a8] bg-[#fcf9ef] p-4"><h2 className="font-serif text-base font-semibold">{title}</h2><p className="whitespace-pre-wrap break-words text-sm leading-6">{welcome?.fields.body||item?.body}</p>{welcome&&<a href={welcome.fields.cta_href||'/workspace'} className={`${action} inline-flex items-center bg-navy !text-white`}>{welcome.fields.cta_label||'Open your workspace'}</a>}{item?.phone && <p className="break-words text-sm">{item.phone}</p>}{item?.email && <p className="break-all text-sm">{item.email}</p>}</aside> : null;
 }
 export function AgencyWebsite() {
   return <PublicWebsite />;
