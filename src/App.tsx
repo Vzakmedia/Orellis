@@ -14,7 +14,7 @@ import { AdminMessages } from './AdminMessages';
 import { AdminReadiness } from './AdminReadiness';
 import { AdminSqlSetup } from './AdminSqlSetup';
 import { PayrollExport } from './PayrollExport';
-import { clearPwaInstallPrompt, getPwaInstallState, isAppleMobile, isSafariBrowser, subscribePwaInstall } from './lib/pwa-install';
+import { InstallBanner } from './WebAppInstall';
 import { FirstSignInGate } from './FirstSignInGate';
 import { AdminSecurity, AuthenticationGate, CompletePassword, AccountSecurity } from './AdminSecurity';
 import { AgencyManagement, AgencyWebsite, AgencyDispatchContact, MobileWelcome } from './AgencyManagement';
@@ -256,50 +256,6 @@ function useMobileErgonomics() {
     update(); viewport?.addEventListener('resize', update); window.addEventListener('resize', update); window.screen.orientation?.addEventListener('change', rotate); document.addEventListener('focusin', update); document.addEventListener('focusout', update);
     return () => { cancelAnimationFrame(animation); viewport?.removeEventListener('resize', update); window.removeEventListener('resize', update); window.screen.orientation?.removeEventListener('change', rotate); document.removeEventListener('focusin', update); document.removeEventListener('focusout', update); document.documentElement.style.removeProperty('--orellis-mobile-height'); };
   }, []);
-}
-function InstallBanner() {
-  const [dismissed, setDismissed] = useState(false);
-  const [platform, setPlatform] = useState<'iOS' | 'Android'>(() => isAppleMobile() ? 'iOS' : 'Android');
-  const [expanded, setExpanded] = useState(false);
-  const [installState, setInstallState] = useState(getPwaInstallState);
-  const [status, setStatus] = useState('');
-  const appleMobile = isAppleMobile();
-  const safari = isSafariBrowser();
-  useEffect(() => subscribePwaInstall(state => {
-    setInstallState(state);
-    if (state.installed) setStatus('Orellis has been added to this device.');
-  }), []);
-  if (dismissed || installState.installed) return null;
-  return <section className="my-5 rounded-2xl border border-[#ddcd9b] bg-[#fcf9ef] p-4"><div className="flex items-start gap-2"><Icon name="phone" className="mt-1 text-[#826214]" /><h2 className="min-w-0 flex-1 font-serif text-base font-semibold">Install Orellis App on Your Phone</h2><button aria-label="Dismiss installation banner for this visit" onClick={() => setDismissed(true)} className={`-mr-2 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${focus}`}><Icon name="close" /></button></div>
-    <p className="my-3 text-sm leading-6 text-slate-600">Keep your care workspace one tap away.</p>
-    <Button onClick={async () => {
-      if (appleMobile) {
-        setPlatform('iOS');
-        setExpanded(true);
-        setStatus(safari
-          ? 'Use Safari’s Share button, then choose Add to Home Screen. Apple does not allow this website button to open that dialog.'
-          : 'Open this published page directly in Safari first. Embedded and in-app browsers cannot add Orellis to the Home Screen.');
-        return;
-      }
-      if (!installState.prompt) {
-        setExpanded(true);
-        setStatus('The browser install prompt is not currently available. Use the browser steps below.');
-        return;
-      }
-      try {
-        await installState.prompt.prompt();
-        const result = await installState.prompt.userChoice;
-        setStatus(result.outcome === 'accepted' ? 'Installation accepted. Follow your device prompt.' : 'Installation cancelled. You can try again from the browser menu.');
-        clearPwaInstallPrompt();
-      } catch {
-        setExpanded(true);
-        setStatus('Use the browser menu instructions below to install.');
-      }
-    }}>{appleMobile ? 'Show iPhone / iPad install steps' : installState.prompt ? 'Install on this device' : 'Add to Home Screen'} <Icon name="arrow" /></Button>
-    <button aria-expanded={expanded} onClick={() => setExpanded(!expanded)} className={`mt-2 min-h-12 text-sm font-semibold underline decoration-gold underline-offset-4 ${focus}`}>{expanded ? 'Hide installation steps' : 'Show iOS / Android installation steps'}</button>
-    {expanded && <div className="space-y-4 pt-2"><div role="tablist" aria-label="Phone installation platform" className="flex rounded-xl bg-white p-1">{(['iOS', 'Android'] as const).map(p => <button role="tab" aria-selected={platform === p} key={p} onClick={() => setPlatform(p)} className={`min-h-12 flex-1 rounded-lg text-sm ${focus} ${platform === p ? 'bg-navy text-white' : ''}`}>{p}</button>)}</div>{platform === 'iOS' && <p className="rounded-xl border border-[#ddcd9b] bg-white p-3 text-sm leading-6"><strong>Apple requires a manual Safari action.</strong> This page cannot display or press Add to Home Screen for you.</p>}<ol className="list-inside list-decimal space-y-3 text-sm leading-6">{(platform === 'iOS' ? ['Open the published Orellis URL directly in Safari—not the Figma preview, Gmail, Messages, Facebook, or another app’s built-in browser.', 'Tap Safari’s Share button: the square with an upward arrow in the toolbar.', 'Scroll down in the Share sheet and choose Add to Home Screen.', 'If it is hidden, scroll to the bottom, tap Edit Actions, add Add to Home Screen to Favorites, then return to the Share sheet.', 'Confirm the Orellis name and icon, then tap Add.'] : ['Open the published app in Chrome (not an embedded preview).', 'Tap Menu → Install app or Add to Home screen.', 'If neither option appears, reload once and check the menu again after the page finishes loading.', 'Confirm Install or Add to place Orellis on your home screen.']).map(step => <li key={step}>{step}</li>)}</ol><p className="text-sm leading-6 text-slate-600">Installation availability depends on your browser, device policy, and published HTTPS URL. Managed devices may restrict Home Screen web apps. It does not enable offline care verification.</p></div>}
-    {status && <p role="status" className="mt-3 text-sm text-slate-600">{status}</p>}
-  </section>;
 }
 function GpsPermissionCheck({ role, pending, onRequestOverride, onVerified }: { role: Role; pending?: GpsOverride; onRequestOverride: (reason: string) => void; onVerified: (gps: GpsVerification) => void }) {
   const [phase, setPhase] = useState<'permission' | 'checking' | 'locked' | 'weak' | 'override' | 'requested'>(pending?.status === 'Pending supervisor review' ? 'requested' : 'permission');

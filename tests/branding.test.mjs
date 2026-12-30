@@ -29,14 +29,14 @@ test('every route receives Orellis title and install metadata from the HTML shel
 test('install prompt is captured before the delayed sign-in banner mounts',()=>{
  const main=read('src/main.tsx').toString();
  const install=read('src/lib/pwa-install.ts').toString();
- const app=read('src/App.tsx').toString();
+ const app=read('src/WebAppInstall.tsx').toString();
  assert.match(main,/initializePwaInstall\(\)/);
  assert.match(install,/beforeinstallprompt/);
  assert.match(install,/serviceWorker\.register\('\/sw\.js'/);
  assert.match(install,/navigator\.platform === 'MacIntel'/);
  assert.match(app,/subscribePwaInstall/);
- assert.match(app,/'Add to Home Screen'/);
- assert.match(app,/Apple requires a manual Safari action/);
+ assert.match(app,/Share, then Add to Home Screen/);
+ assert.match(app,/await installer\.prompt\(\)/);
  assert.doesNotMatch(app,/read\('orellis-install-dismissed'/);
 });
 test('live-update success banners are not rendered on the website or app',()=>{

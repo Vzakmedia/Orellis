@@ -25,7 +25,7 @@ export function PublicLogin({announcement,installation,onIntroduction}:{announce
  const cloud=useBackend(),id=useId();
  const [method,setMethod]=useState<Method>('password'),[recovery,setRecovery]=useState(false),[showPassword,setShowPassword]=useState(false);
  const [email,setEmail]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
- const [privacy,setPrivacy]=useState(false),[installOpen,setInstallOpen]=useState(false),working=useRef(false),feedback=useRef<HTMLDivElement>(null),emailInput=useRef<HTMLInputElement>(null);
+ const [privacy,setPrivacy]=useState(false),working=useRef(false),feedback=useRef<HTMLDivElement>(null),emailInput=useRef<HTMLInputElement>(null);
  const [reducedMotion,setReducedMotion]=useState(false),[pageVisible,setPageVisible]=useState(true);
  useEffect(()=>{
   const preference=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -98,11 +98,8 @@ export function PublicLogin({announcement,installation,onIntroduction}:{announce
      {notice&&<div role="status" className="mt-5 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-900"><AppIcon name="check" className="mt-0.5"/><p>{notice}</p></div>}
      <div className="mt-6 flex items-start gap-2 text-sm leading-6 text-slate-600"><AppIcon name="lock" className="mt-0.5 !h-4 !w-4"/><p>Your account. Your assigned access.<br/>Use your personal login on a trusted device.</p></div>
      <div className="mt-8 border-t border-slate-200 pt-5"><p className="text-sm leading-7 text-slate-600">Need an account or help signing in? <a className={`inline-flex min-h-11 items-center rounded-md font-semibold text-navy underline decoration-[#C59B27] underline-offset-4 ${focus}`} href="/website">Contact Orellis</a></p></div>
-     {(onIntroduction||installation)&&<div className="mt-3 flex items-stretch gap-2">
-      {onIntroduction&&<button type="button" onClick={onIntroduction} className={secondary}>Back to introduction</button>}
-      {installation&&<button type="button" onClick={()=>setInstallOpen(open=>!open)} aria-expanded={installOpen} aria-controls={`${id}-installation`} className={secondary}>Add Orellis to your home screen</button>}
-     </div>}
-     {installation&&<div id={`${id}-installation`} hidden={!installOpen}>{installation}</div>}
+     {onIntroduction&&<div className="mt-3 flex items-stretch"><button type="button" onClick={onIntroduction} className={secondary}>Back to introduction</button></div>}
+     {installation}
      {announcement}
      </div>
     </main>
