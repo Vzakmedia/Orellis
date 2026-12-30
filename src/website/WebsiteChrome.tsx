@@ -7,6 +7,7 @@ const button='min-h-11 items-center justify-center gap-2 rounded-lg px-3 py-2 te
 type WebsitePage='home'|'about'|'facilities'|'careers'|'home-care'|'app'|'legal'|'sms';
 export function WebsiteHeader({page='home'}:{page?:WebsitePage}){
  const [open,setOpen]=useState(false),[scrolled,setScrolled]=useState(false),trigger=useRef<HTMLButtonElement>(null);
+ const [wordmarkUnavailable,setWordmarkUnavailable]=useState(false);
  const wideNav=useRef<HTMLElement>(null),compactNav=useRef<HTMLElement>(null);
  const [hash,setHash]=useState(()=>window.location.hash);
  useEffect(()=>{
@@ -62,7 +63,14 @@ export function WebsiteHeader({page='home'}:{page?:WebsitePage}){
   <a href="#website-main" className="sr-only z-50 rounded-lg bg-white p-4 focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to main content</a>
   <header data-scrolled={scrolled} className="marketing-header sticky top-0 z-40 border-b border-[#ded8c8] bg-[#F8F6F1] text-[#092646]">
    <div className="mx-auto flex min-h-16 w-full max-w-[1440px] items-center justify-between gap-2 px-4 py-2 sm:min-h-20 sm:px-8 xl:px-12">
-    <a href="/website" aria-label="Orellis Group LLC home" aria-current={page==='home'?'page':undefined} className="marketing-wordmark inline-flex min-h-11 items-center gap-2 rounded-md"><AnimatedBrandMark size={44}/><span><span className="block font-serif text-2xl leading-none font-semibold tracking-[.075em] uppercase">Orellis</span><span className="block text-sm leading-none font-semibold tracking-[.10em] uppercase">Group LLC</span></span></a>
+    <a href="/website" aria-label="Orellis Group LLC home" aria-current={page==='home'?'page':undefined} className="marketing-wordmark inline-flex min-h-11 shrink-0 items-center rounded-md">
+     <span aria-hidden="true" className="flex flex-col items-center">
+      <span className="flex h-8 items-center gap-0.5">
+       {wordmarkUnavailable ? <span className="font-[Georgia,serif] text-2xl leading-none font-bold tracking-wide">ORELLIS</span> : <><AnimatedBrandMark size={36}/><img src="/images/orellis-wordmark-bold.webp" width={520} height={113} alt="" className="h-6 w-auto" onError={()=>setWordmarkUnavailable(true)}/></>}
+      </span>
+      <span className="font-sans text-sm leading-none font-bold tracking-[.14em] uppercase">Group LLC</span>
+     </span>
+    </a>
     <nav ref={wideNav} aria-label="Main website" className="hidden items-center gap-2 xl:flex">{links.map(([label,href])=><a key={href} href={href} aria-current={current(href)} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 text-sm font-semibold hover:bg-[#eee8d9] aria-[current=page]:bg-[#eee8d9] aria-[current=location]:bg-[#eee8d9]">{label}</a>)}</nav>
     <div className="flex shrink-0 items-center gap-2"><a href="/workspace" className={`${button} hidden whitespace-nowrap border border-[#092646] hover:bg-white sm:inline-flex`}>Sign in<AppIcon name="arrow" className="!h-4 !w-4"/></a><button type="button" ref={trigger} aria-label={open?'Close website menu':'Open website menu'} aria-expanded={open} aria-controls="website-menu" className={`${button} inline-flex border border-[#cdc5b4] bg-white xl:hidden`} onClick={()=>setOpen(v=>!v)} onKeyDown={e=>{if(e.key==='Escape'&&open)setOpen(false);}}>{open?'Close':'Menu'}</button></div>
    </div>
