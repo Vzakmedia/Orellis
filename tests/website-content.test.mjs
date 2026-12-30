@@ -95,9 +95,21 @@ test('Technology uses the uploaded design with only one public demo action',()=>
  for(const role of ['family','facility_don','caregiver_cna','clinician_rn'])assert.ok(technologyMarkup.includes(`/demo?role=${role}`));
  for(const role of ['owner','operations','billing'])assert.ok(technologyMarkup.includes(`/agencies/demo?role=${role}`));
  assert.equal((technologyMarkup.match(/target="_blank" rel="noopener noreferrer"/g)||[]).length,7);
- const app=fs.readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
- assert.match(app,/<Sheet title="Explore demo accounts"[^\n]*><DemoAccountCards\/><\/Sheet>/);
  assert.doesNotMatch(technologyMarkup,/<select|<details|<iframe|role="tablist"/);
+});
+test('login shows the two workspace actions without the promotional sections',()=>{
+ const {PublicLogin}=loadTsx('../src/PublicLogin.tsx',{
+  './AppIcon':loadTsx('../src/AppIcon.tsx'),
+  './BrandMark':{AnimatedBrandMark:()=>null},
+  './lib/backend':{useBackend:()=>({})},
+  './login-motion.css':{},
+ });
+ const markup=renderToStaticMarkup(createElement(PublicLogin,{onIntroduction:()=>{},installation:createElement('p',null,'Installation instructions')}));
+ assert.match(markup,/<div class="mt-3 flex items-stretch gap-2"><button [^>]*>Back to introduction<\/button><button [^>]*aria-expanded="false"[^>]*>Add Orellis to your home screen<\/button><\/div>/);
+ assert.match(markup,/<div id="[^"]*-installation" hidden=""><p>Installation instructions<\/p><\/div>/);
+ assert.doesNotMatch(markup,/Care rooted in community|Manage a staffing agency|Explore demo accounts|See Orellis in action/);
+ const app=fs.readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
+ assert.match(app,/<PublicLogin installation=\{<InstallBanner \/>\} onIntroduction=\{\(\) => setStage\('intro'\)\} \/>/);
 });
 test('Technology renders a live headline and separately layered photos and device mockups',()=>{
  for(const file of ['stage-team','stage-sign-in','stage-laptop','stage-phone','stage-plinths']){

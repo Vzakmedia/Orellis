@@ -7,6 +7,7 @@ import './login-motion.css';
 const focus='focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#946e14] focus-visible:ring-offset-2';
 const input=`min-h-14 w-full rounded-xl border border-slate-300 bg-white py-3 pl-12 pr-4 text-base text-navy placeholder:text-slate-500 transition-colors hover:border-slate-400 focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/15 disabled:bg-slate-50 ${focus}`;
 const primary=`flex min-h-14 w-full items-center justify-center gap-3 rounded-xl bg-navy px-5 py-3 text-base font-semibold text-white transition-colors hover:bg-[#173b65] disabled:cursor-wait disabled:bg-[#52647b] ${focus}`;
+const secondary=`flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-center text-sm font-semibold leading-5 text-navy hover:border-navy hover:bg-slate-50 ${focus}`;
 type Method='password'|'link';
 
 function LoginBrand(){
@@ -20,11 +21,11 @@ function CareNetwork(){
   <div className="grid grid-cols-3 gap-2 text-center text-sm font-medium text-slate-200"><span>Families</span><span>Care professionals</span><span>Facility partners</span></div>
  </div>;
 }
-export function PublicLogin({announcement,installation,onPreview,onIntroduction}:{announcement?:ReactNode;installation?:ReactNode;onPreview?:()=>void;onIntroduction?:()=>void}){
+export function PublicLogin({installation,onIntroduction}:{installation?:ReactNode;onIntroduction?:()=>void}){
  const cloud=useBackend(),id=useId();
  const [method,setMethod]=useState<Method>('password'),[recovery,setRecovery]=useState(false),[showPassword,setShowPassword]=useState(false);
  const [email,setEmail]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
- const [privacy,setPrivacy]=useState(false),working=useRef(false),feedback=useRef<HTMLDivElement>(null),emailInput=useRef<HTMLInputElement>(null);
+ const [privacy,setPrivacy]=useState(false),[installOpen,setInstallOpen]=useState(false),working=useRef(false),feedback=useRef<HTMLDivElement>(null),emailInput=useRef<HTMLInputElement>(null);
  const [reducedMotion,setReducedMotion]=useState(false),[pageVisible,setPageVisible]=useState(true);
  useEffect(()=>{
   const preference=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -96,11 +97,12 @@ export function PublicLogin({announcement,installation,onPreview,onIntroduction}
      {error&&<div ref={feedback} tabIndex={-1} role="alert" id={`${id}-error`} className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm leading-6 text-red-900 outline-none">{error}</div>}
      {notice&&<div role="status" className="mt-5 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-900"><AppIcon name="check" className="mt-0.5"/><p>{notice}</p></div>}
      <div className="mt-6 flex items-start gap-2 text-sm leading-6 text-slate-600"><AppIcon name="lock" className="mt-0.5 !h-4 !w-4"/><p>Your account. Your assigned access.<br/>Use your personal login on a trusted device.</p></div>
-     <div className="mt-8 border-t border-slate-200 pt-5"><p className="text-sm leading-7 text-slate-600">Need an account or help signing in? <a className={`inline-flex min-h-11 items-center rounded-md font-semibold text-navy underline decoration-[#C59B27] underline-offset-4 ${focus}`} href="/website">Contact Orellis</a></p><a href="/agencies" className={`mt-1 inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-navy ${focus}`}>Manage a staffing agency? Explore Orellis<AppIcon name="arrow" className="!h-4 !w-4"/></a></div>
-     {announcement}
-     {onIntroduction&&<button type="button" onClick={onIntroduction} className={`mt-3 min-h-11 rounded-lg px-2 text-sm font-semibold text-slate-600 ${focus}`}>← Back to introduction</button>}
-     {installation&&<details className="mt-3 border-t border-slate-100 text-sm"><summary className={`min-h-11 cursor-pointer rounded-lg py-3 font-medium text-slate-600 ${focus}`}>Add Orellis to your home screen</summary>{installation}</details>}
-     {onPreview&&<section className="mt-5 rounded-2xl border border-[#ddcd9b] bg-[#fcf9ef] p-4"><p className="text-sm leading-6 text-slate-600">See Orellis in action. Explore care and staffing agency workspaces with no login required.</p><button type="button" onClick={onPreview} className={`mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-navy bg-white px-4 text-sm font-semibold ${focus}`}>Explore demo accounts<AppIcon name="arrow"/></button><p className="mt-2 text-sm leading-6 text-slate-600">Fictional data only. Opens in a separate tab.</p></section>}
+     <div className="mt-8 border-t border-slate-200 pt-5"><p className="text-sm leading-7 text-slate-600">Need an account or help signing in? <a className={`inline-flex min-h-11 items-center rounded-md font-semibold text-navy underline decoration-[#C59B27] underline-offset-4 ${focus}`} href="/website">Contact Orellis</a></p></div>
+     {(onIntroduction||installation)&&<div className="mt-3 flex items-stretch gap-2">
+      {onIntroduction&&<button type="button" onClick={onIntroduction} className={secondary}>Back to introduction</button>}
+      {installation&&<button type="button" onClick={()=>setInstallOpen(open=>!open)} aria-expanded={installOpen} aria-controls={`${id}-installation`} className={secondary}>Add Orellis to your home screen</button>}
+     </div>}
+     {installation&&<div id={`${id}-installation`} hidden={!installOpen}>{installation}</div>}
      </div>
     </main>
     <footer className="flex flex-wrap items-center justify-between gap-2 px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-5 text-sm text-slate-600 sm:px-10"><span>© {new Date().getFullYear()} Orellis Care Partners</span><button type="button" aria-expanded={privacy} aria-controls={`${id}-privacy`} onClick={()=>setPrivacy(value=>!value)} className={`min-h-11 rounded-lg px-1 text-sm ${focus}`}>Privacy & access</button>{privacy&&<p id={`${id}-privacy`} className="w-full rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-6">Your agency-assigned permissions determine the records you can access. Do not share your login. Contact Orellis for its privacy notice, account-access questions, or to report a concern.</p>}</footer>

@@ -7,7 +7,6 @@ import { CardWatermark, WorkspaceMotionControls } from './WorkspaceCardMotion';
 import { AgencyWorkspace } from './AgencyWorkspace';
 import { ServiceBilling } from './ServiceBilling';
 import { PublicLogin } from './PublicLogin';
-import { DemoAccountCards } from './DemoAccountCards';
 import { AdminOnboarding } from './AdminOnboarding';
 import { AdminPublishing } from './AdminPublishing';
 import { AdminReadiness } from './AdminReadiness';
@@ -16,7 +15,7 @@ import { PayrollExport } from './PayrollExport';
 import { clearPwaInstallPrompt, getPwaInstallState, isAppleMobile, isSafariBrowser, subscribePwaInstall } from './lib/pwa-install';
 import { FirstSignInGate } from './FirstSignInGate';
 import { AdminSecurity, AuthenticationGate, CompletePassword, AccountSecurity } from './AdminSecurity';
-import { AgencyManagement, AgencyWebsite, MobileWelcome, AgencyDispatchContact } from './AgencyManagement';
+import { AgencyManagement, AgencyWebsite, AgencyDispatchContact } from './AgencyManagement';
 import { MarylandLocations, MarylandLocationFilters } from './MarylandLocations';
 import { LiveVisitMap, type VisitMapPoint } from './LiveVisitMap';
 import { marylandCommunities, matchesMarylandLocation } from '../supabase/functions/server/maryland-locations';
@@ -1770,7 +1769,7 @@ function OrellisWorkspace() {
     </article>;
   }
   if ((stage === 'splash' || stage === 'intro') && !cloud.session) return <WelcomeExperience startAtIntroduction={stage === 'intro'} onContinue={() => setStage('login')} />;
-  if (stage === 'login' || stage === 'splash' || stage === 'intro' || cloud.mode === 'signed-out') return <><PublicLogin announcement={<MobileWelcome />} installation={<InstallBanner />} onPreview={() => setModal('Preview Demo Accounts')} onIntroduction={() => setStage('intro')} />{modal === 'Preview Demo Accounts' && <Sheet title="Explore demo accounts" close={() => setModal('')}><DemoAccountCards/></Sheet>}</>;
+  if (stage === 'login' || stage === 'splash' || stage === 'intro' || cloud.mode === 'signed-out') return <PublicLogin installation={<InstallBanner />} onIntroduction={() => setStage('intro')} />;
   if (stage === 'admin' && live && cloud.profile?.role === 'admin') return <AdminApp onExit={() => { void exit(); }} />;
   if (stage === 'facility') return <FacilityApp onExit={() => { void exit(); }} />;
   if (stage === 'family') return <FamilyApp onExit={() => { void exit(); }} />;
