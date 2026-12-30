@@ -46,7 +46,7 @@ export function WebsiteHeader({page='home'}:{page?:WebsitePage}){
  const base=page==='home'?'':'/website';
  const links=[['Facilities','/website/facilities'],['Professionals','/website/careers'],['Home Care','/website/home-care'],['Technology',`${base}#technology`],['About us','/website/about'],['Contact',`${base}#contact`]];
  const [facilitiesLink,professionalsLink,homeCareLink,technologyLink,...remainingLinks]=links;
- const desktopLinks=page==='about'?[technologyLink,facilitiesLink,professionalsLink,homeCareLink,...remainingLinks]:links;
+ const desktopLinks=[technologyLink,facilitiesLink,professionalsLink,homeCareLink,...remainingLinks];
  const current=(href:string)=>href===`/website/${page}`?'page':page==='home'&&href===hash?'location':undefined;
  function followMobileLink(event:MouseEvent<HTMLAnchorElement>,href:string){
   if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
