@@ -181,7 +181,7 @@ type Backend = {
   reportCallout: (id:string,reason:string,lateNoticeAcknowledged:boolean) => Promise<{notice_minutes:number;late_notice:boolean}>;
   startVisit: (latitude:number,longitude:number,accuracy:number) => Promise<void>;
   finishVisit: (value:CareState,latitude:number,longitude:number,accuracy:number) => Promise<void>;
-  postShifts: (request: PostRequest, facilityId?: string) => Promise<void>; managePostedShift: (id:string,request:PostRequest|null) => Promise<void>; approveShift: (id: string, note: string) => Promise<void>;
+  postShifts: (request: PostRequest & { staff_needed: number }, facilityId: string) => Promise<void>; managePostedShift: (id:string,request:PostRequest|null) => Promise<void>; approveShift: (id: string, note: string) => Promise<void>;
   sendMessage: (clientId: string, requestId: string, kind: 'MESSAGE' | 'CARE_REQUEST', body: string) => Promise<void>;
   adjustShiftCarePlan: (id: string, tasks: string[], note: string) => Promise<void>;
   acknowledge: (id: string, name: string, image: string) => Promise<void>;
@@ -564,11 +564,17 @@ export function BackendProvider({ children }: { children: ReactNode }) {
     postShifts: async (request,facilityId) => {
       if(mode!=='live'||profile?.role!=='facility_don')throw new Error('A signed-in facility DON account is required.');
       const authorizedIds=new Set(facilityManagers.filter(item=>item.profile_id===profile.id&&item.active).map(item=>item.facility_id));
-      const legacyFacility=facilities.find(facility=>facility.don_user_id===profile.id);
-      const linkedFacility=facilities.find(facility=>facility.id===(facilityId||'')&&authorizedIds.has(facility.id))
-        ||facilities.find(facility=>authorizedIds.has(facility.id))||legacyFacility;
+      const linkedFacility=facilities.find(facility=>facility.id===facilityId&&(authorizedIds.has(facility.id)||facility.don_user_id===profile.id));
       if(!linkedFacility)throw new Error('This facility DON account is not linked to an active provider partner.');
-      await mutate('orellis_v2_post_shifts',{facility:linkedFacility.id,request});
+      const result=await supabase.rpc('orellis_facility_post_shift_openings',{facility:linkedFacility.id,request});
+      if(result.error?.code==='PGRST202'){
+        const {staff_needed,...legacyRequest}=request;
+        if(staff_needed!==1||request.dates.length>7)throw new Error('Bulk posting is not enabled in the live database yet. Ask your administrator to apply the Facility multi-staff shift posting migration. No openings were posted.');
+        await mutate('orellis_v2_post_shifts',{facility:linkedFacility.id,request:legacyRequest});
+        return;
+      }
+      if(result.error)throw result.error;
+      await refresh();
     },
     managePostedShift: async(id,request)=>{
       if(mode!=='live'||profile?.role!=='facility_don')throw new Error('A signed-in facility DON account is required.');

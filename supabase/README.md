@@ -1,5 +1,21 @@
 # Orellis: existing six-table integration
 
+## Facility multi-staff shift posting
+
+Apply `migrations/20270215000000_facility_multi_staff_shift_posting.sql` to
+enable bulk live posting. From **Facility → Post Shift**, select the number of
+staff per day, choose From and To dates, and toggle any days without coverage
+needs to Skipped. One request inserts one independently claimable opening per
+staff member per selected date. Batches are atomic and limited to a 31-day range,
+20 staff per day, and 100 openings total. Existing role eligibility, contract
+pricing, and notification rules still apply. Edit or cancel acts on one opening.
+
+In staging, post three staff for a range of four upcoming days with one skipped.
+Verify nine distinct opens on the eligible staff feed, none on the skipped day,
+and that a claim removes only one opening and disallows the same clinician from
+claiming an overlapping slot. Check that a manager cannot post to another
+facility and that an invalid date or oversized request publishes nothing.
+
 ## Notification sound choices
 
 Apply `migrations/20270214000000_notification_sound_choices.sql` before publishing

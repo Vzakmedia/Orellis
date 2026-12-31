@@ -39,9 +39,9 @@ test('private facility logos are restricted to an assigned facility folder',()=>
 test('live facility workspace supports selection and separates account identity from facility details',()=>{
  assert.match(backend,/facilityManagers: FacilityManager\[\]/);
  assert.match(backend,/supabase\.from\('facility_managers'\)\.select/);
- assert.match(backend,/postShifts: \(request: PostRequest, facilityId\?: string\)/);
+ assert.match(backend,/postShifts: \(request: PostRequest & \{ staff_needed: number \}, facilityId: string\)/);
  assert.match(app,/Working facility/);
- assert.match(app,/cloud\.postShifts\(request,facility\?\.id\)/);
+ assert.match(app,/cloud\.postShifts\(\{\.\.\.request,staff_needed:Number\(staffNeeded\)\},facility\.id\)/);
  assert.match(app,/FacilityProfileEditor/);
  assert.match(profile,/Facility type/);
  assert.match(profile,/Main facility phone/);
