@@ -39,6 +39,13 @@ It never represents a coordination request as clearance.
 - Clinician Credentials includes private document submission with credential
   type, optional license/certificate number, future expiry, and agency-review
   acknowledgment. Uploads remain PENDING_REVIEW.
+  Apply `20270211000000_credential_submission_types.sql` and
+  `20270212000000_credential_review_statuses.sql` in order to the existing
+  database. The first adds the picker's exact values; the second allows the
+  statuses used by submission and review. Both preserve legacy values and
+  leave existing rows, upload permissions, and evidence requirements unchanged.
+  After applying, use a synthetic provider document to check that the submission
+  enters `PENDING_REVIEW` and an authorized reviewer can record a decision.
 - Providers can request credential review and see their own requests/feedback.
   Screening coordination requests are saved as AWAITING_SERVICE. The accompanying
   acknowledgment only asks the agency to make contact; it is not a legal screening

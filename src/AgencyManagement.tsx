@@ -16,7 +16,9 @@ type Row = Record<string, any>;
 type Section = 'profiles' | 'clients' | 'facilities' | 'shifts' | 'credentials' | 'agency_content';
 type Input = { key: string; label: string; type?: string; required?: boolean; options?: { value: string; label: string }[] };
 const control = 'min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2';
-const action = 'min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 disabled:opacity-60';
+const actionBase = 'min-h-11 rounded-xl border px-4 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2';
+const action = `${actionBase} border-slate-300 bg-white text-navy disabled:opacity-60`;
+const primaryLink = `${actionBase} inline-flex items-center border-navy bg-navy text-white hover:bg-[#173b65]`;
 const sections: { key: Section; title: string; description: string }[] = [
   { key: 'profiles', title: 'Staff & people', description: 'Contact details, titles & W-2 review' },
   { key: 'clients', title: 'Clients & families', description: 'Intake, guardians & care services' },
@@ -392,7 +394,7 @@ export function AgencyDispatchContact() {
     <p className="text-sm leading-7 text-slate-600">For non-emergency staffing and dispatch assistance. Calling opens your device’s phone app; this app cannot confirm connection, response time, or coverage.</p>
     {state === 'loading' ? <p role="status" className="text-sm">Loading published agency contact…</p> : phone ? <>
       <p className="break-words text-base font-semibold">{item?.phone}</p>
-      <a href={`tel:${phone}`} onClick={() => setRequested(true)} className={`${action} inline-flex items-center bg-navy !text-white`}>Open phone app to call agency</a>
+      <a href={`tel:${phone}`} onClick={() => setRequested(true)} className={primaryLink}>Open phone app to call agency</a>
       <p className="text-sm leading-7 text-slate-600">Number from agency-published contact information. If your device cannot place calls, dial the number above on a phone. No patient information is included in this link.</p>
     </> : <p role="status" className="text-sm leading-7 text-amber-950">{state === 'unavailable' ? 'Agency contact could not be loaded. Retry by reopening support or use your care or employment agreement.' : 'No valid agency phone number is published. Ask an administrator to publish the authorized support number under Website & mobile app. Until then, use your care or employment agreement.'}</p>}
     {requested && <p role="status" className="text-sm leading-7">Phone app requested—not confirmation of a connected call. If no dialer opened, dial the displayed number manually.</p>}
@@ -404,7 +406,7 @@ export function MobileWelcome() {
   const cms=usePublicCms(),welcome=cms.documents['app.welcome']&&cmsSection(cms.documents['app.welcome'],'welcome');
   const title=welcome?.fields.title||item?.title;
   if (/^care rooted in community[.!]?\s*$/i.test(title?.trim()??'')) return null;
-  return item||welcome ? <aside className="my-4 space-y-2 rounded-xl border border-[#e3d4a8] bg-[#fcf9ef] p-4"><h2 className="font-serif text-base font-semibold">{title}</h2><p className="whitespace-pre-wrap break-words text-sm leading-6">{welcome?.fields.body||item?.body}</p>{welcome&&<a href={welcome.fields.cta_href||'/workspace'} className={`${action} inline-flex items-center bg-navy !text-white`}>{welcome.fields.cta_label||'Open your workspace'}</a>}{item?.phone && <p className="break-words text-sm">{item.phone}</p>}{item?.email && <p className="break-all text-sm">{item.email}</p>}</aside> : null;
+  return item||welcome ? <aside className="my-4 space-y-2 rounded-xl border border-[#e3d4a8] bg-[#fcf9ef] p-4"><h2 className="font-serif text-base font-semibold">{title}</h2><p className="whitespace-pre-wrap break-words text-sm leading-6">{welcome?.fields.body||item?.body}</p>{welcome&&<a href={welcome.fields.cta_href||'/workspace'} className={primaryLink}>{welcome.fields.cta_label||'Open your workspace'}</a>}{item?.phone && <p className="break-words text-sm">{item.phone}</p>}{item?.email && <p className="break-all text-sm">{item.email}</p>}</aside> : null;
 }
 export function AgencyWebsite() {
   return <PublicWebsite />;
