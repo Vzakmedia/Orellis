@@ -7,6 +7,7 @@ import path from 'node:path'
 import siteConfiguration from './.figma/make/site.json'
 import { renderSeoHead, resolveSeoPage, seoPaths, seoRobots, seoSitemap, siteOrigin } from './src/website/seo'
 import { homepageHero } from './src/website/hero-media'
+import { isWorkspaceLaunch, renderInstalledLaunchBootstrap } from './src/mobile-launch'
 
 
 // Vite config — https://vitejs.dev/config/
@@ -24,7 +25,7 @@ export default defineConfig(({ mode }) => {
 react(),
       tailwindcss(),
       figmaSiteConfiguration(siteConfiguration),
-      orellisSeo(mode === 'production' && siteConfiguration.robots.index === true),
+      orellisSeo(mode === 'production' && siteConfiguration.robots.index === true, mode !== 'mobile'),
       figmaPublicDirSync(),
       figmaErrorOverlayReplay(),
       figmaMissedUpdateReload(),
@@ -53,7 +54,7 @@ react(),
   }
 })
 
-function orellisSeo(indexing: boolean): Plugin {
+function orellisSeo(indexing: boolean, enableInstalledLaunch: boolean): Plugin {
   function withSeo(html: string, pathname: string, search = '', index = indexing) {
     const slot = /<!-- orellis:seo-start -->[\s\S]*?<!-- orellis:seo-end -->/
     if (!slot.test(html)) throw new Error('Missing Orellis SEO slot')
@@ -61,7 +62,10 @@ function orellisSeo(indexing: boolean): Plugin {
     const heroPreload = page.canonical === '/'
       ? `\n    <link rel="preload" as="image" imagesrcset="${homepageHero.srcSet}" imagesizes="${homepageHero.sizes}" fetchpriority="high">`
       : ''
-    return html.replace(slot, () => renderSeoHead(page, index) + heroPreload)
+    const document = html.replace(slot, () => renderSeoHead(page, index) + heroPreload)
+    return enableInstalledLaunch && isWorkspaceLaunch(pathname, search, '')
+      ? document.replace('<div id="root"></div>', () => `<div id="root"></div>${renderInstalledLaunchBootstrap()}`)
+      : document
   }
   return {
     name: 'orellis-seo',

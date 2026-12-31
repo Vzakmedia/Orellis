@@ -9,10 +9,15 @@ let initialized = false;
 let deferredPrompt: InstallPrompt | null = null;
 let installed = false;
 
-function detectInstalled() {
-  return document.documentElement.dataset.orellisNative === 'true' ||
-    window.matchMedia('(display-mode: standalone)').matches ||
+export function isStandaloneWebApp() {
+  // iOS Home Screen apps can report standalone through Navigator rather than
+  // the display-mode query. Do not use appinstalled: that also fires in tabs.
+  return window.matchMedia('(display-mode: standalone)').matches ||
     Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+}
+
+function detectInstalled() {
+  return document.documentElement.dataset.orellisNative === 'true' || isStandaloneWebApp();
 }
 
 export function isAppleMobile() {

@@ -8,6 +8,7 @@ import adminRoleMigration from '../../supabase/migrations/20270129000000_adminis
 import delegatedAdminMigration from '../../supabase/migrations/20270131000000_delegated_admin_rpc_conversion.sql?raw';
 import administratorRoleManagementMigration from '../../supabase/migrations/20270201000000_administrator_onboarding_and_role_management.sql?raw';
 import administratorCompanyStaffMigration from '../../supabase/migrations/20270202000000_administrators_as_company_staff.sql?raw';
+import { credentialFile, submitCredential } from './credential-submission';
 
 export const supabase = createClient(`https://${projectId}.supabase.co`, publicAnonKey, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce', storageKey: 'orellis-auth-session' },
@@ -184,7 +185,8 @@ type Backend = {
   sendMessage: (body: string, kind?: string, metadata?: Record<string, unknown>) => Promise<void>;
   adjustShiftCarePlan: (id: string, tasks: string[], note: string) => Promise<void>;
   acknowledge: (id: string, name: string, image: string) => Promise<void>;
-  uploadCredential: (kind: string, file: File, expiresOn: string, licenseNumber?: string) => Promise<void>; openCredential: (credential: Credential) => Promise<void>;
+  uploadCredential: (kind: string, file: File, expiresOn: string, licenseNumber?: string) => Promise<{ id: string; reviewError: string }>;
+  requestCredentialReview: (id: string) => Promise<void>; openCredential: (credential: Credential) => Promise<void>;
 };
 const Context = createContext<Backend | null>(null);
 export function useBackend() { const value = useContext(Context); if (!value) throw new Error('Missing Orellis backend provider'); return value; }
@@ -501,18 +503,47 @@ export function BackendProvider({ children }: { children: ReactNode }) {
     if (pending.current || activeFlush.current || draft.current.start && !draft.current.end) throw new Error('Finish your active visit before switching.');
     setSelectedShiftId(id);
   }
+  async function requestCredentialReview(id: string) {
+    const result = await supabase.rpc('orellis_request_verification', { request_kind: 'CREDENTIAL_REVIEW', credential: id });
+    if (result.error?.code === 'PGRST202') throw new Error('Credential review is not configured. Ask your agency administrator to check the verification setup.');
+    if (result.error) throw result.error;
+  }
   async function uploadCredential(kind: string, file: File, expiresOn: string, licenseNumber?: string) {
-    if (!profile || !['caregiver_cna', 'clinician_rn'].includes(profile.role)) throw new Error('Clinician authentication required.');
-    if (!['application/pdf', 'image/jpeg', 'image/png'].includes(file.type) || !file.size || file.size > 10485760) throw new Error('Choose a PDF, JPG, or PNG up to 10 MB.');
-    if (expiresOn <= new Date().toISOString().slice(0, 10)) throw new Error('Expiration must be in the future.');
+    if (!session || !profile || !['caregiver_cna', 'clinician_rn'].includes(profile.role)) throw new Error('Sign in with your care provider account to submit credentials.');
+    if (uploading.current) throw new Error('Wait for your current credential submission to finish.');
+    const name = kind.trim();
+    if (name.length < 2 || name.length > 150) throw new Error('Enter a credential name between 2 and 150 characters.');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(expiresOn) || expiresOn <= new Date().toISOString().slice(0, 10)) throw new Error('Expiration must be in the future.');
     uploading.current = true;
-    const path = `${session!.user.id}/${crypto.randomUUID()}.${file.type === 'application/pdf' ? 'pdf' : file.type === 'image/png' ? 'png' : 'jpg'}`;
     try {
-      const upload = await supabase.storage.from('staff-credentials').upload(path, file, { contentType: file.type });
-      if (upload.error) throw upload.error;
-      const row = await supabase.from('credentials').insert({ staff_id: profile.id, credential_type: kind, license_number: licenseNumber?.trim() || null, expires_at: expiresOn, file_url: path, status: 'PENDING_REVIEW', verified_by: null });
-      if (row.error) { await supabase.storage.from('staff-credentials').remove([path]); throw row.error; }
-      await refresh(); announce('Credential uploaded', 'Private document pending agency review.');
+      const { contentType, extension } = await credentialFile(file);
+      if (typeof crypto.randomUUID !== 'function') throw new Error('Open Orellis over HTTPS or in the installed app to upload credentials.');
+      const id = crypto.randomUUID();
+      const path = `${session.user.id}/${id}.${extension}`;
+      const storage = supabase.storage.from('staff-credentials');
+      const values = { id, staff_id: profile.id, credential_type: name, license_number: licenseNumber?.trim() || null, expires_at: expiresOn, file_url: path, status: 'PENDING_REVIEW', verified_by: null };
+      const result = await submitCredential({
+        upload: async () => {
+          const upload = await storage.upload(path, file, { contentType });
+          if (upload.error) throw upload.error;
+        },
+        save: async () => {
+          const row = await supabase.from('credentials').insert(values);
+          if (row.error) throw row.error;
+          return id;
+        },
+        cleanup: () => storage.remove([path]),
+        request: requestCredentialReview,
+      });
+      if (identity.current === session.user.id) {
+        setCredentials(current => current.some(item => item.id === id) ? current : [{
+          id, staff_id: profile.id, kind: name, file_name: `${id}.${extension}`, file_path: path,
+          expires_on: expiresOn, status: 'pending_review', created_at: new Date().toISOString(),
+          license_number: values.license_number, verified_by: null,
+        }, ...current]);
+        void refresh().catch(() => {});
+      }
+      return result;
     } finally { uploading.current = false; }
   }
   async function openCredential(c: Credential) {
@@ -548,7 +579,7 @@ export function BackendProvider({ children }: { children: ReactNode }) {
     sendMessage: async () => { throw new Error('Secure care messaging is not available for this account. Contact your agency directly; no message was sent.'); },
     adjustShiftCarePlan,
     acknowledge: (id, name, image) => mutate('orellis_v2_acknowledge', { target: id, signer: name, image }),
-    uploadCredential, openCredential };
+    uploadCredential, requestCredentialReview, openCredential };
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 export function downloadMigration() {

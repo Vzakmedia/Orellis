@@ -170,16 +170,41 @@ test('login keeps workspace actions and agency announcements without a demo entr
   './AppIcon':loadTsx('../src/AppIcon.tsx'),
   './BrandMark':{AnimatedBrandMark:()=>null},
   './lib/backend':{useBackend:()=>({})},
+  './lib/pwa-install':{isStandaloneWebApp:()=>false},
   './login-motion.css':{},
  });
  const markup=renderToStaticMarkup(createElement(PublicLogin,{onIntroduction:()=>{},installation:createElement('p',null,'Installation instructions'),announcement:createElement('p',null,'Agency notice')}));
- assert.match(markup,/<div class="mt-3 flex items-stretch gap-2"><button [^>]*>Back to introduction<\/button><button [^>]*aria-expanded="false"[^>]*>Add Orellis to your home screen<\/button><\/div>/);
- assert.match(markup,/<div id="[^"]*-installation" hidden=""><p>Installation instructions<\/p><\/div>/);
+ assert.match(markup,/<div class="mt-3 flex items-stretch gap-2"><button [^>]*>Back to introduction<\/button><button [^>]*aria-haspopup="dialog"[^>]*>Install web app<\/button><\/div>/);
+ assert.match(markup,/<dialog [^>]*aria-label="Install the Orellis web app"[^>]*>[\s\S]*<p>Installation instructions<\/p><\/dialog>/);
+ assert.doesNotMatch(markup,/<dialog\b[^>]*\sopen(?:=|[\s>])/);
+ const login=fs.readFileSync(new URL('../src/PublicLogin.tsx',import.meta.url),'utf8');
+ assert.match(login,/showModal\(\);\s*installClose\.current\?\.focus/);
+ assert.match(login,/onClose=\{\(\)=>installTrigger\.current\?\.focus/);
  assert.doesNotMatch(markup,/Care rooted in community|Manage a staffing agency|Explore demo accounts|See Orellis in action/);
  const app=fs.readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
  assert.match(markup,/Agency notice/);
  assert.doesNotMatch(markup,/\/website#technology|View sample workspaces|Fictional data only/);
  assert.match(app,/<PublicLogin announcement=\{<MobileWelcome \/>\} installation=\{<InstallBanner \/>\}/);
+});
+test('web app install dialog content exposes platform steps and only offers a supported prompt',()=>{
+ const renderInstall=(prompt,installed=false,apple=false)=>{
+  const {InstallBanner}=loadTsx('../src/WebAppInstall.tsx',{
+   './AppIcon':loadTsx('../src/AppIcon.tsx'),
+   './lib/pwa-install':{getPwaInstallState:()=>({prompt,installed}),isAppleMobile:()=>apple},
+   './website/seo':{siteOrigin:'https://www.orellis.org'},
+  });
+  return renderToStaticMarkup(createElement(InstallBanner));
+ };
+ const manual=renderInstall(null);
+ assert.match(manual,/Install the Orellis web app/);
+ assert.match(manual,/Computer installation steps/);
+ assert.match(manual,/iPhone \/ iPad/);
+ assert.match(manual,/Android/);
+ assert.doesNotMatch(manual,/Install on this device/);
+ assert.match(renderInstall({}),/Install on this device/);
+ const safari=renderInstall(null,false,true);
+ assert.match(safari,/Share, then Add to Home Screen/);
+ assert.match(renderInstall(null,true),/Orellis is installed on this device/);
 });
 test('Technology renders a live headline and separately layered photos and device mockups',()=>{
  for(const file of ['stage-team','stage-sign-in','stage-laptop','stage-phone','stage-plinths']){

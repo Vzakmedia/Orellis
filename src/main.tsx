@@ -11,16 +11,18 @@ import { isPublicNotFound, isRootSignInCallback, renderSeoHead, resolveSeoPage, 
 import { PublicNotFound } from './website/PublicNotFound'
 import { LegalPage } from './website/LegalPage'
 import { AppErrorBoundary } from './AppResilience'
-import { initializePwaInstall } from './lib/pwa-install'
+import { initializePwaInstall, isStandaloneWebApp } from './lib/pwa-install'
 import { AnimatedBrandMark } from './BrandMark'
-import { mobileLaunchLayout, mobileLaunchMessage, mobileLaunchName, mobileLaunchStatus } from './mobile-launch'
+import { isWorkspaceLaunch, mobileLaunchHold, mobileLaunchLayout, mobileLaunchMessage, mobileLaunchName, mobileLaunchStatus } from './mobile-launch'
 
 const nativeApp = import.meta.env.MODE === 'mobile'
-const WorkspaceEntry = nativeApp ? lazy(async () => {
+const installedWorkspaceLaunch = !nativeApp && isWorkspaceLaunch(location.pathname, location.search, location.hash) && isStandaloneWebApp()
+const brandedLaunch = nativeApp || installedWorkspaceLaunch
+const WorkspaceEntry = brandedLaunch ? lazy(async () => {
   const entry = import('./WorkspaceEntry')
-  if (pathname === '/workspace' && !search && !hash && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (isWorkspaceLaunch(pathname, search, hash) && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     // Let the first animated screen paint while the workspace chunk loads.
-    const [ready] = await Promise.all([entry, new Promise(resolve => window.setTimeout(resolve, 950))])
+    const [ready] = await Promise.all([entry, new Promise(resolve => window.setTimeout(resolve, mobileLaunchHold))])
     return ready
   }
   return entry
@@ -29,7 +31,7 @@ const AgencyDemo = lazy(() => import('./AgencyDemo').then(module => ({ default: 
 const GustoCallback = lazy(() => import('./GustoCallback').then(module => ({ default: module.GustoCallback })))
 
 function RouteLoading() {
-  if (nativeApp) return <main className={mobileLaunchLayout} data-native-launch="animated">
+  if (brandedLaunch) return <main className={mobileLaunchLayout} {...(nativeApp ? { 'data-native-launch': 'animated' } : { 'data-installed-launch': 'animated' })}>
     <div className="w-full max-w-sm">
       <div className="mb-5 flex justify-center"><AnimatedBrandMark size={160} /></div>
       <p className={mobileLaunchName}>Orellis Care Partners</p>

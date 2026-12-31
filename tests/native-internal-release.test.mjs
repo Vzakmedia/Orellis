@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { runInNewContext } from 'node:vm';
+import { isWorkspaceLaunch, renderInstalledLaunchBootstrap } from '../src/mobile-launch.ts';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
@@ -29,14 +31,42 @@ test('iOS uses an opaque 1024-pixel launcher icon', () => {
   assert.equal(image.includes(Buffer.from('tRNS')), false);
 });
 
-test('the app startup animation is gated by the mobile build mode', () => {
+test('the shared launch animation is gated to native builds and standalone workspace opens', () => {
   const entry = read('src/main.tsx');
   const prepare = read('scripts/prepare-distribution.mjs');
   assert.match(entry, /import\.meta\.env\.MODE === 'mobile'/);
-  assert.match(entry, /if \(nativeApp\) return[\s\S]*data-native-launch="animated"[\s\S]*<AnimatedBrandMark/);
+  assert.match(entry, /installedWorkspaceLaunch = !nativeApp && isWorkspaceLaunch\(.+?\) && isStandaloneWebApp\(\)/);
+  assert.match(entry, /if \(brandedLaunch\) return[\s\S]*'data-native-launch': 'animated'[\s\S]*<AnimatedBrandMark/);
   assert.match(entry, /!matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches/);
   assert.match(prepare, /mode: target === 'mobile' \? 'mobile' : 'production'/);
-  assert.match(prepare, /data-native-launch="static"/);
+  assert.match(prepare, /renderStaticMobileLaunch\('native'\)/);
+});
+
+test('the static launch appears before React on standalone startup only', () => {
+  const html = renderInstalledLaunchBootstrap();
+  assert.match(html, /<template id="orellis-installed-launch">/);
+  const inline = html.match(/<script>([\s\S]+?)<\/script>/)[1];
+  const check = ({ display = false, ios = false, search = '', hash = '' } = {}) => {
+    const marker = {};
+    let appended = false;
+    runInNewContext(inline, {
+      matchMedia: () => ({ matches: display }),
+      navigator: { standalone: ios },
+      location: { search, hash },
+      document: { getElementById: id => id === 'root'
+        ? { append(element) { assert.equal(element, marker); appended = true; } }
+        : { content: { cloneNode() { return marker; } } } },
+    });
+    return appended;
+  };
+  assert.equal(check(), false);
+  assert.equal(check({ display: true }), true);
+  assert.equal(check({ ios: true }), true);
+  assert.equal(check({ display: true, search: '?code=example' }), false);
+  assert.equal(check({ ios: true, hash: '#access_token=example' }), false);
+  assert.equal(isWorkspaceLaunch('/workspace/', '', ''), true);
+  assert.equal(isWorkspaceLaunch('/website', '', ''), false);
+  assert.equal(isWorkspaceLaunch('/auth/complete', '', ''), false);
 });
 
 test('store commands package locally without upload and reject unsigned Android output', () => {
