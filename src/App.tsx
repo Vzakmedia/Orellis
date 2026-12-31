@@ -13,6 +13,7 @@ import { AdminPublishing } from './AdminPublishing';
 import { AdminMessages } from './AdminMessages';
 import { CareCoordinatorInbox } from './CareCoordinatorInbox';
 import { listControl, PagedRecords, RecordDisclosure } from './PagedRecords';
+import { createNotificationSoundTracker, notificationTones, playNotificationTone, unlockNotificationAudio, type NotificationTone, type SoundChoice, type SoundChoices } from './lib/notification-audio';
 import { AdminReadiness } from './AdminReadiness';
 import { AdminSqlSetup } from './AdminSqlSetup';
 import { PayrollExport } from './PayrollExport';
@@ -423,6 +424,18 @@ const notificationCategoryLabels:Record<NotificationCategory,string>={
   GENERAL:'General updates',ACCOUNT:'Account & security',SCHEDULE:'Schedule & shifts',CARE:'Care coordination',
   CREDENTIAL:'Credentials',PAYROLL:'Pay & timecards',OPERATIONS:'Agency operations',
 };
+function NotificationTonePicker({label,value,shift=false,disabled,onChange,onPreview}:{label:string;value:SoundChoice;shift?:boolean;disabled:boolean;onChange:(value:SoundChoice)=>void;onPreview:(tone:NotificationTone)=>void}){
+  const selected=value==='DEFAULT'?(shift?'SIGNATURE':'CLASSIC'):value;
+  return <div className="flex flex-wrap items-end gap-2">
+    <label className="grid min-w-0 flex-1 gap-1.5 text-sm font-semibold">{label}
+      <select value={shift?value:selected} disabled={disabled} onChange={event=>onChange(event.target.value as SoundChoice)} className={`${listControl} w-full`}>
+        {shift&&<><option value="DEFAULT">Follow schedule · Orellis Signature</option><option value="OFF">Silent</option></>}
+        {notificationTones.map(tone=><option key={tone.id} value={tone.id}>{tone.label}</option>)}
+      </select>
+    </label>
+    <button type="button" disabled={selected==='OFF'} aria-label={`Preview ${label.toLowerCase()}`} className={`${listControl} font-semibold enabled:hover:bg-slate-50`} onClick={()=>{if(selected!=='OFF')onPreview(selected);}}>Preview</button>
+  </div>;
+}
 function NotificationCenter({name,badge,audience,viewKey,activeContext,onBeforeOpen,onNotificationAction}:{name:string;badge:string;audience:SupportRole;viewKey:string;activeContext?:string;onBeforeOpen?:()=>void;onNotificationAction:(kind:string)=>void}){
   const [open, setOpen] = useState(false);
   const [onlyUnread, setOnlyUnread] = useState(false);
@@ -433,7 +446,11 @@ function NotificationCenter({name,badge,audience,viewKey,activeContext,onBeforeO
   const [stream,setStream]=useState<'WORKSPACE'|'GENERAL'>('WORKSPACE');
   const [settings,setSettings]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
   const [generalTitle,setGeneralTitle]=useState('');
-  const previousUnread=useRef(-1);
+  const [soundChoices,setSoundChoices]=useState<SoundChoices>({});
+  const [soundSetup,setSoundSetup]=useState(false),[audioReady,setAudioReady]=useState(false);
+  const soundRevision=useRef(0);
+  const muteNextNotificationPoll=useRef(false);
+  const hasShiftTone=audience==='rn'||audience==='cna';
   const demoItems=notificationItems(audience),readIds=readMap[audience]||[];
   const items=live?liveItems.map(item=>({id:item.id,kind:item.kind,title:item.title,time:new Date(item.scheduled_for).toLocaleString(),action:item.action_path==='/admin'?'Open administration':'Open secure workspace',icon:item.kind==='CREDENTIAL'?'Credentials':item.kind==='RN_VISIT'?'Shifts':item.kind.includes('CLOCK_IN')?'pin':item.kind.includes('CLOCK_OUT')?'check':item.kind.includes('CALLOUT')||item.kind==='UNCOVERED_SHIFT'?'alert':item.kind==='NEW_SHIFT'?'bolt':item.stream==='GENERAL'?'Home':'bell',read:item.read,stream:item.stream,category:item.category})):demoItems.map(item=>({...item,read:readIds.includes(item.id)}));
   const unread=items.filter(item=>!item.read).length;
@@ -444,26 +461,64 @@ function NotificationCenter({name,badge,audience,viewKey,activeContext,onBeforeO
   useEffect(() => { const update = (event: Event) => { const { key, value } = (event as CustomEvent).detail; if (key === 'orellis-notification-read') setReadMap(value); }; window.addEventListener('orellis-workspace-update', update); return () => window.removeEventListener('orellis-workspace-update', update); }, []);
   useEffect(()=>{
     if(!live||!cloud.profile)return;
-    let active=true;
-    const load=async()=>{const result=await supabase.rpc('orellis_notification_workspace',{active_context:activeContext||null});if(active&&!result.error){setLiveItems(result.data.notifications||[]);setPreferences(result.data.preferences||[]);}};
+    let active=true,sequence=0;
+    const trackSound=createNotificationSoundTracker();
+    const load=async()=>{
+      const request=++sequence, revision=soundRevision.current;
+      const [result, sounds]=await Promise.all([
+        supabase.rpc('orellis_notification_workspace',{active_context:activeContext||null}),
+        supabase.rpc('orellis_notification_sound_settings'),
+      ]);
+      if(!active||request!==sequence||revision!==soundRevision.current||result.error)return;
+      const notifications:LiveNotification[]=result.data.notifications||[];
+      const prefs:NotificationPreference[]=result.data.preferences||[];
+      const tones:SoundChoices=sounds.error?{}:sounds.data||{};
+      setLiveItems(notifications);setPreferences(prefs);setSoundChoices(tones);setSoundSetup(!sounds.error);
+      const tone=trackSound(notifications,prefs,tones);
+      const quiet= muteNextNotificationPoll.current || (sounds.error && sounds.error.code!=='PGRST202');
+      muteNextNotificationPoll.current=false;
+      if(tone&&!quiet&&!document.hidden)playNotificationTone(tone);
+    };
     void load();
     const channel=supabase.channel(`orellis-notifications-${cloud.profile.id}`).on('postgres_changes',{event:'*',schema:'public',table:'orellis_notifications',filter:`profile_id=eq.${cloud.profile.id}`},()=>{void load();}).subscribe();
     const visible=()=>{if(!document.hidden)void load();};document.addEventListener('visibilitychange',visible);
     const timer=window.setInterval(visible,60000);
     return()=>{active=false;window.clearInterval(timer);document.removeEventListener('visibilitychange',visible);void supabase.removeChannel(channel);};
   },[live,cloud.profile?.id,activeContext]);
+  const enabledAudio=live&&(preferences.some(preference=>preference.sound_enabled)
+    || (hasShiftTone&&soundChoices.NEW_SHIFT&&soundChoices.NEW_SHIFT!=='OFF'&&soundChoices.NEW_SHIFT!=='DEFAULT'));
   useEffect(()=>{
-    if(!live){previousUnread.current=unread;return;}
-    const soundEnabled=items.some(item=>!item.read&&preferences.some(preference=>preference.category===item.category&&preference.sound_enabled));
-    if(soundEnabled&&unread>previousUnread.current&&previousUnread.current>=0){
-      try{const Audio=window.AudioContext||(window as typeof window&{webkitAudioContext:typeof AudioContext}).webkitAudioContext;const context=new Audio();const oscillator=context.createOscillator(),gain=context.createGain();oscillator.frequency.value=880;gain.gain.setValueAtTime(.0001,context.currentTime);gain.gain.exponentialRampToValueAtTime(.12,context.currentTime+.01);gain.gain.exponentialRampToValueAtTime(.0001,context.currentTime+.18);oscillator.connect(gain).connect(context.destination);oscillator.start();oscillator.stop(context.currentTime+.2);oscillator.onended=()=>void context.close();}catch{/* Browser blocked sound; the visual notification remains available. */}
-    }
-    previousUnread.current=unread;
-  },[live,preferences,unread,items]);
+    if(!enabledAudio)return;
+    let active=true;
+    const activate=()=>{void unlockNotificationAudio().then(ready=>{if(active&&ready)setAudioReady(true);});};
+    document.addEventListener('click',activate);
+    document.addEventListener('keydown',activate);
+    return()=>{active=false;document.removeEventListener('click',activate);document.removeEventListener('keydown',activate);};
+  },[enabledAudio]);
+  async function previewTone(tone:NotificationTone){
+    setError('');setNotice('');
+    const ready=await unlockNotificationAudio();
+    setAudioReady(ready);
+    if(!ready||!playNotificationTone(tone,true))setError('This browser could not play audio. Check your device volume and tap Preview again.');
+  }
+  async function saveTone(eventKey:string,tone:SoundChoice){
+    if(busy)return;
+    if(!live){setSoundChoices(choices=>({...choices,[eventKey]:tone}));setNotice('Preview choice updated for this demo session.');return;}
+    soundRevision.current++;
+    if(tone!=='OFF')void unlockNotificationAudio().then(setAudioReady);
+    setBusy(true);setError('');setNotice('');
+    const result=await supabase.rpc('orellis_notification_sound_settings',{sound_event:eventKey,selected_tone:tone});
+    soundRevision.current++;
+    if(result.error)setError(result.error.code==='PGRST202'?'Sound choices are not set up yet. Ask your administrator to apply the notification sound update.':'That sound choice could not be saved.');
+    else{setSoundChoices(result.data||{});setSoundSetup(true);setNotice('Notification sound saved to your account.');}
+    setBusy(false);
+  }
   async function savePreference(preference:NotificationPreference,changes:Partial<NotificationPreference>){
-    const next={...preference,...changes};setBusy(true);setError('');setNotice('');
+    const next={...preference,...changes};soundRevision.current++;setBusy(true);setError('');setNotice('');
+    if(changes.sound_enabled)void unlockNotificationAudio().then(setAudioReady);
     const result=await supabase.rpc('orellis_save_notification_preference',{notification_category:next.category,show_in_app:next.in_app_enabled,play_sound:next.sound_enabled});
-    if(result.error)setError('That notification preference could not be saved.');else{setPreferences(current=>current.map(item=>item.category===next.category?next:item));setNotice(`${notificationCategoryLabels[next.category]} settings saved.`);}
+    soundRevision.current++;
+    if(result.error)setError('That notification preference could not be saved.');else{if(changes.in_app_enabled!==undefined)muteNextNotificationPoll.current=true;setPreferences(current=>current.map(item=>item.category===next.category?next:item));setNotice(`${notificationCategoryLabels[next.category]} settings saved.`);}
     setBusy(false);
   }
   async function publishGeneralUpdate(){
@@ -486,13 +541,25 @@ function NotificationCenter({name,badge,audience,viewKey,activeContext,onBeforeO
   return <><button onClick={() => {onBeforeOpen?.();setOpen(!open);}} aria-label={`Notification center, ${unread} unread`} aria-expanded={open} className={`relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${focus}`}><Icon name="bell" />{unread > 0 && <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-xs font-bold leading-4 text-navy">{unread}</span>}</button>
     {open && <Sheet title="Your notifications" close={() => setOpen(false)}><div className="space-y-4"><div><p className="text-sm font-semibold">{name} · {badge}</p><p className="mt-2 text-sm leading-6 text-slate-600">{live ? 'Operational notices stay in the related account and dashboard. Agency and app announcements remain in the central General updates stream.' : 'Representative demo notifications, not live care, dispatch, or payroll alerts.'}</p></div>
       <div className="grid grid-cols-2 gap-2" role="tablist" aria-label="Notification streams">{([['WORKSPACE','This dashboard'],['GENERAL','General updates']] as const).map(([value,label])=><button key={value} role="tab" aria-selected={stream===value} onClick={()=>{setStream(value);setSettings(false);}} className={`min-h-12 rounded-xl border px-3 text-sm font-semibold ${focus} ${stream===value?'border-navy bg-navy text-white':'border-slate-200 bg-white'}`}>{label}{streamUnread(value)>0?` (${streamUnread(value)})`:''}</button>)}</div>
-      {live&&<button onClick={()=>setSettings(value=>!value)} aria-expanded={settings} className={`flex min-h-11 w-full items-center justify-between rounded-xl border border-slate-200 px-4 text-sm font-semibold ${focus}`}>Notification settings<Icon name="chevron" className="!h-4 !w-4"/></button>}
-      {settings&&<section className="space-y-3 rounded-2xl bg-slate-50 p-4"><div><h3 className="text-sm font-semibold">Settings for this account</h3><p className="mt-1 text-sm leading-6 text-slate-600">Choose which functional updates appear and which may play a sound. General updates always remain available centrally. Email consent is managed separately in your account profile.</p></div>{preferences.map(preference=><div key={preference.category} className="space-y-2 rounded-xl border border-slate-200 bg-white p-3"><p className="text-sm font-semibold">{notificationCategoryLabels[preference.category]}</p><label className="flex min-h-9 items-center gap-3 text-sm"><input type="checkbox" disabled={busy||preference.category==='GENERAL'} checked={preference.in_app_enabled} onChange={event=>void savePreference(preference,{in_app_enabled:event.target.checked})} className="h-5 w-5 accent-navy"/><span>Show in notification center</span></label><label className="flex min-h-9 items-center gap-3 text-sm"><input type="checkbox" disabled={busy} checked={preference.sound_enabled} onChange={event=>void savePreference(preference,{sound_enabled:event.target.checked})} className="h-5 w-5 accent-navy"/><span>Play a sound for new notices</span></label></div>)}
-        {audience==='admin'&&<div className="space-y-3 border-t border-slate-200 pt-4"><h3 className="text-sm font-semibold">Publish a central update</h3><p className="text-sm leading-6 text-slate-600">Send one general app or agency message to active accounts. Never include names, schedules, facility details, medical information, or other private data.</p><textarea value={generalTitle} onChange={event=>setGeneralTitle(event.target.value)} minLength={10} maxLength={180} rows={3} className={field} placeholder="Example: A new app update is available. Sign in to review what changed."/><Button disabled={busy||generalTitle.trim().length<10} onClick={()=>void publishGeneralUpdate()}>{busy?'Publishing…':'Publish general update'}</Button></div>}
+      <button onClick={()=>setSettings(value=>!value)} aria-expanded={settings} className={`flex min-h-11 w-full items-center justify-between rounded-xl border border-slate-200 px-4 text-sm font-semibold ${focus}`}>Notification settings<Icon name="chevron" className="!h-4 !w-4"/></button>
+      {settings&&<section className="space-y-3 rounded-2xl bg-slate-50 p-4"><div><h3 className="text-base font-semibold">Notification sounds</h3><p className="mt-1 text-sm leading-6 text-slate-600">Choose a sound for each notification category. Sound plays only while Orellis is open and visible, after you interact with the app. Email preferences are separate.</p>{!audioReady&&<p className="mt-2 text-sm text-slate-700">Tap Preview to hear a sound and enable audio for this session.</p>}</div>
+        {live&&!soundSetup&&<p className="text-sm text-slate-700">Sound choices can be previewed. Saving custom sounds requires the notification sound update.</p>}
+        {!live&&<p className="text-sm text-slate-700">Demo settings preview sounds only. This does not change an account or deliver live alerts.</p>}
+        {hasShiftTone&&<div className="space-y-3 rounded-xl border border-[#ddcd9b] bg-[#fcf9ef] p-3"><div><p className="text-sm font-semibold">New available shifts</p><p className="mt-1 text-sm leading-6 text-slate-700">New openings use the Orellis Signature chime when schedule sounds are on. Select a specific sound to alert separately, or choose Silent. Schedule notices must still be visible for the alert to arrive.</p></div><NotificationTonePicker label="Available shift sound" value={soundChoices.NEW_SHIFT||'DEFAULT'} shift disabled={busy||(live&&!soundSetup)} onChange={value=>void saveTone('NEW_SHIFT',value)} onPreview={tone=>void previewTone(tone)}/></div>}
+        {!live&&[...new Set(demoItems.map(item=>item.category))].map(category=><NotificationTonePicker key={category} label={`${notificationCategoryLabels[category]} sound`} value={soundChoices[category]||'DEFAULT'} disabled={false} onChange={value=>void saveTone(category,value)} onPreview={tone=>void previewTone(tone)}/>)}
+        {preferences.map(preference=><div key={preference.category} className="space-y-2 rounded-xl border border-slate-200 bg-white p-3"><p className="text-sm font-semibold">{notificationCategoryLabels[preference.category]}</p><label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" disabled={busy||preference.category==='GENERAL'} checked={preference.in_app_enabled} onChange={event=>void savePreference(preference,{in_app_enabled:event.target.checked})} className="h-5 w-5 accent-navy"/><span>Show in notification center</span></label><label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" disabled={busy} checked={preference.sound_enabled} onChange={event=>void savePreference(preference,{sound_enabled:event.target.checked})} className="h-5 w-5 accent-navy"/><span>Play a sound for new notices</span></label><NotificationTonePicker label={`${notificationCategoryLabels[preference.category]} sound`} value={soundChoices[preference.category]||'DEFAULT'} disabled={busy||!soundSetup} onChange={value=>void saveTone(preference.category,value)} onPreview={tone=>void previewTone(tone)}/></div>)}
+        {live&&audience==='admin'&&<div className="space-y-3 border-t border-slate-200 pt-4"><h3 className="text-sm font-semibold">Publish a central update</h3><p className="text-sm leading-6 text-slate-600">Send one general app or agency message to active accounts. Never include names, schedules, facility details, medical information, or other private data.</p><textarea value={generalTitle} onChange={event=>setGeneralTitle(event.target.value)} minLength={10} maxLength={180} rows={3} className={field} placeholder="Example: A new app update is available. Sign in to review what changed."/><Button disabled={busy||generalTitle.trim().length<10} onClick={()=>void publishGeneralUpdate()}>{busy?'Publishing…':'Publish general update'}</Button></div>}
       </section>}
       {error&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-sm leading-6 text-red-800">{error}</p>}{notice&&<p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm leading-6 text-emerald-900">{notice}</p>}
       {!settings&&<><div className="flex items-center justify-between gap-3"><button aria-pressed={onlyUnread} onClick={() => setOnlyUnread(!onlyUnread)} className={`min-h-12 rounded-lg border px-3 text-sm ${focus} ${onlyUnread ? 'border-navy bg-navy text-white' : 'border-slate-200'}`}>{onlyUnread ? 'Unread only' : 'All notifications'} ({streamUnread(stream)})</button><button disabled={!streamUnread(stream)} onClick={()=>{void markAllRead();}} className={`min-h-12 text-sm font-semibold underline decoration-gold underline-offset-4 disabled:text-slate-600 ${focus}`}>Mark all read</button></div>
-      <PagedRecords key={`${stream}:${onlyUnread}`} items={visibleItems} label="notifications">{page => <div className="space-y-3">{page.map(item=><article key={item.id} className={`rounded-2xl border p-4 ${item.read?'border-slate-200 bg-white':'border-[#dfcf9b] bg-[#fcf9ef]'}`}><div className="mb-3 flex items-center justify-between gap-2"><span className="rounded-lg bg-white p-2 text-[#826214]"><Icon name={item.icon}/></span><div className="flex gap-2"><Badge kind="green">{notificationCategoryLabels[item.category]}</Badge><Badge kind={item.read?'green':'gold'}>{item.read?'Read':'New'}</Badge></div></div><p className="text-sm font-medium leading-6">{item.title}</p><p className="mt-2 text-sm text-slate-600">{item.time}</p><div className="mt-3 flex flex-wrap items-center justify-between gap-2"><button onClick={()=>{void markRead(item.id);setOpen(false);onNotificationAction(item.kind);}} className={`flex min-h-12 items-center gap-1 text-sm font-semibold ${focus}`}>{item.action}<Icon name="arrow" className="!h-4 !w-4"/></button>{!item.read&&<button onClick={()=>{void markRead(item.id);}} className={`min-h-12 text-sm underline ${focus}`}>Mark read</button>}</div></article>)}</div>}</PagedRecords>
+      <PagedRecords key={`${stream}:${onlyUnread}`} items={visibleItems} label="notifications">{page => <div className="space-y-3">{page.map(item=>{
+        const shiftAlert=item.kind==='NEW_SHIFT'||(hasShiftTone&&!live&&item.kind==='shift');
+        return <article key={item.id} className={`rounded-2xl border p-4 ${shiftAlert?'border-[#ceae60] bg-[#fcf9ef]':item.read?'border-slate-200 bg-white':'border-[#dfcf9b] bg-[#fcf9ef]'}`}>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><span className={`rounded-lg p-2 ${shiftAlert?'bg-navy text-[#f7db8b]':'bg-white text-[#826214]'}`}><Icon name={item.icon}/></span><div className="flex flex-wrap gap-2"><Badge kind={shiftAlert?'gold':'green'}>{shiftAlert?'Available shift':notificationCategoryLabels[item.category]}</Badge><Badge kind={item.read?'green':'gold'}>{item.read?'Read':'New'}</Badge></div></div>
+          <p className="text-sm font-semibold leading-6">{item.title}</p><p className="mt-2 text-sm text-slate-600">{item.time}</p>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2"><button onClick={()=>{void markRead(item.id);setOpen(false);onNotificationAction(item.kind);}} className={`flex min-h-12 items-center gap-2 rounded-lg text-sm font-semibold ${shiftAlert?'bg-navy px-4 text-white hover:bg-[#173b65]':''} ${focus}`}>{shiftAlert?'View available shifts':item.action}<Icon name="arrow" className="!h-4 !w-4"/></button>{!item.read&&<button onClick={()=>{void markRead(item.id);}} className={`min-h-12 text-sm underline ${focus}`}>Mark read</button>}</div>
+        </article>;
+      })}</div>}</PagedRecords>
       {!visibleItems.length?<p role="status" className="rounded-xl bg-slate-50 p-5 text-center text-sm">You’re all caught up in this stream.</p>:null}</>}
     </div></Sheet>}
   </>;
@@ -1742,7 +1809,8 @@ function OrellisWorkspace() {
   const calendarStart=new Date(scheduleMonth);calendarStart.setDate(1-((calendarStart.getDay()+6)%7));
   const calendarDays=Array.from({length:42},(_,index)=>shiftedDate(calendarStart,index));
   const scheduleDayShifts=confirmedShifts.filter(shift=>(live?marylandDateKey(shift.date):dateKey(shift.date))===scheduleDate);
-  const resetShiftFilters = () => { setFilter('All'); setCity('All locations'); setRegion('All regions'); setCounty('All counties'); toast('Filters reset', 'Showing all locations and shift types in this view.'); };
+  const clearShiftFilters = () => { setFilter('All'); setCity('All locations'); setRegion('All regions'); setCounty('All counties'); };
+  const resetShiftFilters = () => { clearShiftFilters(); toast('Filters reset', 'Showing all locations and shift types in this view.'); };
   const navigate = (next: Tab) => { setTab(next); if (next === 'Shifts' && tab === 'Home') { setCity('All locations'); setRegion('All regions'); setCounty('All counties'); } setModal(!live && next === 'EVV' && !visit.start && !visit.gps ? 'GPS Permission & Geofence Check' : ''); };
   const start = () => { navigate('EVV'); if (!live && !visit.start) setModal('GPS Permission & Geofence Check'); };
   async function startLiveVisit(){
@@ -1810,7 +1878,7 @@ function OrellisWorkspace() {
     <div className={mobileFrame}>
       {stage === 'app' && <>
         <WorkspaceNavigation items={(['Home','Shifts','EVV','Credentials','Profile'] as Tab[]).map(t=>({value:t,label:t==='EVV'?'Clock-in & documentation':t==='Home'?'Overview':t,icon:t}))} active={tab} onNavigate={navigate} name={p.name} role={role==='rn'?'Nursing workspace':'Care professional workspace'} onSupport={()=>setModal('Bowie dispatch')} onExit={()=>{void exit();}}/>
-        <RoleHeader name={p.name} badge={p.role} audience={role} viewKey={tab} onSwitch={() => { void exit(); }} onDispatch={() => setModal('Bowie dispatch')} onDismissPanel={() => setModal('')} onNotificationAction={kind => { if (kind === 'shift'||/SHIFT|CLOCK/.test(kind)) { setSchedule(false); setFilter(kind==='NEW_SHIFT'?'Urgent':'All'); navigate('Shifts'); } else navigate('Profile'); }} />
+        <RoleHeader name={p.name} badge={p.role} audience={role} viewKey={tab} onSwitch={() => { void exit(); }} onDispatch={() => setModal('Bowie dispatch')} onDismissPanel={() => setModal('')} onNotificationAction={kind => { if (kind === 'shift'||/SHIFT|CLOCK/.test(kind)) { setSchedule(false); clearShiftFilters(); navigate('Shifts'); } else navigate('Profile'); }} />
         <div ref={scroll} role="main" className="workspace-content mx-auto min-h-0 w-full max-w-5xl flex-1 overflow-y-auto overscroll-contain px-5 pb-7 pt-5 sm:px-8 sm:pt-8">
           <WorkspacePageHeading section={tab==='EVV'?'Clock-in & documentation':tab==='Home'?'Overview':tab} role={role==='rn'?'Nursing workspace':'Care professional workspace'}/>
           <WorkspaceMotionControls/>

@@ -1,5 +1,18 @@
 # Orellis: existing six-table integration
 
+## Notification sound choices
+
+Apply `migrations/20270214000000_notification_sound_choices.sql` before publishing
+the sound picker. Account-owned tone choices do not change notification targeting,
+email settings, or the existing category sound opt-in. New shifts use Orellis
+Signature when Schedule sound is enabled, unless the clinician selects a separate
+shift sound or Silent. Hidden Schedule notices are still excluded by the existing
+notification workspace.
+
+Sounds use foreground browser audio after user interaction. This is not Web Push
+or a native notification-channel change; audio while an app is closed, hidden, or
+the device is asleep is not provided.
+
 ## Care coordination inbox
 
 Apply `migrations/20270213000000_care_coordinator_inbox.sql` before releasing this
