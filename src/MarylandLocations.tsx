@@ -4,7 +4,9 @@ import { loadGoogleMaps } from './lib/google-maps';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
 import { communityForCity, marylandBounds, marylandCommunities, marylandCounties, marylandRegions, validCoordinates, type Coordinates } from '../supabase/functions/server/maryland-locations';
 
-const button='inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-navy hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#946e14] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60';
+const buttonBase='inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#946e14] focus-visible:ring-offset-2 disabled:cursor-not-allowed';
+const button=`${buttonBase} border-slate-300 bg-white text-navy enabled:hover:bg-slate-50 disabled:bg-slate-100 disabled:text-slate-700`;
+const estimateButton=`${buttonBase} border-navy bg-navy text-white enabled:hover:bg-[#173451] disabled:border-slate-300 disabled:bg-slate-100 disabled:text-slate-700`;
 const field='min-h-12 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-base text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#946e14] focus-visible:ring-offset-2';
 type Filter={region:string;county:string;city:string};
 export function MarylandLocationFilters({value,onChange,extraCities=[]}:{value:Filter;onChange:(v:Filter)=>void;extraCities?:string[]}){
@@ -140,7 +142,7 @@ export function MarylandLocations({demo=false,accessToken,selectedCity,onCitySel
     {position&&<p role="status" className="text-sm leading-7 text-slate-600">Location acquired {new Date(position.at).toLocaleTimeString()} · Reported accuracy ±{Math.round(position.accuracy)} m. Browser coordinates are not verified presence.</p>}
     {demo?<p className="rounded-xl bg-amber-50 p-4 text-sm leading-7 text-amber-950">Demo mode: community browsing and opt-in Google maps are available. Live route requests are disabled; no sample distances are presented as real travel estimates.</p>:!accessToken?<p className="text-sm leading-7 text-slate-600">Sign in with an authorized account to request Google travel estimates.</p>:<>
      <label className="flex min-h-11 items-start gap-3 text-sm leading-7"><input className="mt-1.5 h-5 w-5 shrink-0 accent-navy" type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/><span>I authorize sending my one-time device coordinates and selected destination to Orellis’s route service and Google for this travel estimate.</span></label>
-     <button type="button" className={`${button} w-full bg-navy !text-white hover:bg-[#173451] sm:w-auto`} disabled={!position||!consent||routing} onClick={()=>void estimate()}>{routing?'Requesting Google estimate…':'Estimate drive time'}</button>
+     <button type="button" className={`${estimateButton} w-full sm:w-auto`} disabled={!position||!consent||routing} onClick={()=>void estimate()}>{routing?'Requesting Google estimate…':'Estimate drive time'}</button>
     </>}
     {route&&<section role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950"><h3 className="font-serif text-xl font-bold">{(route.meters/1609.344).toFixed(1)} miles · About {Math.ceil(route.seconds/60)} min</h3><p className="mt-2 text-sm leading-7">Google Routes estimate to {route.granularity}, retrieved {new Date(route.estimatedAt).toLocaleTimeString()}. Traffic and actual arrival may differ; not a dispatch commitment.</p></section>}
    </div>
