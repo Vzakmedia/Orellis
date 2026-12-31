@@ -64,8 +64,10 @@ agencyBilling.post("/agency-billing", async c => {
     if (identity.error || !identity.data.user?.email_confirmed_at) return c.json({error:"Sign in with a confirmed email."},401);
     const mfa = await caller.rpc("orellis_mfa_satisfied");
     if (mfa.error || mfa.data !== true) return c.json({error:"Complete your authenticator verification."},403);
-    const input = await c.req.json();
-    if (!["checkout","portal","sync"].includes(input.action) || !/^[0-9a-f-]{36}$/i.test(input.organizationId || "")) return c.json({error:"Invalid billing request."},400);
+    const raw = await c.req.json().catch(()=>null);
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return c.json({error:"Invalid billing request."},400);
+    const input = raw as Record<string,unknown>;
+    if (typeof input.action !== "string" || !["checkout","portal","sync"].includes(input.action) || typeof input.organizationId !== "string" || !/^[0-9a-f-]{36}$/i.test(input.organizationId)) return c.json({error:"Invalid billing request."},400);
     // Service-role operations are authorized against immutable server ownership.
     const result = await db.from("agency_organizations").select("*").eq("id",input.organizationId).eq("owner_id",identity.data.user.id).single();
     if (result.error || !result.data) return c.json({error:"Agency owner access required."},403);
@@ -81,7 +83,7 @@ agencyBilling.post("/agency-billing", async c => {
       const portal = await stripe("billing_portal/sessions",new URLSearchParams({customer:org.stripe_customer_id,return_url:`${site.origin}/agencies`}));
       return c.json({url:portal.url});
     }
-    if (!Object.hasOwn(plans,input.plan) || !["month","year"].includes(input.interval) || input.acceptedTerms !== true) return c.json({error:"Choose Launch or Growth and accept the displayed billing terms."},400);
+    if (typeof input.plan !== "string" || !Object.hasOwn(plans,input.plan) || (input.interval !== "month" && input.interval !== "year") || input.acceptedTerms !== true) return c.json({error:"Choose Launch or Growth and accept the displayed billing terms."},400);
     const lease = crypto.randomUUID();
     const reservation = await db.rpc("agency_reserve_checkout",{org:org.id,actor:identity.data.user.id,lease});
     if (reservation.error || reservation.data !== true) return c.json({error:"A checkout request is already in progress. Please wait and refresh."},409);

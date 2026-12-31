@@ -1,5 +1,28 @@
 # Orellis: existing six-table integration
 
+## Deploying the Edge Function
+
+Deploy the backend function from the repository root with the Supabase CLI. The
+frontend is a separate static web build; do not upload it or paste the Edge
+Function entry file alone into the Supabase editor. The function uses local
+modules under both `supabase/functions/server` and `supabase/functions/_shared`.
+
+```sh
+npx supabase login
+npx supabase functions deploy make-server-34b2ba1e --project-ref YOUR_PROJECT_REF --use-api
+```
+
+Use the project reference from the intended project's Supabase Dashboard URL,
+not an `srid_…` error reference. This command redeploys the named function only
+and does not apply SQL migrations. Use staging first and apply missing migrations
+separately in the documented order. Verify the deployment by opening
+`https://YOUR_PROJECT_REF.supabase.co/functions/v1/make-server-34b2ba1e/health`.
+
+If deployment fails, capture the CLI's full error block and the request
+reference, with tokens and secrets redacted. If only a request reference
+appears, include it and the time of the failed attempt in a Supabase support
+request; the reference alone does not identify the cause.
+
 ## Administrator provider integrations
 
 Apply `migrations/20270218000000_admin_provider_integrations.sql` after the
