@@ -20,6 +20,41 @@ export default defineConfig(({ mode }) => {
     build: {
       sourcemap: emitSourcemaps ? 'inline' : false,
       minify: !emitSourcemaps,
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            includeDependenciesRecursively: false,
+            groups: [
+              {
+                name: 'vendor-react',
+                test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+                priority: 40,
+              },
+              {
+                name: 'vendor-supabase',
+                test: /[\\/]node_modules[\\/]@supabase[\\/]/,
+                priority: 35,
+              },
+              {
+                name: 'sql-migrations',
+                test: /[\\/]supabase[\\/]migrations[\\/].*\.sql/,
+                maxSize: 350 * 1024,
+                priority: 30,
+              },
+              {
+                name: 'workspace-admin',
+                test: /[\\/]src[\\/](Admin|ContentCms|PayrollExport|SmsGovernanceAdmin|EmailGovernanceAdmin|GustoEmployeeMapping|ProviderReadiness)/,
+                priority: 20,
+              },
+              {
+                name: 'workspace-modules',
+                test: /[\\/]src[\\/](AgencyManagement|AgencyWorkspace|ServiceBilling|FinancialStatements|TaxDocuments|ProfileSettings|ClientProfile|FacilityProfileEditor|EvvTimeReview|ShiftOvertime|LiveVisitMap|PublicLogin|FirstSignInGate)/,
+                priority: 15,
+              },
+            ],
+          },
+        },
+      },
     },
     plugins: [
 react(),
