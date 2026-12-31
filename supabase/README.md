@@ -1,5 +1,19 @@
 # Orellis: existing six-table integration
 
+## Care coordination inbox
+
+Apply `migrations/20270213000000_care_coordinator_inbox.sql` before releasing this
+feature. Signed-in families can send for a linked recipient and see only their
+own submissions. Administrators need `communications.manage` (or platform
+access) and an active session that satisfies MFA requirements. They can view and
+mark items reviewed under **Admin → Messages → Care coordination inbox**.
+The inbox is separate from public inquiries and does not send email, SMS, replies,
+or booking confirmations.
+
+Before enabling for real families, use synthetic accounts and messages: verify
+linked submission, retry deduplication, family history, admin review, and denial
+for anonymous users, unrelated families, and admins without communications access.
+
 ## Self-service profiles and evidence-backed manual verification
 
 Apply `migrations/20261206000000_profiles_verification.sql` as **postgres**, after

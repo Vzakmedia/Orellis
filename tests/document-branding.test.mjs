@@ -19,8 +19,8 @@ test('successful audit export closes its card before the confirmation', () => {
 test('popup actions close before success and failure system messages', () => {
   assert.match(app, /setDispatch\(false\); notify\('Dispatch message saved'/);
   assert.match(app, /setModal\(''\);\s*toast\(to \? 'PDF prepared and request recorded'/);
-  assert.match(app, /setModal\(''\);\s*toast\('Request saved'/);
-  assert.match(app, /setModal\(''\); toast\('Request not saved'/);
+  assert.match(app, /setModal\(''\);\s*toast\(live \? 'Sent to care coordination' : 'Request saved'/);
+  assert.match(app, /catch \(error\) \{ setCareMessageError\(cloudError\(error\)\); \}/);
   assert.match(app, /setPacketError\(detail\);setModal\(''\);toast\('PDF not prepared'/);
   assert.match(app, /setCalloutError\(detail\);setModal\(''\);toast\('Call-out not recorded'/);
 });

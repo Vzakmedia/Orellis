@@ -11,6 +11,7 @@ import { ShiftOvertime } from './ShiftOvertime';
 import { AdminOnboarding } from './AdminOnboarding';
 import { AdminPublishing } from './AdminPublishing';
 import { AdminMessages } from './AdminMessages';
+import { CareCoordinatorInbox } from './CareCoordinatorInbox';
 import { AdminReadiness } from './AdminReadiness';
 import { AdminSqlSetup } from './AdminSqlSetup';
 import { PayrollExport } from './PayrollExport';
@@ -654,12 +655,12 @@ function DispatchNote({ caregiver, onSave }: { caregiver: string; onSave: (note:
   const [busy, setBusy] = useState(false);
   return <form className="space-y-3 rounded-2xl border border-[#e5d7ad] bg-[#fcf9ef] p-4" onSubmit={async e => { e.preventDefault(); if (busy) return; if (!note.trim()) { setError('Please write a note before continuing.'); return; } setBusy(true); try { await onSave(note.trim()); } catch (cause) { setError(cloudError(cause)); } finally { setBusy(false); } }}>
     <h3 className="font-serif text-base font-semibold">Send Secure Note via Orellis Dispatch</h3>
-    <div className="flex items-start gap-2 text-sm leading-6"><Icon name="Credentials" className="mt-1 text-[#826214]" /><p>{live?cloud.profile?.full_name||'Family account':'Eleanor'} → Orellis care inbox → {caregiver}</p></div>
+    <div className="flex items-start gap-2 text-sm leading-6"><Icon name="Credentials" className="mt-1 text-[#826214]" /><p>{live?cloud.profile?.full_name||'Family account':'Eleanor'} → Orellis care inbox · Regarding {caregiver}</p></div>
     <p className="text-sm leading-6 text-slate-600">All communication goes through the Orellis team. Personal phone numbers and home addresses are never shared.</p>
     <label className="grid gap-2 text-sm font-semibold">Your note to the care team<textarea required rows={3} maxLength={1200} value={note} onChange={e => { setNote(e.target.value); setError(''); }} className={field} placeholder={live?'Share only information needed for care coordination. Do not use for emergencies.':'Use fictional details only. No health or private information.'} /></label>
     {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
     <Button type="submit" disabled={busy}>{busy ? 'Saving note…' : live ? 'Save to Shared Care Inbox' : 'Save note for Bowie Dispatch'} <Icon name="arrow" /></Button>
-    <p className="text-sm leading-6 text-slate-600">{live ? 'Saved to the authorized care inbox. This is not an emergency alert or confirmation that staff have read your note.' : 'Prototype only: saved on this device, not sent. Secure messaging and encryption services are not connected.'}</p>
+    <p className="text-sm leading-6 text-slate-600">{live ? 'This goes to the agency care inbox, not directly to the caregiver. Do not use it for emergencies.' : 'Prototype only: saved on this device, not sent.'}</p>
   </form>;
 }
 function FamilyRequestWizard({ kind, initialDate, minimumDate, recipientName, recipientCity, onSave }: { kind: string; initialDate: string; minimumDate: string; recipientName:string; recipientCity:string; onSave: (request: { date: string; hours: string; careNeed: string; note: string }) => void }) {
@@ -722,6 +723,11 @@ function FamilyApp({ onExit }: { onExit: () => void }) {
   const [chosen, setChosen] = useState(() => marylandDateKey(new Date()));
   const [modal, setModal] = useState('');
   const [kind, setKind] = useState('Schedule change');
+  const [careMessageBusy, setCareMessageBusy] = useState(false);
+  const [careMessageError, setCareMessageError] = useState('');
+  const [careInboxRevision, setCareInboxRevision] = useState(0);
+  const sendingCare = useRef(false);
+  const careSendAttempt = useRef<{ key: string; id: string } | null>(null);
   const [person, setPerson] = useState(0);
   const [caregiverPortrait,setCaregiverPortrait]=useState<{name:string;title:string;src:string}|null>(null);
   const [signer, setSigner] = useState(live ? cloud.profile?.full_name || '' : 'Eleanor Vance');
@@ -807,15 +813,28 @@ function FamilyApp({ onExit }: { onExit: () => void }) {
   useEffect(() => { const pop = () => { if (!window.location.pathname.startsWith('/family/')) onExit(); else { setTab(currentTab()); setModal(''); } }; window.addEventListener('popstate', pop); return () => window.removeEventListener('popstate', pop); }, [onExit]);
   useEffect(() => { scroll.current?.scrollTo({ top: 0 }); }, [tab]);
   function navigate(nextTab: FamilyTab) { setTab(nextTab); setModal(''); setNotice(''); const route = familyTabs.find(t => t.label === nextTab)!; window.history.pushState({}, '', `/family/${route.path}`); }
-  function request(type: string) { setKind(type); setModal(type === 'Message care coordinator' ? 'Care request' : 'Plan additional care'); }
+  function request(type: string) { setCareMessageError(''); setKind(type); setModal(type === 'Message care coordinator' ? 'Care request' : 'Plan additional care'); }
   async function saveFamilyRequest(request: Omit<FamilyRequest, 'id' | 'created'>) {
+    if (sendingCare.current) return;
+    sendingCare.current = true;
     try {
-      if (live) await cloud.sendMessage(request.note || `${request.kind}: ${request.careNeed || 'Care support'} on ${request.date}, ${request.hours} hours`, request.kind, request);
-      setData(s => ({ ...s, requests: [...s.requests, { ...request, id: Date.now(), created: new Date().toISOString() }] }));
+      if (live) {
+        if (!recipient?.id) throw new Error('No care recipient is linked to this account. Contact your agency for help.');
+        const messageKind = request.hours ? 'CARE_REQUEST' : 'MESSAGE';
+        const body = (messageKind === 'MESSAGE' ? request.note : `${request.kind}: ${request.careNeed || 'Care support'} on ${request.date}, ${request.hours} hours${request.note ? `\n\n${request.note}` : ''}`).trim();
+        if (!body || body.length > 1600) throw new Error('Enter a message between 1 and 1,600 characters.');
+        const key = JSON.stringify([cloud.profile?.id, recipient.id, messageKind, body]);
+        const attempt = careSendAttempt.current?.key === key ? careSendAttempt.current : { key, id: crypto.randomUUID() };
+        careSendAttempt.current = attempt;
+        await cloud.sendMessage(recipient.id, attempt.id, messageKind, body);
+        careSendAttempt.current = null;
+        setCareInboxRevision(value => value + 1);
+      } else {
+        setData(s => ({ ...s, requests: [...s.requests, { ...request, id: Date.now(), created: new Date().toISOString() }] }));
+      }
       setModal('');
-      toast('Request saved', live ? 'Saved to the shared care inbox for review. No caregiver was automatically booked.' : 'Saved locally in this demo. No coordinator was contacted.');
-    }
-    catch (error) { setModal(''); toast('Request not saved', cloudError(error)); }
+      toast(live ? 'Sent to care coordination' : 'Request saved', live ? 'Saved to the private care inbox. Staff have not acknowledged it yet.' : 'Saved locally in this demo. No coordinator was contacted.');
+    } finally { sendingCare.current = false; }
   }
   async function statement() {
     try {
@@ -904,12 +923,12 @@ function FamilyApp({ onExit }: { onExit: () => void }) {
         {tab === 'Account' && <>
           <div className="space-y-3"><div><p className="text-xs font-semibold uppercase tracking-[.15em] text-[#795b0c]">Responsible family member</p><p className="text-sm leading-6 text-slate-600">Your sign-in details and picture remain separate from the person receiving care.</p></div><ProfileSettings /></div>
           <div className="space-y-3 border-t border-slate-200 pt-6"><div><p className="text-xs font-semibold uppercase tracking-[.15em] text-[#795b0c]">Person receiving care</p><h1 className="mt-2 font-serif text-2xl font-medium">Their profile, separate from yours.</h1><p className="mt-2 text-sm leading-6 text-slate-600">Add their preferred name, a personal introduction, and their own picture. This does not change the responsible person’s account profile.</p></div>{live?<ClientProfile onChanged={()=>{void cloud.refresh();}}/>:<DemoClientProfile value={demoRecipient} onSave={recipientProfile=>setData(current=>({...current,recipientProfile}))}/>}</div>
-          {live && <LiveCareMessages />}
+          {live && recipient?.id && <><Button secondary onClick={() => request('Message care coordinator')}>Message Care Coordinator</Button><CareCoordinatorInbox recipientId={recipient.id} revision={careInboxRevision} /></>}
           <div><h1 className="font-serif text-2xl font-medium">Care, without the guesswork.</h1><p className="mt-2 text-sm text-slate-600">{live ? `${cloud.profile?.full_name || 'Family account'} · Responsible party` : 'Eleanor Vance · Responsible Party for Arthur'}</p></div>
           <section className="rounded-2xl bg-navy p-5 text-white"><p className="text-xs uppercase tracking-[.15em] text-[#e5c876]">Your care visit summary</p><h2 className="my-3 font-serif text-4xl">{verifiedHours.toFixed(2)} hours</h2><p className="text-sm text-slate-300">{visits.filter(v => v.hours).length} completed visit{visits.filter(v => v.hours).length===1?'':'s'} recorded.</p><p className="my-4 text-sm leading-6 text-slate-300">Client rates and payment details are not shown in this workspace or document.</p><Button onClick={() => { void statement(); }}>Download visit summary PDF <Icon name="file" /></Button></section>
           <AccountFinancialStatement entries={familyFinancialEntries} accountName={live?recipient?.preferred_name||recipient?.full_name||cloud.profile?.full_name||'Client account':'Arthur Vance'} kind="client"/>
           {live ? <FamilyCard title="Payments"><p className="text-sm leading-6 text-slate-600">Financial statements are available above. Payment processing and payment methods are not connected in this workspace; use the finalized agency invoice for amounts due and payment status.</p></FamilyCard> : <FamilyCard title="Auto-pay & payment method"><Badge kind={data.autopay ? 'green' : 'amber'}>{data.autopay ? 'Auto-pay enabled' : 'Auto-pay paused'}</Badge><p className="my-4 text-sm text-slate-600">Visa ending 4242 · Demo card only</p><button aria-pressed={data.autopay} className={`min-h-11 w-full rounded-xl border border-slate-200 p-3 text-sm font-semibold ${focus}`} onClick={() => setData(s => ({ ...s, autopay: !s.autopay }))}>{data.autopay ? 'Pause' : 'Enable'} demo auto-pay</button><p className="mt-3 text-sm leading-6 text-slate-600">No payment is processed. This preference is saved in this browser.</p></FamilyCard>}
-          <FamilyCard title="Your requests">{data.requests.length ? data.requests.slice().reverse().map(r => <div key={r.id} className="mb-4 border-b border-slate-100 pb-4"><p className="text-sm font-semibold">{r.kind}</p><p className="mt-2 text-sm text-slate-600">{r.date} {r.hours ? `· ${r.hours} hours` : ''}</p>{r.careNeed && <p className="mt-2 text-sm">{r.careNeed}</p>}{r.route && <p className="mt-2 text-xs text-[#826214]">Routing: {r.route}</p>}<p className="mt-2 whitespace-pre-wrap break-words text-sm text-slate-600">{r.note}</p><p className="mt-2 text-xs text-[#826214]">{live ? `Saved to the shared care inbox at ${new Date(r.created).toLocaleString()}` : `Saved locally at ${new Date(r.created).toLocaleString()} · Not sent`}</p></div>) : <p className="text-sm text-slate-600">{live ? 'Requests saved to the shared care inbox will appear here.' : 'Your locally saved care requests will appear here.'}</p>}</FamilyCard>
+          {!live && <FamilyCard title="Your requests">{data.requests.length ? data.requests.slice().reverse().map(r => <div key={r.id} className="mb-4 border-b border-slate-100 pb-4"><p className="text-sm font-semibold">{r.kind}</p><p className="mt-2 text-sm text-slate-600">{r.date} {r.hours ? `· ${r.hours} hours` : ''}</p>{r.careNeed && <p className="mt-2 text-sm">{r.careNeed}</p>}{r.route && <p className="mt-2 text-xs text-[#826214]">Routing: {r.route}</p>}<p className="mt-2 whitespace-pre-wrap break-words text-sm text-slate-600">{r.note}</p><p className="mt-2 text-xs text-[#826214]">Saved locally at {new Date(r.created).toLocaleString()} · Not sent</p></div>) : <p className="text-sm text-slate-600">Your locally saved care requests will appear here.</p>}</FamilyCard>}
           <Button secondary onClick={() => setModal('Client Rights & OHCQ Hotline')}>Client Rights & OHCQ Hotline <Icon name="arrow" /></Button><Button secondary onClick={() => setModal('On-call RN & dispatch')}>24/7 RN / Dispatch support <Icon name="phone" /></Button><button className={`min-h-12 w-full text-sm font-semibold ${focus}`} onClick={onExit}>{live ? 'Sign out' : 'Switch demo role →'}</button>
         </>}
         {notice && <p role="status" className="rounded-xl bg-emerald-50 p-4 text-sm leading-6 text-emerald-800">{notice}</p>}
@@ -922,10 +941,21 @@ function FamilyApp({ onExit }: { onExit: () => void }) {
         {modal==='Adjust visit care tasks'&&selected&&selectedShiftRecord&&<form className="space-y-5" onSubmit={e=>{e.preventDefault();if(!shiftTaskDraft.length)return;setShiftTaskBusy(true);void cloud.adjustShiftCarePlan(String(selected.id),shiftTaskDraft,shiftTaskNote.trim()).then(()=>{setModal('');setNotice('This visit’s care tasks were updated for the assigned caregiver.');}).catch(error=>{setModal('');toast('Care plan not updated',cloudError(error));}).finally(()=>setShiftTaskBusy(false));}}><div className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm leading-6 text-blue-950">Choose which agency-approved tasks are needed for this visit. This does not change the client’s overall care plan. You cannot add new tasks here, and an active or completed visit cannot be changed.</div><fieldset className="space-y-2"><legend className="mb-2 font-serif text-lg font-semibold">Tasks needed for {friendlyDate(selected.date)}</legend>{recipientCareTasks.map(task=><label key={task} className="flex min-h-12 items-center gap-3 rounded-xl border border-slate-200 px-3 text-sm"><input type="checkbox" checked={shiftTaskDraft.includes(task)} onChange={()=>setShiftTaskDraft(current=>current.includes(task)?current.filter(item=>item!==task):[...current,task])} className="h-5 w-5 shrink-0 accent-navy"/>{task}</label>)}</fieldset><label className="grid gap-2 text-sm font-semibold">Reason for removing tasks{shiftTaskDraft.length<recipientCareTasks.length?' · required':''}<textarea required={shiftTaskDraft.length<recipientCareTasks.length} minLength={5} maxLength={1000} rows={4} className={field} value={shiftTaskNote} onChange={e=>setShiftTaskNote(e.target.value)} placeholder="Explain why the omitted tasks are not needed for this visit."/></label>{!shiftTaskDraft.length&&<p role="alert" className="text-sm font-semibold text-red-800">At least one agency-approved task must remain.</p>}<Button type="submit" disabled={shiftTaskBusy||!shiftTaskDraft.length}>{shiftTaskBusy?'Saving…':'Save tasks for this visit'}</Button><Button secondary type="button" disabled={shiftTaskBusy} onClick={()=>{setShiftTaskDraft([...recipientCareTasks]);setShiftTaskNote('');}}>Restore full agency care plan</Button></form>}
         {modal === 'Your care professional' && renderCaregiver(person, true)}
         {modal === 'Plan additional care' && <FamilyRequestWizard kind={kind} initialDate={selected ? dateKey(selected.date) : chosen} minimumDate={dateKey(today)} recipientName={live?recipient?.preferred_name||recipient?.full_name||'Care recipient':'Arthur Vance'} recipientCity={live?recipient?.city||'':'Bowie'} onSave={request => saveFamilyRequest({ ...request, kind, route: live?'Orellis care coordination inbox':'Bowie HQ · Orellis Care Coordinator' })} />}
-        {modal === 'Care request' && <form className="space-y-4" onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); void saveFamilyRequest({ kind, date: String(f.get('date') || dateKey(today)), hours: String(f.get('hours') || ''), note: String(f.get('note')).trim() }); }}>
+        {modal === 'Care request' && <form className="space-y-4" onSubmit={async e => {
+          e.preventDefault();
+          if (sendingCare.current) return;
+          const f = new FormData(e.currentTarget);
+          const note = String(f.get('note') || '').trim();
+          if (!note) { setCareMessageError('Enter a message before sending.'); return; }
+          setCareMessageBusy(true); setCareMessageError('');
+          try { await saveFamilyRequest({ kind, date: dateKey(today), hours: '', note }); }
+          catch (error) { setCareMessageError(cloudError(error)); }
+          finally { setCareMessageBusy(false); }
+        }}>
           <Badge kind="gold">{kind}</Badge><p className="text-sm leading-6 text-slate-600">{live?`For ${recipient?.preferred_name||recipient?.full_name||'the linked care recipient'} · Submitted by ${cloud.profile?.full_name||'the family account'}. This request is saved to the authorized care inbox and does not change the schedule until agency confirmation.`:'For Arthur Vance · Submitted by Eleanor Vance. This demo saves your request locally and does not change a real schedule.'}</p>
-          {kind !== 'Message care coordinator' && <><label className="grid gap-2 text-sm font-semibold">Preferred date<input required name="date" type="date" min={dateKey(today)} defaultValue={chosen < dateKey(today) ? dateKey(today) : chosen} className={field} /></label><label className="grid gap-2 text-sm font-semibold">Requested hours<select required name="hours" className={field}>{[4, 6, 8, 12].map(h => <option key={h} value={h}>{h} hours</option>)}</select></label></>}
-          <label className="grid gap-2 text-sm font-semibold">{kind === 'Message care coordinator' ? 'Message' : 'How can we help?'}<textarea required name="note" rows={3} className={field} placeholder={live?'Share only information needed for care coordination. Do not use for emergencies.':'Use fictional details only. No medical information.'} /></label><Button type="submit">{live?'Save to Care Inbox':`Save demo ${kind === 'Message care coordinator' ? 'message' : 'request'}`} <Icon name="arrow" /></Button>
+          <label className="grid gap-2 text-sm font-semibold">Message<textarea required name="note" rows={4} maxLength={1600} readOnly={careMessageBusy} className={field} placeholder={live?'Share only what is needed for care coordination. Do not use for emergencies.':'Use fictional details only. No medical information.'} /></label>
+          {careMessageError && <p role="alert" className="text-sm text-red-800">{careMessageError}</p>}
+          <Button type="submit" disabled={careMessageBusy}>{careMessageBusy ? 'Sending…' : live ? 'Send to care coordinator' : 'Save demo message'} <Icon name="arrow" /></Button>
         </form>}
         {modal === 'Request saved' && <div role="status" className="space-y-5"><Icon name="check" className="mx-auto !h-12 !w-12 text-emerald-700" /><h3 className="text-center font-serif text-xl">{live?'Your request is in the care coordination inbox.':'Your request is ready for Bowie.'}</h3><Badge>{live ? 'Saved to the shared care inbox' : 'Saved locally · Demo confirmation'}</Badge>{data.requests.slice(-1).map(r => <div key={r.id} className="space-y-3 rounded-xl bg-slate-50 p-4 text-sm"><p className="font-semibold">{r.kind}</p><p>{r.date}{r.hours ? ` · ${r.hours} hours` : ''}</p>{r.careNeed && <p>{r.careNeed}</p>}<p className="text-sm leading-6 text-slate-600">{r.route || (live?'Orellis care coordination inbox':'Bowie HQ · Care Coordination')}<br />Reference OCP-{r.id.toString(36).toUpperCase()}<br />{new Date(r.created).toLocaleString()}</p></div>)}<p className="text-sm leading-6 text-slate-600">{live ? 'Saved for the authorized care team. Staff have not acknowledged this request; no caregiver has been automatically booked and no payment was collected.' : 'Saved in this browser under Account. No coordinator was contacted, no caregiver was booked, and your schedule has not changed.'}</p><Button onClick={() => navigate('Account')}>View saved request</Button></div>}
         {modal === 'Review & sign visit' && selected?.status === 'Completed' && <div className="space-y-5"><div className="rounded-xl bg-slate-50 p-4 text-sm leading-6"><p className="font-semibold">{friendlyDate(selected.date)} · {live?(cloud.team.find(member=>member.id===selected.staffId)?.full_name||'Assigned clinician'):familyTeam[selected.person].name}</p><p>Recorded arrival {selected.arrival} · departure {selected.departure}</p><p>{selected.hours.toFixed(2)} recorded hours · {selected.completed.length}/{recipientCareTasks.length} tasks completed</p></div>{!live && <label className="grid gap-2 text-sm font-semibold">Signing as<select value={signer} onChange={e => setSigner(e.target.value)} className={field}><option>Eleanor Vance</option><option>Arthur Vance</option></select></label>}<Signature key={live ? cloud.profile?.id : signer} role="cna" defaultName={live ? cloud.profile?.full_name || '' : signer} submitLabel="Sign off on completed visit" onError={detail=>{setModal('');toast('Acknowledgment not saved',detail);}} onSave={async(name, image) => { if (live) { const log = cloud.logs.find(v => v.shift_id === selected.id); if (log) await cloud.acknowledge(log.id, name, image); } else { if (!['Eleanor Vance', 'Arthur Vance'].includes(name)) return; setData(s => ({ ...s, signatures: { ...s.signatures, [chosen]: { name, image, at: new Date().toISOString() } } })); } setModal('');toast('Visit acknowledgment saved',live?'Saved to the shared care record.':'Saved locally in this demo.'); }} /></div>}
@@ -1508,7 +1538,7 @@ function AdminApp({ onExit }: { onExit: () => void }) {
       {tab === 'Operations' && <>{canOperations && <ShiftOvertime />}<AgencyManagement key={`operations-${commandStaffId||'board'}`} initialSection="shifts" initialStaffId={commandStaffId||undefined} embedded onChanged={() => { void load(); }} /></>}
       {tab === 'Billing' && <ServiceBilling />}
       {tab === 'Payroll' && <PayrollExport />}
-      {tab === 'Messages' && canCommunications && <AdminMessages />}
+      {tab === 'Messages' && canCommunications && <div className="space-y-6"><CareCoordinatorInbox /><AdminMessages /></div>}
       {tab === 'Publishing' && <AdminPublishing onChanged={() => { void load(); }} />}
       {tab === 'Security' && <AdminSecurity key={securityPerson || 'security'} people={data.profiles} initialPerson={securityPerson} onChanged={() => { void load(); }} />}
       {tab === 'SQL library' && <AdminSqlSetup />}
