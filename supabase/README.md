@@ -1,5 +1,34 @@
 # Orellis: existing six-table integration
 
+## Administrator provider integrations
+
+Apply `migrations/20270218000000_admin_provider_integrations.sql` after the
+administrative role and Gusto migrations, then redeploy the existing
+`make-server-34b2ba1e` Edge Function. No new environment secret is needed for
+credentials entered in **Admin → Integrations**. Only a Platform Administrator
+with a recent MFA challenge can add them. The browser receives status only;
+Supabase Vault holds the credentials and the audit records only the provider.
+Existing environment-based credentials are not replaced by this screen.
+
+- **Checkr:** verifies read-only account access. Screening initiation, consent
+  workflows, and results stay in Checkr.
+- **Gusto:** save a sandbox or production OAuth client ID and client secret,
+  register the exact callback URL in Gusto, and authorize the intended company
+  in Payroll. A server-generated token encryption key is stored in Vault for
+  app-managed credentials. Existing OAuth tokens continue using their legacy
+  server key when that server configuration is present. Authorization enables
+  the existing company and employee-mapping workflow, not payroll submission.
+- **Resend:** the key must be able to check the verified `orellis.org` sending
+  domain and send from it. Existing authorization, notice, and email governance
+  rules still apply. Webhook signing secrets and scheduler setup are separate.
+- **Stripe:** only test credentials and the existing read-only account check.
+  No live payments are enabled. Additional providers need an explicit adapter.
+
+Before rollout, verify on staging that non-Platform or stale-MFA sessions
+cannot access the route; verify that status, audit, and logs do not contain
+secret values. Test using a Checkr test key and a Gusto sandbox company. Never
+paste provider credentials into commit messages, SQL downloads, or support chat.
+
 ## Five-minute EVV clock-out grace period
 
 Apply `migrations/20270216000000_evv_clockout_grace_period.sql` after the

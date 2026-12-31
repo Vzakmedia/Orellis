@@ -2,11 +2,12 @@ import { Hono } from "npm:hono";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { inquirySubject, parseInquiryReply, parsePublicInquiry, safeHeader, type InquiryKind } from "./email-rules.ts";
 import { resendEventTypes, validResendSignature } from "./resend-webhook.ts";
+import { storedProviderKey } from "./provider-credentials.ts";
 
 export const resendEmail=new Hono();
 const encoder=new TextEncoder();
-function configuration(){
- const apiKey=Deno.env.get("RESEND_API_KEY")||"",sender="admin@orellis.org";
+async function configuration(){
+ const apiKey=Deno.env.get("RESEND_API_KEY")||await storedProviderKey("resend"),sender="admin@orellis.org";
  if(apiKey.length<16)throw new Error("Resend email configuration is incomplete.");
  return {apiKey,sender};
 }
@@ -14,7 +15,7 @@ const emailPattern=/^[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9](?:[A-Z0-9.-]*[A-Z0-9
 export async function sendResendMail(input:{to:string;subject:string;text:string;messageId:string;replyTo?:string}){
  if(!emailPattern.test(input.to)||input.to.length>254||input.subject.length<3||input.subject.length>150||input.text.length<10||input.text.length>10000
   ||!/^<[A-Za-z0-9._@-]+>$/.test(input.messageId)||input.replyTo&&(!emailPattern.test(input.replyTo)||input.replyTo.length>254))throw new Error("Invalid outbound email.");
- const config=configuration(),response=await fetch("https://api.resend.com/emails",{
+ const config=await configuration(),response=await fetch("https://api.resend.com/emails",{
   method:"POST",headers:{Authorization:`Bearer ${config.apiKey}`,"Content-Type":"application/json","Idempotency-Key":input.messageId.slice(1,-1)},
   body:JSON.stringify({from:`Orellis Care Partners <${config.sender}>`,to:[input.to],subject:input.subject,text:input.text,...(input.replyTo?{reply_to:safeHeader(input.replyTo)}:{})}),
   signal:AbortSignal.timeout(15000),

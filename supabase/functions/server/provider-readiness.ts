@@ -1,5 +1,6 @@
 import { Hono } from "npm:hono";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { storedProviderKey } from "./provider-credentials.ts";
 
 export const providerReadiness=new Hono();
 const options={auth:{persistSession:false,autoRefreshToken:false}};
@@ -30,7 +31,7 @@ providerReadiness.post("/provider-readiness",async c=>{
  if("error" in auth)return c.json({error:auth.error},auth.status);
  try{
   if(provider==="resend"){
-   const key=Deno.env.get("RESEND_API_KEY")||"";
+   const key=Deno.env.get("RESEND_API_KEY")||await storedProviderKey("resend");
    if(key.length<16)throw new Error("Resend is not configured.");
    const response=await fetch("https://api.resend.com/domains",{headers:{Authorization:`Bearer ${key}`},signal:AbortSignal.timeout(12000)});
    const body=await response.json().catch(()=>({}));
@@ -39,7 +40,8 @@ providerReadiness.post("/provider-readiness",async c=>{
    const configured=domains.find((item:any)=>String(item.name||"").toLowerCase()==="orellis.org");
    return c.json({provider:"Resend",connected:true,mode:"API configuration",detail:configured?.status==="verified"?"orellis.org is verified. No email was sent.":"API key authenticated, but orellis.org is not reported as verified. No email was sent."});
   }
-  const key=Deno.env.get("STRIPE_SECRET_KEY")||"";
+  const serverKey=Deno.env.get("STRIPE_SECRET_KEY")||"";
+  const key=serverKey.startsWith("sk_test_")?serverKey:await storedProviderKey("stripe_test");
   if(!key.startsWith("sk_test_"))throw new Error("Stripe diagnostics require a test-mode secret.");
   const response=await fetch("https://api.stripe.com/v1/account",{headers:{Authorization:`Bearer ${key}`,"Stripe-Version":"2024-06-20"},signal:AbortSignal.timeout(12000)});
   const account=await response.json().catch(()=>({}));

@@ -12,6 +12,7 @@ import { authEmailFailure } from "./auth-email-errors.ts";
 import { notificationScheduler } from "./notification-scheduler.ts";
 import { gusto } from "./gusto.ts";
 import { providerReadiness } from "./provider-readiness.ts";
+import { providerIntegrations } from "./provider-integrations.ts";
 const app = new Hono();
 
 // Enable logger
@@ -167,4 +168,5 @@ app.route("/make-server-34b2ba1e", resendEmail);
 app.route("/make-server-34b2ba1e", notificationScheduler);
 app.route("/make-server-34b2ba1e", gusto);
 app.route("/make-server-34b2ba1e", providerReadiness);
+app.route("/make-server-34b2ba1e", providerIntegrations);
 Deno.serve(app.fetch);

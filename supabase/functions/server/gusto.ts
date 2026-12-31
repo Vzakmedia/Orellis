@@ -1,5 +1,6 @@
 import { Hono } from "npm:hono";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { readProviderCredentials } from "./provider-credentials.ts";
 
 export const gusto = new Hono();
 const options={auth:{persistSession:false,autoRefreshToken:false}};
@@ -9,18 +10,23 @@ function base(environment:"sandbox"|"production"){
   return environment==="production"?"https://api.gusto.com":"https://api.gusto-demo.com";
 }
 function configuration(){
-  const clientId=Deno.env.get("GUSTO_CLIENT_ID")||"";
-  const clientSecret=Deno.env.get("GUSTO_CLIENT_SECRET")||"";
-  const encryptionSecret=Deno.env.get("GUSTO_TOKEN_ENCRYPTION_KEY")||"";
   const supabaseUrl=Deno.env.get("SUPABASE_URL")||"";
   const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";
   const anonKey=Deno.env.get("SUPABASE_ANON_KEY")||"";
   const site=new URL(Deno.env.get("ORELLIS_APP_URL")||"");
-  if(!clientId||clientSecret.length<16||encryptionSecret.length<32)throw new Error("Gusto credentials and token encryption are not configured.");
   if(!/^https:\/\/[^/]+$/.test(supabaseUrl)||!serviceKey||!anonKey)throw new Error("Supabase server configuration is incomplete.");
   if(site.protocol!=="https:"||site.username||site.password)throw new Error("A trusted HTTPS ORELLIS_APP_URL is required.");
   const db=createClient(supabaseUrl,serviceKey,options);
-  return {clientId,clientSecret,encryptionSecret,supabaseUrl,anonKey,site,db};
+  return {supabaseUrl,anonKey,site,db};
+}
+async function oauthCredentials(config:ReturnType<typeof configuration>,environment:"sandbox"|"production"){
+  const clientId=Deno.env.get("GUSTO_CLIENT_ID")||"",clientSecret=Deno.env.get("GUSTO_CLIENT_SECRET")||"";
+  const legacyKey=Deno.env.get("GUSTO_TOKEN_ENCRYPTION_KEY")||"";
+  if(clientId&&clientSecret.length>=16&&legacyKey.length>=32)return {clientId,clientSecret,encryptionSecret:legacyKey};
+  const stored=await readProviderCredentials(environment==="production"?"gusto_production":"gusto_sandbox",config.db);
+  if(stored&&"clientId" in stored&&"tokenKey" in stored&&typeof stored.tokenKey==="string")
+    return {clientId:stored.clientId,clientSecret:stored.clientSecret,encryptionSecret:stored.tokenKey};
+  throw new Error("Add Gusto OAuth credentials for this environment in Admin → Integrations before authorizing.");
 }
 async function digest(value:string){
   const bytes=new Uint8Array(await crypto.subtle.digest("SHA-256",encoder.encode(value)));
@@ -65,12 +71,13 @@ async function exchange(config:ReturnType<typeof configuration>,actor:string,sta
   const reserved=await config.db.from("gusto_oauth_states").update({used_at:new Date().toISOString()}).eq("state_hash",hash).eq("actor_auth_id",actor).is("used_at",null).gt("expires_at",new Date().toISOString()).select("environment").single();
   if(reserved.error||!reserved.data)throw new Error("Authorization expired, belongs to another administrator, or was already used.");
   const environment=reserved.data.environment as "sandbox"|"production";
+  const credentials=await oauthCredentials(config,environment);
   const tokenResponse=await fetch(`${base(environment)}/oauth/token`,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded","Accept":"application/json"},body:new URLSearchParams({
-    client_id:config.clientId,client_secret:config.clientSecret,code,grant_type:"authorization_code",redirect_uri:redirectUri,
+    client_id:credentials.clientId,client_secret:credentials.clientSecret,code,grant_type:"authorization_code",redirect_uri:redirectUri,
   }),signal:AbortSignal.timeout(15000)});
   const token=await tokenResponse.json().catch(()=>({}));
   if(!tokenResponse.ok||typeof token.access_token!=="string"||typeof token.refresh_token!=="string")throw new Error("Gusto did not return a usable authorization. Confirm the exact redirect URI is registered for this client.");
-  const [access,refresh]=await Promise.all([encrypt(token.access_token,config.encryptionSecret),encrypt(token.refresh_token,config.encryptionSecret)]);
+  const [access,refresh]=await Promise.all([encrypt(token.access_token,credentials.encryptionSecret),encrypt(token.refresh_token,credentials.encryptionSecret)]);
   const expires=Number(token.expires_in);
   const saved=await config.db.from("gusto_connections").upsert({
     id:true,environment,encrypted_access_token:access.value,access_token_iv:access.iv,
@@ -85,15 +92,16 @@ async function connectionToken(config:ReturnType<typeof configuration>){
   const result=await config.db.from("gusto_connections").select("*").eq("id",true).single();
   if(result.error||!result.data)throw new Error("Connect Gusto before loading company data.");
   const connection=result.data;
+  const credentials=await oauthCredentials(config,connection.environment);
   if(connection.token_expires_at&&Date.parse(connection.token_expires_at)>Date.now()+60000)
-    return {connection,token:await decrypt(connection.encrypted_access_token,connection.access_token_iv,config.encryptionSecret)};
-  const refreshToken=await decrypt(connection.encrypted_refresh_token,connection.refresh_token_iv,config.encryptionSecret);
+    return {connection,token:await decrypt(connection.encrypted_access_token,connection.access_token_iv,credentials.encryptionSecret)};
+  const refreshToken=await decrypt(connection.encrypted_refresh_token,connection.refresh_token_iv,credentials.encryptionSecret);
   const refreshed=await fetch(`${base(connection.environment)}/oauth/token`,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded","Accept":"application/json"},body:new URLSearchParams({
-    client_id:config.clientId,client_secret:config.clientSecret,refresh_token:refreshToken,grant_type:"refresh_token",
+    client_id:credentials.clientId,client_secret:credentials.clientSecret,refresh_token:refreshToken,grant_type:"refresh_token",
   }),signal:AbortSignal.timeout(15000)});
   const body=await refreshed.json().catch(()=>({}));
   if(!refreshed.ok||typeof body.access_token!=="string"||typeof body.refresh_token!=="string")throw new Error("The Gusto authorization expired and could not be refreshed. Disconnect and authorize Gusto again.");
-  const [access,refresh]=await Promise.all([encrypt(body.access_token,config.encryptionSecret),encrypt(body.refresh_token,config.encryptionSecret)]);
+  const [access,refresh]=await Promise.all([encrypt(body.access_token,credentials.encryptionSecret),encrypt(body.refresh_token,credentials.encryptionSecret)]);
   const expires=Number(body.expires_in),updated=await config.db.from("gusto_connections").update({
     encrypted_access_token:access.value,access_token_iv:access.iv,encrypted_refresh_token:refresh.value,refresh_token_iv:refresh.iv,
     token_expires_at:Number.isFinite(expires)?new Date(Date.now()+expires*1000).toISOString():null,updated_at:new Date().toISOString(),
@@ -209,12 +217,13 @@ gusto.post("/gusto",async c=>{
     if(existing.error)return c.json({error:"Apply the Gusto connection migration before connecting."},503);
     if(existing.data)return c.json({error:"Disconnect the existing Gusto connection before authorizing another company."},409);
     const environment=input.environment as "sandbox"|"production";
+    const credentials=await oauthCredentials(auth.config,environment);
     const redirectUri=callbackUri(auth.config.site.origin+"/",auth.config.site);
     const state=encode(crypto.getRandomValues(new Uint8Array(32))).replaceAll("+","-").replaceAll("/","_").replaceAll("=","");
     const stored=await auth.config.db.from("gusto_oauth_states").insert({state_hash:await digest(state),actor_auth_id:auth.user.id,environment,expires_at:new Date(Date.now()+10*60*1000).toISOString()});
     if(stored.error)return c.json({error:"The one-time Gusto authorization could not be reserved."},409);
     const authorize=new URL(`${base(environment)}/oauth/authorize`);
-    authorize.search=new URLSearchParams({client_id:auth.config.clientId,redirect_uri:redirectUri,response_type:"code",state}).toString();
+    authorize.search=new URLSearchParams({client_id:credentials.clientId,redirect_uri:redirectUri,response_type:"code",state}).toString();
     return c.json({url:authorize.toString(),environment,redirectUri});
   }catch(error){return c.json({error:error instanceof Error?error.message:"Gusto connection is unavailable."},503);}
 });

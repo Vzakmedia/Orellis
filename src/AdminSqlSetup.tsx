@@ -40,6 +40,7 @@ const currentFiles=new Set([
  '20270204000000_auto_closed_facility_timecard_approval.sql',
  '20270215000000_facility_multi_staff_shift_posting.sql',
  '20270217000000_clear_read_notifications.sql',
+ '20270218000000_admin_provider_integrations.sql',
 ]);
 const inboxSteps=[
  {file:'20261218000000_website_email_inquiries.sql',label:'Create the private website enquiry table',detail:'Run this first only if the inquiry table is missing. Despite the filename, this file does not send email.'},
@@ -89,6 +90,7 @@ const labels:Record<string,string>={
  '20270204000000_auto_closed_facility_timecard_approval.sql':'Auto-closed facility timecard supervisor approval',
  '20270215000000_facility_multi_staff_shift_posting.sql':'Facility multi-staff shift posting',
  '20270217000000_clear_read_notifications.sql':'Clear read notifications',
+ '20270218000000_admin_provider_integrations.sql':'Admin provider integrations (Supabase Vault)',
  ...Object.fromEntries(inboxSteps.map(step=>[step.file,step.label])),
  [scheduledEvvFile]:'Scheduled EVV clock-out and overtime approval',
  [evvFinancialFile]:'EVV financial cutoff and manual clock-out location checks',
