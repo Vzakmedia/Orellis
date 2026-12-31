@@ -4,6 +4,7 @@ import fs from 'node:fs';
 
 const sql=fs.readFileSync(new URL('../supabase/migrations/20261225000000_notification_automation.sql',import.meta.url),'utf8');
 const app=fs.readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
+const audio=fs.readFileSync(new URL('../src/lib/notification-audio.ts',import.meta.url),'utf8');
 const scheduler=fs.readFileSync(new URL('../supabase/functions/server/notification-scheduler.ts',import.meta.url),'utf8');
 const server=fs.readFileSync(new URL('../supabase/functions/server/index.tsx',import.meta.url),'utf8');
 
@@ -20,8 +21,8 @@ test('live app notifications load securely, can be marked read, and use account-
  assert.match(app,/orellis_mark_notifications_read/);
  assert.match(app,/orellis_save_notification_preference/);
  assert.match(app,/sound_enabled/);
- assert.match(app,/AudioContext/);
- assert.match(app,/useRef\(-1\)/);
+ assert.match(audio,/AudioContext/);
+ assert.match(app,/createNotificationSoundTracker\(\)/);
  assert.match(scheduler,/SUPABASE_SERVICE_ROLE_KEY/);
  assert.match(scheduler,/deliverQueuedEmail/);
  assert.doesNotMatch(scheduler,/deliverQueuedSms/);

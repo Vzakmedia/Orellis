@@ -5,6 +5,8 @@ const config: CapacitorConfig = {
   appName: 'Orellis Care Partners',
   webDir: 'build/distribution/mobile',
   server: { hostname: 'localhost', iosScheme: 'capacitor', androidScheme: 'https' },
+  // The inbox already handles foreground sound; do not play a second iOS alert.
+  plugins: { PushNotifications: { presentationOptions: [] } },
 };
 
 export default config;
