@@ -3,6 +3,7 @@ import { AppIcon } from './AppIcon';
 import { supabase, useBackend, seededAccounts } from './lib/backend';
 import profileSql from '../supabase/migrations/20261206000000_profiles_verification.sql?raw';
 import { EmailNotificationPreferences } from './EmailNotificationPreferences';
+import { credentialAttachment, credentialQueueStatus } from './lib/credential-review-queue';
 
 const field = 'min-h-12 w-full rounded-xl border border-slate-300 bg-white p-3 text-base text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 disabled:bg-slate-100';
 const button = 'inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60';
@@ -12,6 +13,8 @@ type ProfileDetails = { id: string; full_name: string; email: string; role: stri
 type VerificationRequest = { id: string; staff_id: string; kind: string; credential_id: string | null; status: string; note: string; created_at: string };
 type RawCredential = { id: string; staff_id: string; credential_type: string; license_number: string; expires_at: string; status: string; file_url: string | null; updated_at: string; _version: string };
 type Evidence = { id: string; credential_id: string; decision: string; source_name: string; source_url: string; note: string; reviewed_at: string; jurisdiction?: string; verification_method?: string; provider_name?: string; provider_reference?: string };
+const checkrCandidatePortal = 'https://candidate.checkr.com/';
+const queueFilters = [{ id: 'pending', title: 'Awaiting review' }, { id: 'needs-info', title: 'Needs information' }, { id: 'records', title: 'Other records' }] as const;
 function message(e: unknown) { return e && typeof e === 'object' && 'message' in e ? String(e.message) : 'Unable to complete this request. Please retry.'; }
 const label = (status: string) => ({ AWAITING_SERVICE: 'Screening service not connected', PENDING_REVIEW: 'Awaiting manual review', NEEDS_INFO: 'More information requested', MANUALLY_REVIEWED: 'Manual review completed', REJECTED: 'Not accepted', VERIFIED: 'Agency-reviewed credential' } as Record<string,string>)[status] || status;
 function SetupDownload() {
@@ -159,6 +162,7 @@ export function ProviderVerification() {
   const cloud = useBackend();
   const [requests, setRequests] = useState<VerificationRequest[]>([]), [error, setError] = useState(''), [notice, setNotice] = useState(''), [busy, setBusy] = useState(false);
   const [askScreening, setAskScreening] = useState(false);
+  const [feedbackArea, setFeedbackArea] = useState<'credential' | 'screening'>('credential');
   const provider = ['caregiver_cna','clinician_rn'].includes(cloud.profile?.role || '');
   async function load() {
     const result = await supabase.from('verification_requests').select('*').order('created_at',{ ascending: false });
@@ -167,6 +171,7 @@ export function ProviderVerification() {
   useEffect(() => { if (cloud.mode === 'live' && provider) void load(); }, [cloud.profile?.id,cloud.mode,provider]);
   if (!provider || cloud.mode !== 'live') return null;
   async function request(kind: string,credential: string | null = null) {
+    setFeedbackArea(credential ? 'credential' : 'screening');
     setBusy(true); setError(''); setNotice('');
     try {
       if (credential) await cloud.requestCredentialReview(credential);
@@ -179,13 +184,13 @@ export function ProviderVerification() {
     } catch(e) { setError(message(e)); } finally { setBusy(false); }
   }
   const credentials = cloud.credentials.filter(c => c.staff_id === cloud.profile?.id);
-  return <section className={card}><h2 className="font-serif text-xl font-semibold">Credentials & verification</h2><p className="text-sm leading-6 text-slate-600">Upload supporting credentials and request agency review. Uploading a document never verifies it automatically.</p>
+  return <div className="space-y-4"><section className={card}><h2 className="font-serif text-xl font-semibold">Internal credential review</h2><p className="text-sm leading-6 text-slate-600">Submit licenses and certificates to your agency here. These files are not sent to Checkr, and uploading a document does not verify it.</p>
     <form id="submit-credential" aria-labelledby="submit-credential-title" tabIndex={-1} className="scroll-mt-24 space-y-4 rounded-xl bg-slate-50 p-4" onSubmit={async e => {
       e.preventDefault();
       if (busy) return;
       const form = e.currentTarget, values = new FormData(form);
       const file = (form.elements.namedItem('file') as HTMLInputElement).files?.[0];
-      setError(''); setNotice('');
+      setFeedbackArea('credential'); setError(''); setNotice('');
       if (!file?.size) { setError('Choose a non-empty credential document before submitting.'); return; }
       setBusy(true);
       try {
@@ -197,17 +202,22 @@ export function ProviderVerification() {
       } catch(e) { setError(message(e)); } finally { setBusy(false); }
     }}>
       <h3 id="submit-credential-title" className="font-serif text-base font-semibold">Submit a credential</h3><label className="block space-y-2 text-sm font-semibold"><span>Credential name / issuing organization</span><input disabled={busy} className={field} name="kind" required minLength={2} maxLength={150} placeholder="Maryland RN license, BLS, CNA…" /></label><label className="block space-y-2 text-sm font-semibold"><span>License / certificate number · if applicable</span><input disabled={busy} className={field} name="license" maxLength={100} /></label><label className="block space-y-2 text-sm font-semibold"><span>Expiration date</span><input disabled={busy} className={field} name="expires" type="date" required /></label><label className="block space-y-2 text-sm font-semibold"><span>Private document · PDF, JPG, PNG · up to 10 MB</span><input disabled={busy} className={field} name="file" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required /></label><label className="flex min-h-11 items-start gap-3 text-sm leading-6"><input disabled={busy} className={check} type="checkbox" required /><span>I confirm this is my credential and authorize agency review. I have not included patient information.</span></label><button className={button} disabled={busy} type="submit">{busy ? 'Processing…' : 'Submit for internal review'}</button>
-      {error && <p role="alert" className="text-sm leading-6 text-red-800">{error}</p>}{notice && <p role="status" className="text-sm leading-6 text-emerald-800">{notice}</p>}
+      {feedbackArea === 'credential' && error && <p role="alert" className="text-sm leading-6 text-red-800">{error}</p>}{feedbackArea === 'credential' && notice && <p role="status" className="text-sm leading-6 text-emerald-800">{notice}</p>}
     </form>
     <div className="space-y-3">{credentials.map(c => <article key={c.id} className="space-y-3 rounded-xl border border-slate-200 p-4"><h3 className="text-sm font-semibold">{c.kind}</h3><p className="text-sm leading-6 text-slate-600">{label(c.status.toUpperCase())}<br />Expires: {c.expires_on || 'Not recorded'}{c.license_number && <><br />Number: {c.license_number}</>}</p><button disabled={busy} className={button} onClick={() => { void request('CREDENTIAL_REVIEW',c.id); }}>Request credential review</button></article>)}</div>
-    <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4"><h3 className="font-serif text-base font-semibold">Background screening · not connected</h3><p className="text-sm leading-6 text-amber-950">The agency has not connected a background-screening vendor. No criminal-record search, identity screening, sanctions check, or background clearance is performed here.</p><label className="flex min-h-11 items-start gap-3 text-sm leading-6"><input disabled={busy} className={check} type="checkbox" checked={askScreening} onChange={e => setAskScreening(e.target.checked)} /><span>Ask the agency to contact me about screening setup. This is not legal screening consent or an authorization to order a report.</span></label><button disabled={busy || !askScreening} className={button} onClick={() => { void request('BACKGROUND_SCREENING'); }}>Request screening coordination</button></div>
-    {requests.length > 0 && <div className="space-y-3"><h3 className="font-serif text-base font-semibold">Your requests</h3>{requests.map(r => <article key={r.id} className="rounded-xl bg-slate-50 p-4"><p className="text-sm font-semibold">{r.kind === 'BACKGROUND_SCREENING' ? 'Background screening' : 'Credential review'} · {label(r.status)}</p><p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-slate-600">{r.note}</p><p className="mt-2 text-sm text-slate-600">{new Date(r.created_at).toLocaleString()}</p></article>)}</div>}
-  </section>;
+    {requests.some(r => r.kind === 'CREDENTIAL_REVIEW') && <div className="space-y-3"><h3 className="font-serif text-base font-semibold">Internal review requests</h3>{requests.filter(r => r.kind === 'CREDENTIAL_REVIEW').map(r => <article key={r.id} className="rounded-xl bg-slate-50 p-4"><p className="text-sm font-semibold">{credentials.find(c => c.id === r.credential_id)?.kind || 'Credential review'} · {label(r.status)}</p><p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-slate-600">{r.note}</p><p className="mt-2 text-sm text-slate-600">{new Date(r.created_at).toLocaleString()}</p></article>)}</div>}
+  </section>
+  <section className={card}><h2 className="font-serif text-xl font-semibold">Checkr background screening</h2><p className="text-sm leading-6 text-slate-600">If you received a Checkr invitation, follow its secure link or use the Checkr Candidate Portal for documents Checkr requests. Do not upload screening documents, identity records, or Social Security numbers to Orellis. Orellis does not order reports or receive screening results.</p><a href={checkrCandidatePortal} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className={button}>Open Checkr Candidate Portal (new tab)</a>
+    <div className="space-y-3 border-t border-slate-200 pt-4"><label className="flex min-h-11 items-start gap-3 text-sm leading-6"><input disabled={busy} className={check} type="checkbox" checked={askScreening} onChange={e => setAskScreening(e.target.checked)} /><span>Ask the agency to contact me about screening. This does not send anything to Checkr or authorize a background report.</span></label><button disabled={busy || !askScreening} className={button} onClick={() => { void request('BACKGROUND_SCREENING'); }}>Request screening coordination</button>
+    {requests.some(r => r.kind === 'BACKGROUND_SCREENING') && <p className="text-sm text-slate-600">Latest coordination request: {label(requests.find(r => r.kind === 'BACKGROUND_SCREENING')!.status)}</p>}
+    {feedbackArea === 'screening' && error && <p role="alert" className="text-sm leading-6 text-red-800">{error}</p>}{feedbackArea === 'screening' && notice && <p role="status" className="text-sm leading-6 text-emerald-800">{notice}</p>}</div>
+  </section></div>;
 }
 
 export function VerificationAdmin({ people,onStaffClick }: { people: { id: string; full_name: string }[];onStaffClick?:(id:string)=>void }) {
   const [credentials, setCredentials] = useState<RawCredential[]>([]), [requests, setRequests] = useState<VerificationRequest[]>([]), [evidence, setEvidence] = useState<Evidence[]>([]);
   const [editing, setEditing] = useState<RawCredential | null>(null), [search, setSearch] = useState(''), [decision, setDecision] = useState('NEEDS_INFO');
+  const [queue, setQueue] = useState<'pending' | 'needs-info' | 'records'>('pending');
   const reviewForm = useRef<HTMLFormElement>(null);
   useEffect(() => { if (editing) { reviewForm.current?.scrollIntoView({ block: 'start' }); reviewForm.current?.querySelector('select')?.focus(); } }, [editing]);
   const [error, setError] = useState(''), [notice, setNotice] = useState(''), [busy, setBusy] = useState(false), [loading, setLoading] = useState(true);
@@ -219,25 +229,48 @@ export function VerificationAdmin({ people,onStaffClick }: { people: { id: strin
   }
   useEffect(() => { void load(); }, []);
   const person = (id: string) => people.find(p => p.id === id)?.full_name || 'Provider';
+  const entries = credentials.map(credential => {
+    const latest = evidence.find(item => item.credential_id === credential.id);
+    return { credential, latest, status: credentialQueueStatus(credential, requests, latest?.decision) };
+  });
+  const visible = entries.filter(({ credential: c, status }) => status === queue
+    && `${person(c.staff_id)} ${c.credential_type} ${c.status}`.toLowerCase().includes(search.trim().toLowerCase()));
+  const screeningRequests = requests.filter(r => r.kind === 'BACKGROUND_SCREENING');
   async function download(c: RawCredential) {
-    setBusy(true); setError('');
+    setBusy(true); setError(''); setNotice('');
     try {
-      if (!c.file_url || /^https?:/i.test(c.file_url)) throw new Error('Private document missing or legacy URL requires migration. Do not mark verified without inspecting supporting evidence.');
-      const result = await supabase.storage.from('staff-credentials').download(c.file_url); if (result.error) throw result.error;
-      const url = URL.createObjectURL(result.data); const a = document.createElement('a'); a.href = url; a.download = c.file_url.split('/').pop() || 'credential'; a.click(); setTimeout(() => URL.revokeObjectURL(url),1000);
+      const attachment = credentialAttachment(c.file_url);
+      if (!attachment) throw new Error('No supported private attachment is available for this credential.');
+      // The authenticated Storage request enforces access; no public or signed URL is issued.
+      const { data, error } = await supabase.storage.from('staff-credentials').download(attachment.path);
+      if (error) throw error;
+      if (!data.size || data.size > 10485760 || (data.type && data.type !== 'application/octet-stream' && data.type !== attachment.type)) throw new Error('This attachment could not be downloaded as a supported credential document.');
+      const url = URL.createObjectURL(new Blob([data], { type: 'application/octet-stream' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = attachment.filename;
+      document.body.append(a);
+      try { a.click(); setNotice('Private download requested. Keep the file on an agency-approved device.'); }
+      finally { a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000); }
     } catch(e) { setError(message(e)); } finally { setBusy(false); }
   }
-  return <section className="space-y-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-serif text-xl font-semibold">Provider verification desk</h2><p className="mt-2 text-sm leading-6 text-slate-600">Evidence-backed manual review. No automated licensing or background-screening connection.</p></div><button disabled={busy || loading} className={button} onClick={() => { setError(''); void load(); }}>Refresh queue</button></div>
-    <div className="rounded-xl border border-amber-200 bg-amber-50 p-5"><h3 className="font-serif text-base font-semibold">Background screening is not active</h3><p className="mt-2 text-sm leading-6 text-amber-950">{requests.filter(r => r.kind === 'BACKGROUND_SCREENING').length} coordination request(s). Connect a qualified screening provider, configure packages, and implement its candidate-consent, dispute, and applicable adverse-action processes before ordering reports. This panel cannot declare anyone background-cleared.</p></div>
+  return <section className="space-y-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-serif text-xl font-semibold">Internal credential review queue</h2><p className="mt-2 text-sm leading-6 text-slate-600">Receive provider submissions, download private documents, and record evidence-backed decisions. Checkr documents and screening results do not appear here.</p></div><button disabled={busy || loading} className={button} onClick={() => { setError(''); void load(); }}>Refresh queue</button></div>
     {loading && <p role="status" className="text-sm">Loading authorized verification records…</p>}
     {error && <div role="alert" className="space-y-3 rounded-xl bg-red-50 p-4 text-sm leading-6 text-red-800"><p>{error}</p><SetupDownload /></div>}{notice && <p role="status" className="rounded-xl bg-emerald-50 p-4 text-sm leading-6 text-emerald-800">{notice}</p>}
+    <div role="group" aria-label="Filter credential queue" className="flex flex-wrap gap-2">{queueFilters.map(filter => <button key={filter.id} type="button" aria-pressed={queue === filter.id} disabled={busy} className={`${button} ${queue === filter.id ? '!border-navy !bg-navy !text-white' : ''}`} onClick={() => { setQueue(filter.id); setEditing(null); }}>{filter.title} ({entries.filter(entry => entry.status === filter.id).length})</button>)}</div>
     <label className="block space-y-2 text-sm font-semibold"><span>Search provider or credential</span><input className={field} value={search} onChange={e => setSearch(e.target.value)} /></label>
-    <div className="grid gap-4 xl:grid-cols-2">{credentials.filter(c => `${person(c.staff_id)} ${c.credential_type} ${c.status}`.toLowerCase().includes(search.toLowerCase())).map(c => <article key={c.id} className={card}><div><h3 className="font-serif text-base font-semibold">{c.credential_type}</h3><button type="button" disabled={!onStaffClick} onClick={()=>onStaffClick?.(c.staff_id)} className="mt-2 min-h-11 text-left text-sm font-semibold underline decoration-gold underline-offset-4 disabled:no-underline">{person(c.staff_id)} · Open staff schedule</button><p className="text-sm leading-6 text-slate-600">{label(c.status)}<br />License / certificate: {c.license_number || 'Not supplied'}<br />Expires: {c.expires_at || 'Not supplied'}</p></div><div className="flex flex-wrap gap-3"><button disabled={busy} className={button} onClick={() => { void download(c); }}>Inspect document</button><button disabled={busy || loading} className={button} onClick={() => { setEditing(c); setDecision('NEEDS_INFO'); setNotice(''); }}>Record source review</button></div>{evidence.filter(e => e.credential_id === c.id).slice(0,1).map(e => <p key={e.id} className="break-words text-sm leading-6 text-slate-600">Latest source review: {e.decision}<br />Jurisdiction: {e.jurisdiction || 'Not recorded'}<br />Method: {(e.verification_method || 'MANUAL_PRIMARY_SOURCE').replace(/_/g,' ')}<br />Source: {e.source_name}<br />Reference: {e.source_url || 'Not supplied'}{e.provider_name&&<><br />Provider: {e.provider_name} · {e.provider_reference}</>}<br />{new Date(e.reviewed_at).toLocaleString()}<br />{e.note}</p>)}</article>)}</div>
-    {!loading && !credentials.length && !error && <p className="text-sm text-slate-600">No provider credentials have been submitted.</p>}
+    <div className="grid gap-4 xl:grid-cols-2">{visible.map(({ credential: c, latest: e, status }) => <article key={c.id} className={card}>
+      <div><h3 className="font-serif text-base font-semibold">{c.credential_type}</h3>
+        {onStaffClick ? <button type="button" onClick={() => onStaffClick(c.staff_id)} className={`${button} mt-2`}>{person(c.staff_id)} · Staff schedule</button> : <p className="mt-2 text-sm font-semibold">{person(c.staff_id)}</p>}
+        <p className="mt-2 text-sm leading-6 text-slate-600">{status === 'needs-info' ? label('NEEDS_INFO') : label(c.status)}<br />License / certificate: {c.license_number || 'Not supplied'}<br />Expires: {c.expires_at || 'Not supplied'}</p>
+      </div>
+      {credentialAttachment(c.file_url) ? <div className="flex flex-wrap gap-3"><button disabled={busy || loading} className={button} onClick={() => { void download(c); }}>Download private document</button><button disabled={busy || loading} className={button} onClick={() => { setEditing(c); setDecision('NEEDS_INFO'); setNotice(''); }}>Record source review</button></div> : <p className="text-sm text-slate-600">No supported private attachment is available. External and legacy links are not opened here.</p>}
+      {e && <p className="whitespace-pre-wrap break-words text-sm leading-6 text-slate-600">Latest source review: {label(e.decision)}<br />Jurisdiction: {e.jurisdiction || 'Not recorded'}<br />Source: {e.source_name}<br />Reference: {e.source_url || 'Not supplied'}<br />{new Date(e.reviewed_at).toLocaleString()}<br />{e.note}</p>}
+    </article>)}</div>
+    {!loading && !visible.length && !error && <p className="text-sm text-slate-600">{search.trim() ? 'No credentials match your search in this queue.' : 'No credentials in this queue.'}</p>}
     {editing && <form ref={reviewForm} key={editing.id} className={`${card} !border-[#d6bd72]`} onSubmit={async e => {
       e.preventDefault(); const values = new FormData(e.currentTarget); setBusy(true); setError(''); setNotice('');
       try { const result = await supabase.rpc('orellis_review_credential_v2',{ credential: editing.id,decision,source_name: String(values.get('source')),source_url: String(values.get('url') || ''),review_note: String(values.get('note')),expected_version: editing._version,jurisdiction:String(values.get('jurisdiction')),verification_method:String(values.get('method')),provider_name:String(values.get('provider')||''),provider_reference:String(values.get('provider_reference')||'') }); if (result.error) throw result.error; setEditing(null); setNotice('Credential decision and primary-source evidence recorded. This is not background clearance or a claim beyond the cited source.'); await load(); } catch(e) { setError(message(e)); } finally { setBusy(false); }
     }}><h3 className="font-serif text-lg font-semibold">Review {editing.credential_type} · {person(editing.staff_id)}</h3><label className="block space-y-2 text-sm font-semibold"><span>Decision</span><select disabled={busy} className={field} value={decision} onChange={e => setDecision(e.target.value)}><option value="NEEDS_INFO">Request more information</option><option value="VERIFIED">Primary source checked · accept credential</option><option value="REJECTED">Do not accept credential</option></select></label><label className="block space-y-2 text-sm font-semibold"><span>Jurisdiction</span><input disabled={busy} required minLength={2} maxLength={100} className={field} name="jurisdiction" placeholder="Maryland" /></label><label className="block space-y-2 text-sm font-semibold"><span>Verification method</span><select disabled={busy} className={field} name="method" defaultValue="MANUAL_PRIMARY_SOURCE"><option value="MANUAL_PRIMARY_SOURCE">Manual primary-source lookup</option><option value="API_PRIMARY_SOURCE">Connected primary-source provider API</option></select></label><label className="block space-y-2 text-sm font-semibold"><span>Review source / issuing authority</span><input disabled={busy} required minLength={2} maxLength={150} className={field} name="source" placeholder="Maryland Board of Nursing, issuing organization…" /></label><label className="block space-y-2 text-sm font-semibold"><span>HTTPS primary-source reference {decision === 'VERIFIED' ? '· required' : '· if available'}</span><input disabled={busy} type="url" required={decision === 'VERIFIED'} maxLength={1000} className={field} name="url" placeholder="https://…" /></label><label className="block space-y-2 text-sm font-semibold"><span>Verification provider · required only for API method</span><input disabled={busy} maxLength={150} className={field} name="provider" placeholder="Vendor name" /></label><label className="block space-y-2 text-sm font-semibold"><span>Provider result reference · required only for API method</span><input disabled={busy} maxLength={200} className={field} name="provider_reference" autoComplete="off" /></label><label className="block space-y-2 text-sm font-semibold"><span>Review findings / requested corrections</span><textarea disabled={busy} required minLength={10} maxLength={1000} rows={4} className={field} name="note" /></label><label className="flex min-h-11 items-start gap-3 text-sm leading-6"><input disabled={busy} type="checkbox" required className={check} /><span>I inspected the submitted document and cited primary source. I am recording evidence, not self-certifying a license or background clearance.</span></label><div className="flex flex-wrap gap-3"><button disabled={busy} className={`${button} !bg-navy !text-white`} type="submit">{busy ? 'Recording…' : 'Save reviewed decision'}</button><button disabled={busy} type="button" className={button} onClick={() => setEditing(null)}>Cancel review</button></div></form>}
-    <section className={card}><h3 className="font-serif text-lg font-semibold">Verification requests</h3>{!requests.length && <p className="text-sm text-slate-600">No verification requests received.</p>}{requests.map(r => <article key={r.id} className="border-t border-slate-200 pt-4"><p className="text-sm font-semibold">{person(r.staff_id)} · {r.kind.replace(/_/g,' ')}</p><p className="mt-2 text-sm leading-6">{label(r.status)}</p><p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-slate-600">{r.note}</p></article>)}</section>
+    <section className={card}><h3 className="font-serif text-lg font-semibold">Checkr &amp; screening coordination</h3><p className="text-sm leading-6 text-slate-600">Checkr is not connected. These are agency follow-up requests only, not Checkr cases or proof of clearance. Handle Checkr documents and results in Checkr, not in this queue.</p>{!screeningRequests.length && <p className="text-sm text-slate-600">No screening coordination requests received.</p>}{screeningRequests.map(r => <article key={r.id} className="border-t border-slate-200 pt-4"><p className="text-sm font-semibold">{person(r.staff_id)}</p><p className="mt-2 text-sm leading-6">{label(r.status)}</p><p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-slate-600">{r.note}</p></article>)}</section>
   </section>;
 }
