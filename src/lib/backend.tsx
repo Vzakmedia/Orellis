@@ -8,7 +8,7 @@ import adminRoleMigration from '../../supabase/migrations/20270129000000_adminis
 import delegatedAdminMigration from '../../supabase/migrations/20270131000000_delegated_admin_rpc_conversion.sql?raw';
 import administratorRoleManagementMigration from '../../supabase/migrations/20270201000000_administrator_onboarding_and_role_management.sql?raw';
 import administratorCompanyStaffMigration from '../../supabase/migrations/20270202000000_administrators_as_company_staff.sql?raw';
-import { credentialFile, submitCredential } from './credential-submission';
+import { credentialFile, credentialTypeForSubmission, submitCredential } from './credential-submission';
 
 export const supabase = createClient(`https://${projectId}.supabase.co`, publicAnonKey, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce', storageKey: 'orellis-auth-session' },
@@ -511,8 +511,7 @@ export function BackendProvider({ children }: { children: ReactNode }) {
   async function uploadCredential(kind: string, file: File, expiresOn: string, licenseNumber?: string) {
     if (!session || !profile || !['caregiver_cna', 'clinician_rn'].includes(profile.role)) throw new Error('Sign in with your care provider account to submit credentials.');
     if (uploading.current) throw new Error('Wait for your current credential submission to finish.');
-    const name = kind.trim();
-    if (name.length < 2 || name.length > 150) throw new Error('Enter a credential name between 2 and 150 characters.');
+    const credentialType = credentialTypeForSubmission(kind, credentials.filter(item => item.staff_id === profile.id).map(item => item.kind));
     if (!/^\d{4}-\d{2}-\d{2}$/.test(expiresOn) || expiresOn <= new Date().toISOString().slice(0, 10)) throw new Error('Expiration must be in the future.');
     uploading.current = true;
     try {
@@ -521,7 +520,7 @@ export function BackendProvider({ children }: { children: ReactNode }) {
       const id = crypto.randomUUID();
       const path = `${session.user.id}/${id}.${extension}`;
       const storage = supabase.storage.from('staff-credentials');
-      const values = { id, staff_id: profile.id, credential_type: name, license_number: licenseNumber?.trim() || null, expires_at: expiresOn, file_url: path, status: 'PENDING_REVIEW', verified_by: null };
+      const values = { id, staff_id: profile.id, credential_type: credentialType, license_number: licenseNumber?.trim() || null, expires_at: expiresOn, file_url: path, status: 'PENDING_REVIEW', verified_by: null };
       const result = await submitCredential({
         upload: async () => {
           const upload = await storage.upload(path, file, { contentType });
@@ -537,7 +536,7 @@ export function BackendProvider({ children }: { children: ReactNode }) {
       });
       if (identity.current === session.user.id) {
         setCredentials(current => current.some(item => item.id === id) ? current : [{
-          id, staff_id: profile.id, kind: name, file_name: `${id}.${extension}`, file_path: path,
+          id, staff_id: profile.id, kind: credentialType, file_name: `${id}.${extension}`, file_path: path,
           expires_on: expiresOn, status: 'pending_review', created_at: new Date().toISOString(),
           license_number: values.license_number, verified_by: null,
         }, ...current]);

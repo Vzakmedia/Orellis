@@ -4,6 +4,7 @@ import { supabase, useBackend, seededAccounts } from './lib/backend';
 import profileSql from '../supabase/migrations/20261206000000_profiles_verification.sql?raw';
 import { EmailNotificationPreferences } from './EmailNotificationPreferences';
 import { credentialAttachment, credentialQueueStatus } from './lib/credential-review-queue';
+import { credentialTypeLabel, credentialTypes } from './lib/credential-submission';
 
 const field = 'min-h-12 w-full rounded-xl border border-slate-300 bg-white p-3 text-base text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 disabled:bg-slate-100';
 const button = 'inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60';
@@ -183,7 +184,7 @@ export function ProviderVerification() {
       await load();
     } catch(e) { setError(message(e)); } finally { setBusy(false); }
   }
-  const credentials = cloud.credentials.filter(c => c.staff_id === cloud.profile?.id);
+  const credentials = cloud.credentials.filter(c => c.staff_id === cloud.profile?.id).map(c => ({ ...c, kind: credentialTypeLabel(c.kind) }));
   return <div className="space-y-4"><section className={card}><h2 className="font-serif text-xl font-semibold">Internal credential review</h2><p className="text-sm leading-6 text-slate-600">Submit licenses and certificates to your agency here. These files are not sent to Checkr, and uploading a document does not verify it.</p>
     <form id="submit-credential" aria-labelledby="submit-credential-title" tabIndex={-1} className="scroll-mt-24 space-y-4 rounded-xl bg-slate-50 p-4" onSubmit={async e => {
       e.preventDefault();
@@ -201,7 +202,9 @@ export function ProviderVerification() {
         if (!result.reviewError) await load();
       } catch(e) { setError(message(e)); } finally { setBusy(false); }
     }}>
-      <h3 id="submit-credential-title" className="font-serif text-base font-semibold">Submit a credential</h3><label className="block space-y-2 text-sm font-semibold"><span>Credential name / issuing organization</span><input disabled={busy} className={field} name="kind" required minLength={2} maxLength={150} placeholder="Maryland RN license, BLS, CNA…" /></label><label className="block space-y-2 text-sm font-semibold"><span>License / certificate number · if applicable</span><input disabled={busy} className={field} name="license" maxLength={100} /></label><label className="block space-y-2 text-sm font-semibold"><span>Expiration date</span><input disabled={busy} className={field} name="expires" type="date" required /></label><label className="block space-y-2 text-sm font-semibold"><span>Private document · PDF, JPG, PNG · up to 10 MB</span><input disabled={busy} className={field} name="file" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required /></label><label className="flex min-h-11 items-start gap-3 text-sm leading-6"><input disabled={busy} className={check} type="checkbox" required /><span>I confirm this is my credential and authorize agency review. I have not included patient information.</span></label><button className={button} disabled={busy} type="submit">{busy ? 'Processing…' : 'Submit for internal review'}</button>
+      <h3 id="submit-credential-title" className="font-serif text-base font-semibold">Submit a credential</h3>
+      <label className="block space-y-2 text-sm font-semibold"><span>Credential type</span><select disabled={busy} className={field} name="kind" required defaultValue=""><option value="" disabled>Select a credential type</option>{credentialTypes.map(type => <option key={type.value} value={type.value}>{type.label}</option>)}</select></label>
+      <label className="block space-y-2 text-sm font-semibold"><span>License / certificate number · if applicable</span><input disabled={busy} className={field} name="license" maxLength={100} /></label><label className="block space-y-2 text-sm font-semibold"><span>Expiration date</span><input disabled={busy} className={field} name="expires" type="date" required /></label><label className="block space-y-2 text-sm font-semibold"><span>Private document · PDF, JPG, PNG · up to 10 MB</span><input disabled={busy} className={field} name="file" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required /></label><label className="flex min-h-11 items-start gap-3 text-sm leading-6"><input disabled={busy} className={check} type="checkbox" required /><span>I confirm this is my credential and authorize agency review. I have not included patient information.</span></label><button className={button} disabled={busy} type="submit">{busy ? 'Processing…' : 'Submit for internal review'}</button>
       {feedbackArea === 'credential' && error && <p role="alert" className="text-sm leading-6 text-red-800">{error}</p>}{feedbackArea === 'credential' && notice && <p role="status" className="text-sm leading-6 text-emerald-800">{notice}</p>}
     </form>
     <div className="space-y-3">{credentials.map(c => <article key={c.id} className="space-y-3 rounded-xl border border-slate-200 p-4"><h3 className="text-sm font-semibold">{c.kind}</h3><p className="text-sm leading-6 text-slate-600">{label(c.status.toUpperCase())}<br />Expires: {c.expires_on || 'Not recorded'}{c.license_number && <><br />Number: {c.license_number}</>}</p><button disabled={busy} className={button} onClick={() => { void request('CREDENTIAL_REVIEW',c.id); }}>Request credential review</button></article>)}</div>
@@ -224,7 +227,7 @@ export function VerificationAdmin({ people,onStaffClick }: { people: { id: strin
   async function load() {
     setLoading(true);
     const result = await supabase.rpc('orellis_verification_workspace');
-    if (result.error) setError(message(result.error)); else { setCredentials(result.data.credentials); setRequests(result.data.requests); setEvidence(result.data.evidence); }
+    if (result.error) setError(message(result.error)); else { setCredentials((result.data.credentials as RawCredential[]).map(c => ({ ...c, credential_type: credentialTypeLabel(c.credential_type) }))); setRequests(result.data.requests); setEvidence(result.data.evidence); }
     setLoading(false);
   }
   useEffect(() => { void load(); }, []);

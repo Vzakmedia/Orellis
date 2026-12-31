@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { credentialFile, submitCredential } from '../src/lib/credential-submission.ts';
+import { readFileSync } from 'node:fs';
+import { credentialFile, credentialTypeForSubmission, credentialTypeLabel, credentialTypes, submitCredential } from '../src/lib/credential-submission.ts';
 
 function workflow(failAt) {
   const calls = [];
@@ -25,6 +26,27 @@ test('upload failure stops submission; record failure attempts storage cleanup',
   const save = workflow('save');
   await assert.rejects(submitCredential(save.steps), /credential record could not be saved/);
   assert.deepEqual(save.calls, [['upload'], ['save'], ['cleanup']]);
+});
+
+test('the submission picker and database constraint use exactly the same new types', () => {
+  const sql = readFileSync(new URL('../supabase/migrations/20270211000000_credential_submission_types.sql', import.meta.url), 'utf8');
+  const [, list] = sql.match(/credential_type::text in \(([\s\S]+?)\)/);
+  assert.deepEqual([...list.matchAll(/'([A-Z_]+)'/g)].map(match => match[1]), credentialTypes.map(type => type.value));
+  assert.match(sql, /check \(\(%s\) or /);
+  for (const { value, label } of credentialTypes) {
+    assert.equal(credentialTypeForSubmission(value, []), value);
+    assert.equal(credentialTypeLabel(value), label);
+  }
+  assert.equal(credentialTypeForSubmission('LEGACY_LICENSE', ['LEGACY_LICENSE']), 'LEGACY_LICENSE');
+  assert.throws(() => credentialTypeForSubmission('Maryland certification', []), /Select a credential type/);
+  assert.throws(() => credentialTypeForSubmission('', []), /Select a credential type/);
+});
+
+test('an unapplied credential type update gives actionable feedback and cleans up the upload', async () => {
+  const { calls, steps } = workflow();
+  steps.save = async () => { throw { code: '23514', message: 'violates check constraint "credentials_credential_type_check"' }; };
+  await assert.rejects(submitCredential(steps), /Ask an administrator to apply the credential-type setup update/);
+  assert.deepEqual(calls, [['upload'], ['cleanup']]);
 });
 
 test('failed review keeps the uploaded record and directs the provider to retry without re-uploading', async () => {
