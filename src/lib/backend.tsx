@@ -182,7 +182,7 @@ type Backend = {
   startVisit: (latitude:number,longitude:number,accuracy:number) => Promise<void>;
   finishVisit: (value:CareState,latitude:number,longitude:number,accuracy:number) => Promise<void>;
   postShifts: (request: PostRequest, facilityId?: string) => Promise<void>; managePostedShift: (id:string,request:PostRequest|null) => Promise<void>; approveShift: (id: string, note: string) => Promise<void>;
-  sendMessage: (body: string, kind?: string, metadata?: Record<string, unknown>) => Promise<void>;
+  sendMessage: (clientId: string, requestId: string, kind: 'MESSAGE' | 'CARE_REQUEST', body: string) => Promise<void>;
   adjustShiftCarePlan: (id: string, tasks: string[], note: string) => Promise<void>;
   acknowledge: (id: string, name: string, image: string) => Promise<void>;
   uploadCredential: (kind: string, file: File, expiresOn: string, licenseNumber?: string) => Promise<{ id: string; reviewError: string }>;
@@ -575,7 +575,14 @@ export function BackendProvider({ children }: { children: ReactNode }) {
       await mutate('orellis_facility_manage_posted_shift',{target:id,payload:request||{},cancel_request:request===null});
     },
     approveShift: (id, note) => mutate('orellis_v2_approve_shift', { target: id, review_note: note }),
-    sendMessage: async () => { throw new Error('Secure care messaging is not available for this account. Contact your agency directly; no message was sent.'); },
+    sendMessage: async (clientId, requestId, kind, body) => {
+      if (mode !== 'live' || profile?.role !== 'family') throw new Error('Sign in with your family account to send a care message.');
+      const result = await supabase.rpc('orellis_send_care_coordinator_message', {
+        target_client: clientId, request_key: requestId, message_kind: kind, message_body: body,
+      });
+      if (result.error?.code === 'PGRST202') throw new Error('The care inbox is not set up yet. Contact your agency directly.');
+      if (result.error) throw result.error;
+    },
     adjustShiftCarePlan,
     acknowledge: (id, name, image) => mutate('orellis_v2_acknowledge', { target: id, signer: name, image }),
     uploadCredential, requestCredentialReview, openCredential };

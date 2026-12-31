@@ -66,9 +66,10 @@ test('live family requests and messages use linked names and locations without e
  assert.match(app,/live\?'Orellis care coordination inbox':'Bowie HQ/);
  assert.match(app,/placeholder=\{live\?'Share only information needed for care coordination/);
  assert.match(app,/Client rates and payment details are not shown/);
- assert.match(app,/live\?'Your request is in the care coordination inbox\.'/);
+ assert.match(app,/await cloud\.sendMessage\(recipient\.id, attempt\.id, messageKind, body\)/);
  assert.match(app,/live\?\(cloud\.team\.find\(member=>member\.id===selected\.staffId\)\?\.full_name\|\|'Assigned clinician'\)/);
  assert.doesNotMatch(app,/recipient\?\.hourly_bill_rate/);
  assert.doesNotMatch(app,/Hourly care rate:/);
- assert.match(app,/live \? `Saved to the shared care inbox at/);
+ assert.match(app,/<CareCoordinatorInbox recipientId=\{recipient\.id\}/);
+ assert.match(app,/\} else \{\s*setData\(s => \(\{ \.\.\.s, requests:/);
 });
