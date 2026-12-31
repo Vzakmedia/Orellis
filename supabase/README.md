@@ -9,7 +9,7 @@ modules under both `supabase/functions/server` and `supabase/functions/_shared`.
 
 ```sh
 npx supabase login
-npx supabase functions deploy make-server-34b2ba1e --project-ref YOUR_PROJECT_REF --use-api
+npx supabase functions deploy make-server-34b2ba1e --remote=YOUR_PROJECT_REF --use-api
 ```
 
 Use the project reference from the intended project's Supabase Dashboard URL,
@@ -19,7 +19,9 @@ separately in the documented order. Verify the deployment by opening
 `https://YOUR_PROJECT_REF.supabase.co/functions/v1/make-server-34b2ba1e/health`.
 
 If deployment fails, capture the CLI's full error block and the request
-reference, with tokens and secrets redacted. If only a request reference
+reference, with tokens and secrets redacted. If an older CLI does not recognize
+`--remote`, check `npx supabase functions deploy --help`; older releases use
+`--project-ref YOUR_PROJECT_REF`. If only a request reference
 appears, include it and the time of the failed attempt in a Supabase support
 request; the reference alone does not identify the cause.
 
