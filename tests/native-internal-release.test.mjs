@@ -16,7 +16,7 @@ test('both native targets use the approved application ID and local bundled asse
   assert.equal([...project.matchAll(/PRODUCT_BUNDLE_IDENTIFIER = org\.orellis\.care;/g)].length, 2);
 });
 
-test('internal Android build requests only approved foreground permissions and disables app backup', () => {
+test('internal Android build requests only approved permissions and disables app backup', () => {
   const manifest = read('android/app/src/main/AndroidManifest.xml');
   assert.match(manifest, /android:allowBackup="false"/);
   assert.match(manifest, /android:usesCleartextTraffic="false"/);
@@ -24,6 +24,7 @@ test('internal Android build requests only approved foreground permissions and d
     'android.permission.INTERNET',
     'android.permission.ACCESS_COARSE_LOCATION',
     'android.permission.ACCESS_FINE_LOCATION',
+    'android.permission.POST_NOTIFICATIONS',
   ]);
   assert.match(manifest, /<uses-feature android:name="android\.hardware\.location\.gps" android:required="false" \/>/);
 });

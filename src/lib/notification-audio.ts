@@ -31,7 +31,7 @@ export function createNotificationSoundTracker() {
   };
 }
 
-const patterns: Record<NotificationTone, readonly (readonly [number, number, number, number])[]> = {
+export const notificationPatterns: Record<NotificationTone, readonly (readonly [number, number, number, number])[]> = {
   // A short, original syncopated pattern: two rising pulses, then a held resolution.
   SIGNATURE: [[0, 587.33, .14, .095], [.115, 739.99, .16, .10], [.27, 880, .18, .095], [.39, 1174.66, .28, .075]],
   SOFT: [[0, 523.25, .27, .055], [.14, 659.25, .31, .045]],
@@ -64,7 +64,7 @@ export function playNotificationTone(tone: NotificationTone, preview = false) {
   if (!audio || audio.state !== 'running' || document.hidden) return false;
   if (audio.currentTime < endsAt) return preview; // Don't stack sounds on rapid updates or taps.
   const start = audio.currentTime + .015;
-  for (const [offset, frequency, duration, volume] of patterns[tone]) {
+  for (const [offset, frequency, duration, volume] of notificationPatterns[tone]) {
     const oscillator = audio.createOscillator();
     const envelope = audio.createGain();
     const at = start + offset;

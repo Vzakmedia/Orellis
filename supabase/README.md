@@ -11,7 +11,40 @@ notification workspace.
 
 Sounds use foreground browser audio after user interaction. This is not Web Push
 or a native notification-channel change; audio while an app is closed, hidden, or
-the device is asleep is not provided.
+the device is asleep is not provided by foreground audio.
+
+## Native new-shift push (preparation only)
+
+The Capacitor apps provide **Notification sounds → Phone notifications** for
+signed-in shift staff. This requests OS permission only; it does not register the
+device or send an alert. There is no browser/PWA push. Native sounds are bundled
+from the original foreground tone patterns (regenerate with
+`node scripts/generate-native-notification-sounds.mjs`).
+
+Before enabling delivery:
+
+1. Configure a Firebase Android app for `org.orellis.care` and keep its
+   `google-services.json` in `android/app/` out of source control. On iOS, enable
+   Push Notifications for that bundle ID in Apple Developer and provision a
+   matching profile. Set `CODE_SIGN_ENTITLEMENTS=App/Push.entitlements` and
+   `ORELLIS_APS_ENVIRONMENT=development` for sandbox signing or `production`
+   for production signing. Leave both settings unset in unconfigured builds.
+2. Add authenticated, opt-in device enrollment and a service-only send queue
+   before calling `registerNativePush`. Keep tokens out of logs and browser
+   storage; refresh registrations and revoke them on sign-out, account changes,
+   enrollment opt-out and permanent provider rejection.
+3. Connect `deliverNativeShiftPush` only to a service-authorized worker. Supply
+   short-lived FCM OAuth or APNs bearer tokens from server-only credentials.
+   Atomically claim and deduplicate each notification/device pair; revalidate
+   active account, current device consent, unread `NEW_SHIFT_POSTED` recipient
+   notice, visible Schedule preferences, and that the non-demo shift is still
+   eligible and open. Resolve shift tone from the account setting and expire
+   before the shift starts. Handle retries and invalid-token retirement in the
+   worker. There is no queue, credential loader, scheduler hook or public API
+   for this scaffold.
+4. Test sandbox delivery on physical devices when locked, foregrounded and
+   ordinarily closed, including denied permission, silent settings and
+   sign-out. OS settings and Focus modes can suppress delivery or sound.
 
 ## Care coordination inbox
 

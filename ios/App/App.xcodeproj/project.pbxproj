@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A49101ED30AF400000000001 /* orellis_signature.wav in Resources */ = {isa = PBXBuildFile; fileRef = A49101ED30AF400000000011 /* orellis_signature.wav */; };
+		A49101ED30AF400000000002 /* orellis_soft.wav in Resources */ = {isa = PBXBuildFile; fileRef = A49101ED30AF400000000012 /* orellis_soft.wav */; };
+		A49101ED30AF400000000003 /* orellis_classic.wav in Resources */ = {isa = PBXBuildFile; fileRef = A49101ED30AF400000000013 /* orellis_classic.wav */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
 		4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */ = {isa = PBXBuildFile; productRef = 4D22ABE82AF431CB00220026 /* CapApp-SPM */; };
 		50379B232058CBB4000EE86E /* capacitor.config.json in Resources */ = {isa = PBXBuildFile; fileRef = 50379B222058CBB4000EE86E /* capacitor.config.json */; };
@@ -19,6 +22,9 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		A49101ED30AF400000000011 /* orellis_signature.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; name = orellis_signature.wav; path = PushSounds/orellis_signature.wav; sourceTree = "<group>"; };
+		A49101ED30AF400000000012 /* orellis_soft.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; name = orellis_soft.wav; path = PushSounds/orellis_soft.wav; sourceTree = "<group>"; };
+		A49101ED30AF400000000013 /* orellis_classic.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; name = orellis_classic.wav; path = PushSounds/orellis_classic.wav; sourceTree = "<group>"; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
 		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
 		504EC3041FED79650016851F /* App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -73,6 +79,9 @@
 				504EC3131FED79650016851F /* Info.plist */,
 				2FAD9762203C412B000D30F8 /* config.xml */,
 				50B271D01FEDC1A000F3C39B /* public */,
+				A49101ED30AF400000000011 /* orellis_signature.wav */,
+				A49101ED30AF400000000012 /* orellis_soft.wav */,
+				A49101ED30AF400000000013 /* orellis_classic.wav */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -148,6 +157,9 @@
 				50379B232058CBB4000EE86E /* capacitor.config.json in Resources */,
 				504EC30D1FED79650016851F /* Main.storyboard in Resources */,
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
+				A49101ED30AF400000000001 /* orellis_signature.wav in Resources */,
+				A49101ED30AF400000000002 /* orellis_soft.wav in Resources */,
+				A49101ED30AF400000000003 /* orellis_classic.wav in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -12,6 +12,7 @@ import { AdminOnboarding } from './AdminOnboarding';
 import { AdminPublishing } from './AdminPublishing';
 import { AdminMessages } from './AdminMessages';
 import { CareCoordinatorInbox } from './CareCoordinatorInbox';
+import { NativeNotificationSetup } from './NativeNotificationSetup';
 import { listControl, PagedRecords, RecordDisclosure } from './PagedRecords';
 import { createNotificationSoundTracker, notificationTones, playNotificationTone, unlockNotificationAudio, type NotificationTone, type SoundChoice, type SoundChoices } from './lib/notification-audio';
 import { AdminReadiness } from './AdminReadiness';
@@ -543,6 +544,7 @@ function NotificationCenter({name,badge,audience,viewKey,activeContext,onBeforeO
       <div className="grid grid-cols-2 gap-2" role="tablist" aria-label="Notification streams">{([['WORKSPACE','This dashboard'],['GENERAL','General updates']] as const).map(([value,label])=><button key={value} role="tab" aria-selected={stream===value} onClick={()=>{setStream(value);setSettings(false);}} className={`min-h-12 rounded-xl border px-3 text-sm font-semibold ${focus} ${stream===value?'border-navy bg-navy text-white':'border-slate-200 bg-white'}`}>{label}{streamUnread(value)>0?` (${streamUnread(value)})`:''}</button>)}</div>
       <button onClick={()=>setSettings(value=>!value)} aria-expanded={settings} className={`flex min-h-11 w-full items-center justify-between rounded-xl border border-slate-200 px-4 text-sm font-semibold ${focus}`}>Notification settings<Icon name="chevron" className="!h-4 !w-4"/></button>
       {settings&&<section className="space-y-3 rounded-2xl bg-slate-50 p-4"><div><h3 className="text-base font-semibold">Notification sounds</h3><p className="mt-1 text-sm leading-6 text-slate-600">Choose a sound for each notification category. Sound plays only while Orellis is open and visible, after you interact with the app. Email preferences are separate.</p>{!audioReady&&<p className="mt-2 text-sm text-slate-700">Tap Preview to hear a sound and enable audio for this session.</p>}</div>
+        {live&&hasShiftTone&&<NativeNotificationSetup />}
         {live&&!soundSetup&&<p className="text-sm text-slate-700">Sound choices can be previewed. Saving custom sounds requires the notification sound update.</p>}
         {!live&&<p className="text-sm text-slate-700">Demo settings preview sounds only. This does not change an account or deliver live alerts.</p>}
         {hasShiftTone&&<div className="space-y-3 rounded-xl border border-[#ddcd9b] bg-[#fcf9ef] p-3"><div><p className="text-sm font-semibold">New available shifts</p><p className="mt-1 text-sm leading-6 text-slate-700">New openings use the Orellis Signature chime when schedule sounds are on. Select a specific sound to alert separately, or choose Silent. Schedule notices must still be visible for the alert to arrive.</p></div><NotificationTonePicker label="Available shift sound" value={soundChoices.NEW_SHIFT||'DEFAULT'} shift disabled={busy||(live&&!soundSetup)} onChange={value=>void saveTone('NEW_SHIFT',value)} onPreview={tone=>void previewTone(tone)}/></div>}
