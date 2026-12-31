@@ -1,5 +1,95 @@
 # Orellis: existing six-table integration
 
+## Deploying the Edge Function
+
+Deploy the backend function from the repository root with the Supabase CLI. The
+frontend is a separate static web build; do not upload it or paste the Edge
+Function entry file alone into the Supabase editor. The function uses local
+modules under both `supabase/functions/server` and `supabase/functions/_shared`.
+
+```sh
+npx supabase login
+npx supabase functions deploy make-server-34b2ba1e --remote=YOUR_PROJECT_REF --use-api
+```
+
+Use the project reference from the intended project's Supabase Dashboard URL,
+not an `srid_…` error reference. This command redeploys the named function only
+and does not apply SQL migrations. Use staging first and apply missing migrations
+separately in the documented order. Verify the deployment by opening
+`https://YOUR_PROJECT_REF.supabase.co/functions/v1/make-server-34b2ba1e/health`.
+
+If deployment fails, capture the CLI's full error block and the request
+reference, with tokens and secrets redacted. If an older CLI does not recognize
+`--remote`, check `npx supabase functions deploy --help`; older releases use
+`--project-ref YOUR_PROJECT_REF`. If only a request reference
+appears, include it and the time of the failed attempt in a Supabase support
+request; the reference alone does not identify the cause.
+
+## Administrator provider integrations
+
+Apply `migrations/20270218000000_admin_provider_integrations.sql` after the
+administrative role and Gusto migrations, then redeploy the existing
+`make-server-34b2ba1e` Edge Function. No new environment secret is needed for
+credentials entered in **Admin → Integrations**. Only a Platform Administrator
+with a recent MFA challenge can add them. The browser receives status only;
+Supabase Vault holds the credentials and the audit records only the provider.
+Existing environment-based credentials are not replaced by this screen.
+
+- **Checkr:** verifies read-only account access. Screening initiation, consent
+  workflows, and results stay in Checkr.
+- **Gusto:** save a sandbox or production OAuth client ID and client secret,
+  register the exact callback URL in Gusto, and authorize the intended company
+  in Payroll. A server-generated token encryption key is stored in Vault for
+  app-managed credentials. Existing OAuth tokens continue using their legacy
+  server key when that server configuration is present. Authorization enables
+  the existing company and employee-mapping workflow, not payroll submission.
+- **Resend:** the key must be able to check the verified `orellis.org` sending
+  domain and send from it. Existing authorization, notice, and email governance
+  rules still apply. Webhook signing secrets and scheduler setup are separate.
+- **Stripe:** only test credentials and the existing read-only account check.
+  No live payments are enabled. Additional providers need an explicit adapter.
+
+Before rollout, verify on staging that non-Platform or stale-MFA sessions
+cannot access the route; verify that status, audit, and logs do not contain
+secret values. Test using a Checkr test key and a Gusto sandbox company. Never
+paste provider credentials into commit messages, SQL downloads, or support chat.
+
+## Five-minute EVV clock-out grace period
+
+Apply `migrations/20270216000000_evv_clockout_grace_period.sql` after the
+scheduled EVV and financial cutoff migrations. For facility and home-care
+visits, automatic clock-out is eligible at the scheduled end (or approved
+overtime end) plus five minutes, on the next scheduler run. Staff can still
+sign and clock out with verified location while the visit is open. The
+system records the original cutoff for auto-closed visits; the extra five
+minutes do not increase payroll or billing. The cron schedule and existing
+records are unchanged by the migration.
+
+## Facility multi-staff shift posting
+
+Apply `migrations/20270215000000_facility_multi_staff_shift_posting.sql` to
+enable bulk live posting. From **Facility → Post Shift**, select the number of
+staff per day, choose From and To dates, and toggle any days without coverage
+needs to Skipped. One request inserts one independently claimable opening per
+staff member per selected date. Batches are atomic and limited to a 31-day range,
+20 staff per day, and 100 openings total. Existing role eligibility, contract
+pricing, and notification rules still apply. Edit or cancel acts on one opening.
+
+In staging, post three staff for a range of four upcoming days with one skipped.
+Verify nine distinct opens on the eligible staff feed, none on the skipped day,
+and that a claim removes only one opening and disallows the same clinician from
+claiming an overlapping slot. Check that a manager cannot post to another
+facility and that an invalid date or oversized request publishes nothing.
+
+## Clear read notifications
+
+Apply `migrations/20270217000000_clear_read_notifications.sql` after scoped
+notification preferences. **Clear all read** removes read notices across the
+signed-in account’s dashboards and General updates, including older notices
+outside the current inbox page. It does not clear unread notices or affect
+other accounts. Delivery and deduplication history are retained. Demo
+dismissals are stored only in the current browser for that demo role.
+
 ## Notification sound choices
 
 Apply `migrations/20270214000000_notification_sound_choices.sql` before publishing

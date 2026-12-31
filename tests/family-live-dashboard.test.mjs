@@ -20,7 +20,7 @@ test('live family records expose verified geofence and auto-close state without 
  assert.match(backend,/location_verified: e\.clock_in_distance_m != null/);
  assert.match(backend,/auto_clocked_out: Boolean\(e\.auto_clocked_out\)/);
  assert.match(app,/Server-verified service geofence/);
- assert.match(app,/Auto-closed at scheduled end; supervisor review required/);
+ assert.match(app,/System clock-out; departure not GPS-verified\. Supervisor review required\./);
  assert.doesNotMatch(app,/live \\? 'Recorded visit times · Geofence verification unavailable'/);
  assert.doesNotMatch(app,/live \\? 'Care records synced from Supabase\. Arrival times are recorded, not GPS-verified\.'/);
 });

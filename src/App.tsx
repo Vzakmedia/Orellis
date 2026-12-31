@@ -16,6 +16,7 @@ import { NativeNotificationSetup } from './NativeNotificationSetup';
 import { listControl, PagedRecords, RecordDisclosure } from './PagedRecords';
 import { createNotificationSoundTracker, notificationTones, playNotificationTone, unlockNotificationAudio, type NotificationTone, type SoundChoice, type SoundChoices } from './lib/notification-audio';
 import { AdminReadiness } from './AdminReadiness';
+import { AdminIntegrations } from './AdminIntegrations';
 import { AdminSqlSetup } from './AdminSqlSetup';
 import { PayrollExport } from './PayrollExport';
 import { InstallBanner } from './WebAppInstall';
@@ -32,6 +33,7 @@ import { ClientProfile } from './ClientProfile';
 import { FacilityProfileEditor } from './FacilityProfileEditor';
 import { useBackend, supabase, downloadMigration, downloadAdminMigration, liveWorkspaceActive, readRemoteWorkspace, persistRemoteWorkspace, visitFromRow, timecardHours, seededAccounts, type AccountRole, type ShiftRow } from './lib/backend';
 import { dispatchPhone } from './lib/dispatch-phone';
+import { facilityOpeningCount, facilityPostingLimits, includedFacilityShiftDays, lastFacilityShiftDay, shiftDateRange } from './lib/facility-shift-posting';
 import { credentialTypeLabel } from './lib/credential-submission';
 import { ReportEvvTime } from './EvvTimeReview';
 import { addOrellisDocumentHeader } from './lib/document-branding';
@@ -441,6 +443,7 @@ function NotificationCenter({name,badge,audience,viewKey,activeContext,onBeforeO
   const [open, setOpen] = useState(false);
   const [onlyUnread, setOnlyUnread] = useState(false);
   const [readMap, setReadMap] = useState<Record<string, string[]>>(() => read('orellis-notification-read', {}));
+  const [dismissedMap, setDismissedMap] = useState<Record<string, string[]>>(() => read('orellis-notification-dismissed', {}));
   const cloud=useBackend(),live=cloud.mode === 'live';
   const [liveItems,setLiveItems]=useState<LiveNotification[]>([]);
   const [preferences,setPreferences]=useState<NotificationPreference[]>([]);
@@ -449,16 +452,27 @@ function NotificationCenter({name,badge,audience,viewKey,activeContext,onBeforeO
   const [generalTitle,setGeneralTitle]=useState('');
   const [soundChoices,setSoundChoices]=useState<SoundChoices>({});
   const [soundSetup,setSoundSetup]=useState(false),[audioReady,setAudioReady]=useState(false);
+  const [confirmClear,setConfirmClear]=useState(false),[clearing,setClearing]=useState(false);
+  const clearInFlight=useRef(false);
+  const clearButton=useRef<HTMLButtonElement>(null),cancelClearButton=useRef<HTMLButtonElement>(null);
+  const clearDetailsId=useId();
+  const reloadInbox=useRef<(() => Promise<void>) | null>(null);
+  const profileId=cloud.profile?.id;
+  const currentProfile=useRef(profileId);
+  currentProfile.current=profileId;
   const soundRevision=useRef(0);
   const muteNextNotificationPoll=useRef(false);
   const hasShiftTone=audience==='rn'||audience==='cna';
   const demoItems=notificationItems(audience),readIds=readMap[audience]||[];
-  const items=live?liveItems.map(item=>({id:item.id,kind:item.kind,title:item.title,time:new Date(item.scheduled_for).toLocaleString(),action:item.action_path==='/admin'?'Open administration':'Open secure workspace',icon:item.kind==='CREDENTIAL'?'Credentials':item.kind==='RN_VISIT'?'Shifts':item.kind.includes('CLOCK_IN')?'pin':item.kind.includes('CLOCK_OUT')?'check':item.kind.includes('CALLOUT')||item.kind==='UNCOVERED_SHIFT'?'alert':item.kind==='NEW_SHIFT'?'bolt':item.stream==='GENERAL'?'Home':'bell',read:item.read,stream:item.stream,category:item.category})):demoItems.map(item=>({...item,read:readIds.includes(item.id)}));
+  const dismissedIds=dismissedMap[audience]||[];
+  const items=live?liveItems.map(item=>({id:item.id,kind:item.kind,title:item.title,time:new Date(item.scheduled_for).toLocaleString(),action:item.action_path==='/admin'?'Open administration':'Open secure workspace',icon:item.kind==='CREDENTIAL'?'Credentials':item.kind==='RN_VISIT'?'Shifts':item.kind.includes('CLOCK_IN')?'pin':item.kind.includes('CLOCK_OUT')?'check':item.kind.includes('CALLOUT')||item.kind==='UNCOVERED_SHIFT'?'alert':item.kind==='NEW_SHIFT'?'bolt':item.stream==='GENERAL'?'Home':'bell',read:item.read,stream:item.stream,category:item.category})):demoItems.filter(item=>!dismissedIds.includes(item.id)).map(item=>({...item,read:readIds.includes(item.id)}));
   const unread=items.filter(item=>!item.read).length;
   const visibleItems=items.filter(item=>item.stream===stream&&(!onlyUnread||!item.read));
   const streamUnread=(target:'WORKSPACE'|'GENERAL')=>items.filter(item=>item.stream===target&&!item.read).length;
-  useEffect(() => { setOpen(false); setOnlyUnread(false);setSettings(false); }, [viewKey, audience,activeContext]);
+  useEffect(() => { setOpen(false); setOnlyUnread(false);setSettings(false);setConfirmClear(false); }, [viewKey, audience,activeContext,profileId]);
   useEffect(() => { persist('orellis-notification-read', readMap); }, [readMap]);
+  useEffect(() => { if(!live)persist('orellis-notification-dismissed',dismissedMap); }, [dismissedMap,live]);
+  useEffect(() => { if(confirmClear)cancelClearButton.current?.focus(); }, [confirmClear]);
   useEffect(() => { const update = (event: Event) => { const { key, value } = (event as CustomEvent).detail; if (key === 'orellis-notification-read') setReadMap(value); }; window.addEventListener('orellis-workspace-update', update); return () => window.removeEventListener('orellis-workspace-update', update); }, []);
   useEffect(()=>{
     if(!live||!cloud.profile)return;
@@ -480,11 +494,12 @@ function NotificationCenter({name,badge,audience,viewKey,activeContext,onBeforeO
       muteNextNotificationPoll.current=false;
       if(tone&&!quiet&&!document.hidden)playNotificationTone(tone);
     };
+    reloadInbox.current=load;
     void load();
-    const channel=supabase.channel(`orellis-notifications-${cloud.profile.id}`).on('postgres_changes',{event:'*',schema:'public',table:'orellis_notifications',filter:`profile_id=eq.${cloud.profile.id}`},()=>{void load();}).subscribe();
+    const channel=supabase.channel(`orellis-notifications-${cloud.profile.id}`).on('postgres_changes',{event:'*',schema:'public',table:'orellis_notifications',filter:`profile_id=eq.${cloud.profile.id}`},payload=>{if(payload.eventType==='UPDATE'&&payload.new.dismissed_at)muteNextNotificationPoll.current=true;void load();}).subscribe();
     const visible=()=>{if(!document.hidden)void load();};document.addEventListener('visibilitychange',visible);
     const timer=window.setInterval(visible,60000);
-    return()=>{active=false;window.clearInterval(timer);document.removeEventListener('visibilitychange',visible);void supabase.removeChannel(channel);};
+    return()=>{active=false;reloadInbox.current=null;window.clearInterval(timer);document.removeEventListener('visibilitychange',visible);void supabase.removeChannel(channel);};
   },[live,cloud.profile?.id,activeContext]);
   const enabledAudio=live&&(preferences.some(preference=>preference.sound_enabled)
     || (hasShiftTone&&soundChoices.NEW_SHIFT&&soundChoices.NEW_SHIFT!=='OFF'&&soundChoices.NEW_SHIFT!=='DEFAULT'));
@@ -539,10 +554,49 @@ function NotificationCenter({name,badge,audience,viewKey,activeContext,onBeforeO
     const result=await supabase.rpc('orellis_mark_notifications_read',{targets:ids});
     if(!result.error)setLiveItems(items=>items.map(item=>ids.includes(item.id)?{...item,read:true}:item));
   }
+  function closeClearConfirmation(){
+    setConfirmClear(false);
+    clearButton.current?.focus();
+  }
+  async function clearReadNotifications(){
+    if(clearInFlight.current||(live&&!profileId))return;
+    const readHere=new Set(items.filter(item=>item.read).map(item=>item.id));
+    setError('');setNotice('');
+    if(!live){
+      setDismissedMap(current=>({...current,[audience]:[...new Set([...(current[audience]||[]),...readHere])]}));
+      setNotice(readHere.size?'Read demo notifications cleared in this browser. Unread notifications were kept.':'No read notifications to clear.');
+      closeClearConfirmation();
+      return;
+    }
+    clearInFlight.current=true;
+    setClearing(true);
+    try {
+      const result=await supabase.rpc('orellis_clear_read_notifications');
+      if(currentProfile.current!==profileId)return;
+      if(result.error){
+        setError(result.error.code==='PGRST202'?'Clearing read notifications is not enabled yet. Ask your administrator to apply the Clear read notifications SQL update.':'Could not clear read notifications. Please try again.');
+        return;
+      }
+      soundRevision.current++;
+      if(result.data>0){
+        muteNextNotificationPoll.current=true;
+        setLiveItems(current=>current.filter(item=>!readHere.has(item.id)));
+      }
+      void reloadInbox.current?.();
+      const count=Number(result.data)||0;
+      setNotice(count ? `${count} read ${count===1?'notification':'notifications'} cleared. Unread notifications were kept.` : 'No read notifications to clear.');
+    } catch {
+      if(currentProfile.current===profileId)setError('Could not confirm that read notifications were cleared. Reopen notifications to check, or try again.');
+    } finally {
+      clearInFlight.current=false;
+      setClearing(false);
+      closeClearConfirmation();
+    }
+  }
   return <><button onClick={() => {onBeforeOpen?.();setOpen(!open);}} aria-label={`Notification center, ${unread} unread`} aria-expanded={open} className={`relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${focus}`}><Icon name="bell" />{unread > 0 && <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-xs font-bold leading-4 text-navy">{unread}</span>}</button>
-    {open && <Sheet title="Your notifications" close={() => setOpen(false)}><div className="space-y-4"><div><p className="text-sm font-semibold">{name} · {badge}</p><p className="mt-2 text-sm leading-6 text-slate-600">{live ? 'Operational notices stay in the related account and dashboard. Agency and app announcements remain in the central General updates stream.' : 'Representative demo notifications, not live care, dispatch, or payroll alerts.'}</p></div>
+    {open && <Sheet title="Your notifications" close={() => {setConfirmClear(false);setOpen(false);}}><div className="space-y-4"><div><p className="text-sm font-semibold">{name} · {badge}</p><p className="mt-2 text-sm leading-6 text-slate-600">{live ? 'Operational notices stay in the related account and dashboard. Agency and app announcements remain in the central General updates stream.' : 'Representative demo notifications, not live care, dispatch, or payroll alerts.'}</p></div>
       <div className="grid grid-cols-2 gap-2" role="tablist" aria-label="Notification streams">{([['WORKSPACE','This dashboard'],['GENERAL','General updates']] as const).map(([value,label])=><button key={value} role="tab" aria-selected={stream===value} onClick={()=>{setStream(value);setSettings(false);}} className={`min-h-12 rounded-xl border px-3 text-sm font-semibold ${focus} ${stream===value?'border-navy bg-navy text-white':'border-slate-200 bg-white'}`}>{label}{streamUnread(value)>0?` (${streamUnread(value)})`:''}</button>)}</div>
-      <button onClick={()=>setSettings(value=>!value)} aria-expanded={settings} className={`flex min-h-11 w-full items-center justify-between rounded-xl border border-slate-200 px-4 text-sm font-semibold ${focus}`}>Notification settings<Icon name="chevron" className="!h-4 !w-4"/></button>
+      <button onClick={()=>{setConfirmClear(false);setSettings(value=>!value);}} aria-expanded={settings} className={`flex min-h-11 w-full items-center justify-between rounded-xl border border-slate-200 px-4 text-sm font-semibold ${focus}`}>Notification settings<Icon name="chevron" className="!h-4 !w-4"/></button>
       {settings&&<section className="space-y-3 rounded-2xl bg-slate-50 p-4"><div><h3 className="text-base font-semibold">Notification sounds</h3><p className="mt-1 text-sm leading-6 text-slate-600">Choose a sound for each notification category. Sound plays only while Orellis is open and visible, after you interact with the app. Email preferences are separate.</p>{!audioReady&&<p className="mt-2 text-sm text-slate-700">Tap Preview to hear a sound and enable audio for this session.</p>}</div>
         {live&&hasShiftTone&&<NativeNotificationSetup />}
         {live&&!soundSetup&&<p className="text-sm text-slate-700">Sound choices can be previewed. Saving custom sounds requires the notification sound update.</p>}
@@ -553,7 +607,8 @@ function NotificationCenter({name,badge,audience,viewKey,activeContext,onBeforeO
         {live&&audience==='admin'&&<div className="space-y-3 border-t border-slate-200 pt-4"><h3 className="text-sm font-semibold">Publish a central update</h3><p className="text-sm leading-6 text-slate-600">Send one general app or agency message to active accounts. Never include names, schedules, facility details, medical information, or other private data.</p><textarea value={generalTitle} onChange={event=>setGeneralTitle(event.target.value)} minLength={10} maxLength={180} rows={3} className={field} placeholder="Example: A new app update is available. Sign in to review what changed."/><Button disabled={busy||generalTitle.trim().length<10} onClick={()=>void publishGeneralUpdate()}>{busy?'Publishing…':'Publish general update'}</Button></div>}
       </section>}
       {error&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-sm leading-6 text-red-800">{error}</p>}{notice&&<p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm leading-6 text-emerald-900">{notice}</p>}
-      {!settings&&<><div className="flex items-center justify-between gap-3"><button aria-pressed={onlyUnread} onClick={() => setOnlyUnread(!onlyUnread)} className={`min-h-12 rounded-lg border px-3 text-sm ${focus} ${onlyUnread ? 'border-navy bg-navy text-white' : 'border-slate-200'}`}>{onlyUnread ? 'Unread only' : 'All notifications'} ({streamUnread(stream)})</button><button disabled={!streamUnread(stream)} onClick={()=>{void markAllRead();}} className={`min-h-12 text-sm font-semibold underline decoration-gold underline-offset-4 disabled:text-slate-600 ${focus}`}>Mark all read</button></div>
+      {!settings&&<><div className="flex flex-wrap items-center gap-x-4 gap-y-2"><button aria-pressed={onlyUnread} onClick={() => setOnlyUnread(!onlyUnread)} className={`min-h-12 rounded-lg border px-3 text-sm ${focus} ${onlyUnread ? 'border-navy bg-navy text-white' : 'border-slate-200'}`}>{onlyUnread ? 'Unread only' : 'All notifications'} ({streamUnread(stream)})</button><button disabled={clearing||!streamUnread(stream)} onClick={()=>{void markAllRead();}} className={`min-h-12 text-sm font-semibold underline decoration-gold underline-offset-4 disabled:text-slate-600 ${focus}`}>Mark all read</button><button type="button" ref={clearButton} aria-expanded={confirmClear} aria-controls={confirmClear?clearDetailsId:undefined} aria-disabled={clearing} className={`min-h-12 rounded-lg text-sm font-semibold text-red-800 underline underline-offset-4 ${focus}`} onClick={()=>{if(!clearInFlight.current)setConfirmClear(value=>!value);}}>{clearing?'Clearing…':'Clear all read'}</button></div>
+      {confirmClear&&<div id={clearDetailsId} role="group" aria-label="Confirm clearing read notifications" className="space-y-3 rounded-xl border border-slate-300 bg-slate-50 p-4"><p className="text-sm leading-6 text-slate-700">{live?'Remove read notifications across this account, including all dashboards and General updates?':'Remove read notifications from both streams for this demo role in this browser?'} Unread notifications will stay.</p><div className="flex flex-wrap gap-2"><button type="button" ref={cancelClearButton} disabled={clearing} onClick={closeClearConfirmation} className={`min-h-11 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold ${focus}`}>Cancel</button><button type="button" disabled={clearing} onClick={()=>void clearReadNotifications()} className={`min-h-11 rounded-lg bg-red-800 px-4 text-sm font-semibold text-white ${focus}`}>Clear read notifications</button></div></div>}
       <PagedRecords key={`${stream}:${onlyUnread}`} items={visibleItems} label="notifications">{page => <div className="space-y-3">{page.map(item=>{
         const shiftAlert=item.kind==='NEW_SHIFT'||(hasShiftTone&&!live&&item.kind==='shift');
         return <article key={item.id} className={`rounded-2xl border p-4 ${shiftAlert?'border-[#ceae60] bg-[#fcf9ef]':item.read?'border-slate-200 bg-white':'border-[#dfcf9b] bg-[#fcf9ef]'}`}>
@@ -994,7 +1049,7 @@ function FamilyApp({ onExit }: { onExit: () => void }) {
           <PagedRecords key={`${careLogStatus}:${month}`} items={visible} label="visits">{page => <div className="space-y-3">{page.map(v => <RecordDisclosure key={v.id} summary={<>
             <span className="flex flex-wrap items-center justify-between gap-2"><span>{visitDateKey(v.date) === currentMarylandDate ? 'Today’s care checklist' : friendlyDate(v.date)}</span><Badge kind={v.status === 'Active' || v.verified ? 'green' : 'gold'}>{v.verified ? live ? 'Completed & Recorded' : 'Completed & Verified Today' : v.status}</Badge></span>
             <span className="mt-1 block font-normal text-slate-600">{live ? cloud.team.find(p => p.id === v.staffId)?.full_name || 'Assigned clinician' : familyTeam[v.person].name} · {v.completed.length} tasks recorded</span></>}>
-            <div className="rounded-xl bg-slate-50 p-3 text-sm"><p className="flex flex-wrap justify-between gap-x-3">GPS arrival <strong>{v.arrival}</strong></p><p className="mt-2 flex flex-wrap justify-between gap-x-3">GPS departure <strong>{v.departure || 'Visit in progress'}</strong></p><p className="mt-2 text-sm text-slate-600">{live ? v.locationVerified ? `Server-verified service geofence${v.autoClockedOut?' · Auto-closed at scheduled end; supervisor review required':''}` : 'Legacy or unverified clock-in · Supervisor review required' : 'Bowie residence · Simulated geofence match'}</p></div>
+            <div className="rounded-xl bg-slate-50 p-3 text-sm"><p className="flex flex-wrap justify-between gap-x-3">GPS arrival <strong>{v.arrival}</strong></p><p className="mt-2 flex flex-wrap justify-between gap-x-3">GPS departure <strong>{v.departure || 'Visit in progress'}</strong></p><p className="mt-2 text-sm text-slate-600">{live ? v.autoClockedOut ? 'System clock-out; departure not GPS-verified. Supervisor review required.' : v.locationVerified ? 'Server-verified service geofence' : 'Legacy or unverified clock-in · Supervisor review required' : 'Bowie residence · Simulated geofence match'}</p></div>
             <div className="space-y-3">{recipientCareTasks.map(t => <p key={t} className={`flex items-center gap-2 text-sm ${v.completed.includes(t) ? 'text-navy' : 'text-slate-600'}`}><span className={v.completed.includes(t) ? 'text-emerald-700' : 'text-slate-600'}><Icon name={v.completed.includes(t) ? 'check' : 'EVV'} className="!h-4 !w-4" /></span>{t}</p>)}</div>
             <div className="my-4 border-t border-slate-100 pt-4"><p className="mb-2 text-xs font-semibold uppercase tracking-widest text-[#826214]">Caregiver’s note</p><p className="whitespace-pre-wrap break-words text-sm leading-6 text-slate-600">{v.note}</p></div>
             {live && <RecordedVitals value={cloud.logs.find(log => log.shift_id === v.id)?.care_state.vitals} />}
@@ -1187,6 +1242,36 @@ function loadFacility(): FacilityState {
   try { const saved = JSON.parse(localStorage.getItem('orellis-facility-demo-v1') || 'null'); if (saved && Array.isArray(saved.roster) && Array.isArray(saved.timecards) && Array.isArray(saved.messages)) return saved; } catch { /* Use synthetic defaults. */ }
   return facilitySeed();
 }
+function FacilityPostingCalendar({ from, to, minimumDate, days, skipped, onFrom, onTo, onToggle, onSelectAll, disabled }: {
+  from: string; to: string; minimumDate: string; days: string[]; skipped: string[];
+  onFrom: (date: string) => void; onTo: (date: string) => void; onToggle: (date: string) => void;
+  onSelectAll: () => void; disabled: boolean;
+}) {
+  return <fieldset disabled={disabled} className="min-w-0 space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
+    <legend className="px-1 text-sm font-semibold">Shift dates · Eastern Time</legend>
+    <div className="grid gap-3 sm:grid-cols-2">
+      <label className="grid min-w-0 gap-2 text-sm font-semibold">From<input type="date" required min={minimumDate} value={from} onChange={e => onFrom(e.target.value)} className={`${field} min-w-0`} /></label>
+      <label className="grid min-w-0 gap-2 text-sm font-semibold">To<input type="date" required min={from || minimumDate} max={lastFacilityShiftDay(from)} value={to} onChange={e => onTo(e.target.value)} className={`${field} min-w-0`} /></label>
+    </div>
+    <p className="text-sm leading-6 text-slate-600">All days in the range are included at first. Tap any day to skip it, or tap it again to add it back. Choose up to {facilityPostingLimits.rangeDays} calendar days.</p>
+    {days.length > 0 && <>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p role="status" className="text-sm font-semibold">{days.length - skipped.length} of {days.length} {days.length === 1 ? 'day' : 'days'} selected</p>
+        {skipped.length > 0 && <button type="button" onClick={onSelectAll} className={`min-h-11 rounded-lg px-2 text-sm font-semibold underline underline-offset-4 ${focus}`}>Select all days</button>}
+      </div>
+      <div role="group" aria-label="Days to post shifts" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+        {days.map(day => {
+          const selected = !skipped.includes(day);
+          const label = friendlyDate(new Date(`${day}T12:00:00`));
+          return <button key={day} type="button" aria-label={label} aria-pressed={selected} onClick={() => onToggle(day)} className={`min-h-14 rounded-xl border px-2 py-2 text-sm ${focus} ${selected ? 'border-navy bg-navy text-white' : 'border-slate-300 bg-slate-50 text-navy'}`}>
+            <span className="block font-semibold">{label}</span><span className="block">{selected ? 'Included' : 'Skipped'}</span>
+          </button>;
+        })}
+      </div>
+    </>}
+  </fieldset>;
+}
+
 function FacilityApp({ onExit }: { onExit: () => void }) {
   const cloud = useBackend(), live = cloud.mode === 'live';
   const facilityNow=useLiveClock(60000);
@@ -1223,12 +1308,20 @@ function FacilityApp({ onExit }: { onExit: () => void }) {
   const [org, setOrg] = useState('Skilled Nursing (SNF)');
   const [needed, setNeeded] = useState('RN');
   const [unit, setUnit] = useState('');
-  const [date, setDate] = useState(dateKey(new Date()));
-  const [days, setDays] = useState(1);
+  const postingToday = marylandDateKey(new Date(facilityNow));
+  const [date, setDate] = useState(postingToday);
+  const [toDate, setToDate] = useState(postingToday);
+  const [skippedDates, setSkippedDates] = useState<string[]>([]);
+  const [staffNeeded, setStaffNeeded] = useState('1');
   const [startTime,setStartTime]=useState('07:00'),[endTime,setEndTime]=useState('15:30');
   const [urgent, setUrgent] = useState(true);
   const [customRate, setCustomRate] = useState('');
   const [editingShiftId,setEditingShiftId]=useState('');
+  const posting = useRef(false);
+  const rangeDays = shiftDateRange(date, editingShiftId ? date : toDate);
+  const skippedInRange = editingShiftId ? [] : skippedDates.filter(day => rangeDays.includes(day));
+  const postingDates = includedFacilityShiftDays(rangeDays, skippedInRange);
+  const openingCount = facilityOpeningCount(postingDates, editingShiftId ? 1 : Number(staffNeeded));
   const [shiftSection,setShiftSection]=useState<'posted'|'picked'|'coverage'|'uncovered'>('posted');
   const [shiftPeriod,setShiftPeriod]=useState<'week'|'month'>('week');
   const [shiftFromFilter,setShiftFromFilter]=useState(''),[shiftToFilter,setShiftToFilter]=useState('');
@@ -1255,8 +1348,10 @@ function FacilityApp({ onExit }: { onExit: () => void }) {
     return startPassed&&(shift.status==='open'||!shift.clockIn);
   };
   const isPicked=(shift:FacilityShift)=>['active','confirmed','completed','approved'].includes(shift.status)&&!isPastUncovered(shift);
-  const periodShifts=data.roster.filter(shift=>shift.date>=periodStart&&shift.date<=periodEnd);
-  const calendarShifts=periodShifts.filter(shift=>(!shiftFromFilter||shift.date>=shiftFromFilter)&&(!shiftToFilter||shift.date<=shiftToFilter));
+  const customCoverageRange=Boolean(shiftFromFilter||shiftToFilter);
+  const calendarShifts=data.roster.filter(shift=>customCoverageRange
+    ? (!shiftFromFilter||shift.date>=shiftFromFilter)&&(!shiftToFilter||shift.date<=shiftToFilter)
+    : shift.date>=periodStart&&shift.date<=periodEnd);
   const scheduledEndPassed=(shift:FacilityShift)=>live&&Boolean(shift.endsAt)&&Date.parse(shift.endsAt!)<facilityNow;
   const inProgress=(shift:FacilityShift)=>Boolean(shift.clockIn&&!shift.clockOut&&!scheduledEndPassed(shift));
   const coverageShifts=calendarShifts.filter(shift=>shift.status!=='cancelled'&&(!live||!scheduledEndPassed(shift)));
@@ -1328,11 +1423,23 @@ function FacilityApp({ onExit }: { onExit: () => void }) {
     { label: 'Clinical skills & competency', value: 'Signed attestation · Sample', detail: 'Annual checklist: Nov 20, 2026 · Agency reviewer (demo)' },
   ];
   const clock = (minutes: number) => `${Math.floor(minutes / 60) % 12 || 12}:${String(minutes % 60).padStart(2, '0')} ${minutes >= 720 ? 'PM' : 'AM'}`;
+  function resetPostingDates(day = postingToday) {
+    setDate(day);setToDate(day);setSkippedDates([]);setStaffNeeded('1');
+  }
+  function changePostingRange(from: string, to: string) {
+    const days = shiftDateRange(from, to);
+    setDate(from);setToDate(to);setSkippedDates(previous => previous.filter(day => days.includes(day)));
+    setError('');
+  }
+  function showPostedDates(dates: string[]) {
+    setShiftSection('posted');setShiftFromFilter(dates[0]);setShiftToFilter(dates[dates.length-1]);
+    navigate('overview');
+  }
   function editPostedShift(id:string){
     const shift=cloud.shifts.find(item=>item.id===id);
     if(!shift)return;
     const incentive=shift.urgent?4:0;
-    setEditingShiftId(id);setNeeded(shift.role_required);setUnit(shift.unit);setDate(shift.shift_date);setDays(1);
+    setEditingShiftId(id);setNeeded(shift.role_required);setUnit(shift.unit);resetPostingDates(shift.shift_date);
     setStartTime(shift.start_time.slice(0,5));setEndTime(shift.end_time.slice(0,5));setUrgent(shift.urgent);
     setCustomRate(String(Math.max(0,Number(shift.bill_rate)-incentive)));
     setError('');navigate('post-shift');
@@ -1349,7 +1456,7 @@ function FacilityApp({ onExit }: { onExit: () => void }) {
       {awaiting&&<span className="absolute right-4 top-4 flex h-4 w-4 items-center justify-center rounded-full border-2 border-dotted border-red-600 shadow-[0_0_14px_rgba(220,38,38,.75)]" aria-label="Awaiting clinician pickup"><span className="absolute h-3 w-3 animate-ping rounded-full bg-red-400 opacity-70"/><span className="relative h-2 w-2 rounded-full bg-red-700"/></span>}
       <div className="flex items-start gap-3">{s.status === 'open' ? <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${pastUncovered?'bg-slate-600 text-slate-100':'bg-red-50 text-red-800'}`}><Icon name="bolt" /></span> : <Avatar name={s.name} />}<div className="min-w-0"><h3 className="text-sm font-semibold">{s.name}</h3><p className={`mt-1 text-sm ${pastUncovered?'text-slate-200':'text-slate-600'}`}>{s.unit}</p></div></div>
       <p className={`mb-3 mt-3 text-sm ${pastUncovered?'text-slate-200':'text-slate-600'}`}>{s.date === dateKey(new Date()) ? 'Today' : s.date} · {s.window}</p>
-      <Badge kind={pastUncovered||autoClosePending?'slate':picked?'green':'red'}>{live ? clockedIn ? `Clocked In (${new Date(s.clockIn!).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' })})` : s.autoClockedOut ? 'Auto-closed · Supervisor review' : autoClosePending ? 'Scheduled end passed · Auto-close pending' : missedClaim ? 'Past · Uncovered · No clock-in' : pastUncovered ? 'Past · Uncovered' : s.status === 'open' ? `Awaiting pickup${s.urgent ? ' · Urgent priority' : ''}` : s.status.toUpperCase() : s.status === 'active' ? 'Clocked In (6:58 AM)' : s.status === 'confirmed' ? 'Confirmed — COMAR Packet Verified' : `Dispatching${s.urgent ? ' (+$4/hr Bonus)' : ''}`}</Badge>
+      <Badge kind={pastUncovered||autoClosePending?'slate':picked?'green':'red'}>{live ? clockedIn ? `Clocked In (${new Date(s.clockIn!).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' })})` : s.autoClockedOut ? 'Auto-closed · Supervisor review' : autoClosePending ? 'Scheduled end passed · No clock-out recorded' : missedClaim ? 'Past · Uncovered · No clock-in' : pastUncovered ? 'Past · Uncovered' : s.status === 'open' ? `Awaiting pickup${s.urgent ? ' · Urgent priority' : ''}` : s.status.toUpperCase() : s.status === 'active' ? 'Clocked In (6:58 AM)' : s.status === 'confirmed' ? 'Confirmed — COMAR Packet Verified' : `Dispatching${s.urgent ? ' (+$4/hr Bonus)' : ''}`}</Badge>
       {missedClaim&&<p className="mt-3 text-sm leading-6 text-slate-200">This claimed shift passed its start time without a recorded clock-in, so the clinician is no longer shown as active coverage.</p>}
       {live&&s.calledOut&&<div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm leading-6 text-amber-950"><p className="font-semibold">Primary clinician called out{s.previousName?` · ${s.previousName}`:''}</p><p>{s.coverageSource==='FLOATING'?`Floating clinician promoted · ${s.name}`:s.coverageSource==='LIVE_FEED'?`Replacement confirmed from live shift feed · ${s.name}`:'Coverage pending on live shift feed'}</p></div>}
       {live&&s.status==='open'&&<div className="mt-3 grid grid-cols-2 gap-2"><Button secondary disabled={busy} onClick={()=>editPostedShift(s.id)}>Edit posted shift</Button><Button secondary disabled={busy} onClick={()=>cancelPostedShift(s.id)}>Cancel posted shift</Button></div>}
@@ -1367,10 +1474,10 @@ function FacilityApp({ onExit }: { onExit: () => void }) {
       <WorkspacePageHeading section={facilityTabs.find(t=>t.path===tab)?.label||tab} role="Facility workspace"/>
       <WorkspaceMotionControls/>
       <div className="mb-5 flex items-center justify-between gap-2"><Badge kind="gold">FACILITY PARTNER · {live ? 'LIVE' : 'DEMO'}</Badge><button onClick={onExit} className={`min-h-11 text-xs font-semibold underline underline-offset-4 ${focus}`}>Switch role</button></div>
-      {live && <div className="mb-4 space-y-3"><ConnectionStatus />{authorizedFacilities.length>1&&<label className="block space-y-2 text-sm font-semibold"><span>Working facility</span><select className={field} value={facility?.id||''} onChange={event=>{setSelectedFacilityId(event.target.value);setEditingShiftId('');setError('');}}>{authorizedFacilities.map(item=><option value={item.id} key={item.id}>{item.facility_name} · {item.facility_type}</option>)}</select><span className="block text-xs font-normal leading-5 text-slate-600">Your manager account is assigned to {authorizedFacilities.length} facilities. Records and new shift requests are scoped to the selected facility.</span></label>}{!facility && <p role="alert" className="text-sm text-red-800">No authorized facility is linked to your profile. Ask your agency administrator to assign your manager account to a facility.</p>}</div>}
+      {live && <div className="mb-4 space-y-3"><ConnectionStatus />{authorizedFacilities.length>1&&<label className="block space-y-2 text-sm font-semibold"><span>Working facility</span><select disabled={busy} className={field} value={facility?.id||''} onChange={event=>{setSelectedFacilityId(event.target.value);setEditingShiftId('');setError('');}}>{authorizedFacilities.map(item=><option value={item.id} key={item.id}>{item.facility_name} · {item.facility_type}</option>)}</select><span className="block text-xs font-normal leading-5 text-slate-600">Your manager account is assigned to {authorizedFacilities.length} facilities. Records and new shift requests are scoped to the selected facility.</span></label>}{!facility && <p role="alert" className="text-sm text-red-800">No authorized facility is linked to your profile. Ask your agency administrator to assign your manager account to a facility.</p>}</div>}
       <p className="mb-2 text-xs font-semibold uppercase tracking-[.14em] text-[#795b0c]">{live ? facility ? `${facility.facility_name} · ${facility.city}` : 'Facility workspace' : 'Chesapeake Ridge Rehab • Annapolis, MD'}</p>
       <h1 className="font-serif text-[28px] font-semibold leading-tight">{({ overview: 'Confidence in every shift.', 'post-shift': 'Your next shift, covered.', roster: 'Ready for the floor.', timecards: 'Review. Approve. Done.', billing: 'A clearer bottom line.' })[tab]}</h1>
-      <p className="mb-5 mt-3 text-sm leading-6 text-slate-600">{({ overview: 'Your staffing picture. All in one place.', 'post-shift': 'Single shifts or a multi-day block. One request.', roster: 'Assigned clinicians & survey-ready sample packets.', timecards: 'Supervisor review, without the paperwork.', billing: 'Your agreement and approved service hours.' })[tab]}</p>
+      <p className="mb-5 mt-3 text-sm leading-6 text-slate-600">{({ overview: 'Your staffing picture. All in one place.', 'post-shift': 'Set the shift hours, choose the days you need, and post one opening per staff member.', roster: 'Assigned clinicians & survey-ready sample packets.', timecards: 'Supervisor review, without the paperwork.', billing: 'Your agreement and approved service hours.' })[tab]}</p>
       {error && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
       {feedback && <p role="status" className="mb-4 rounded-xl border border-[#ddcd9b] bg-[#fcf9ef] p-3 text-sm leading-6">{feedback}</p>}
       {tab === 'overview' && <div className="desktop-dashboard">
@@ -1380,52 +1487,69 @@ function FacilityApp({ onExit }: { onExit: () => void }) {
           <p className="relative text-xs font-semibold uppercase tracking-[.16em] text-[#e9ce81]">Your coverage pulse</p>
           <div className="relative my-5 grid grid-cols-2 divide-x divide-[#506078]"><div><p className="font-serif text-4xl font-semibold text-[#e9ce81]">{fillRate.toFixed(1)}%</p><p className="mt-2 text-sm">Fill Rate</p></div><div className="pl-5"><p className="font-serif text-4xl font-semibold">{active}<span className="ml-2 inline-block h-2 w-2 rounded-full bg-emerald-300" /></p><p className="mt-2 text-sm">Clinicians On-Floor Now</p></div></div>
           <p className="mb-4 text-sm leading-6 text-slate-300">{live ? `Fill rate uses ${coverageShifts.length} current or upcoming posted shift${coverageShifts.length===1?'':'s'} in the selected calendar range. Elapsed shifts remain in history but do not affect the pulse. Picked and currently clocked-in shifts count as filled; on-floor requires a live clock-in before scheduled end without a clock-out.` : 'Sample coverage history + requests in this preview. Statuses are simulated.'}</p>
-          <Button onClick={() => { setEditingShiftId('');setUrgent(true); navigate('post-shift'); }}><Icon name="plus" />Request Urgent / Per-Diem Shift</Button>
+          <Button onClick={() => { if(editingShiftId)resetPostingDates();setEditingShiftId('');setUrgent(true);setError('');navigate('post-shift'); }}><Icon name="plus" />Request Urgent / Per-Diem Shift</Button>
         </section>
         <section className="dashboard-half rounded-2xl border border-[#e1d4b0] bg-[#fcf9ef] p-4"><div className="flex items-center gap-2"><Icon name="bolt" /><h2 className="font-serif text-base font-semibold">Maryland-wide staffing support.</h2></div><p className="mt-2 text-sm leading-6 text-slate-600">{live ? 'Contact agency support for staffing availability across Maryland. No fill-time guarantee is made.' : 'Maryland-wide sample staffing coverage. Illustrative average fill time: 28 mins—not a service guarantee.'}</p></section>
         <section className="space-y-4" aria-label="Facility shift status">
-          <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[.14em] text-[#795b0c]">Shift coverage</p><h2 className="mt-1 font-serif text-lg font-semibold">{shiftPeriod==='week'?'This week’s shifts':'This month’s shifts'}</h2></div><div role="group" aria-label="Shift date range" className="flex rounded-xl bg-slate-200 p-1">{(['week','month'] as const).map(period=><button type="button" key={period} aria-pressed={shiftPeriod===period} onClick={()=>{setShiftPeriod(period);setShiftFromFilter('');setShiftToFilter('');}} className={`min-h-11 rounded-lg px-4 text-sm font-semibold ${focus} ${shiftPeriod===period?'bg-white text-navy shadow-sm':'text-slate-600'}`}>{period==='week'?'This week':'This month'}</button>)}</div></div>
+          <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[.14em] text-[#795b0c]">Shift coverage</p><h2 className="mt-1 font-serif text-lg font-semibold">{customCoverageRange?'Shifts in selected range':shiftPeriod==='week'?'This week’s shifts':'This month’s shifts'}</h2></div><div role="group" aria-label="Shift date range" className="flex rounded-xl bg-slate-200 p-1">{(['week','month'] as const).map(period=><button type="button" key={period} aria-pressed={!customCoverageRange&&shiftPeriod===period} onClick={()=>{setShiftPeriod(period);setShiftFromFilter('');setShiftToFilter('');}} className={`min-h-11 rounded-lg px-4 text-sm font-semibold ${focus} ${!customCoverageRange&&shiftPeriod===period?'bg-white text-navy shadow-sm':'text-slate-600'}`}>{period==='week'?'This week':'This month'}</button>)}</div></div>
           <div role="tablist" aria-label="Facility shift sections" className="grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-white p-2 sm:grid-cols-4">{([
             ['posted','Posted shifts'],['picked','Picked shifts'],['coverage','To be covered'],['uncovered','Uncovered']
           ] as const).map(([value,label])=><button type="button" role="tab" aria-selected={shiftSection===value} key={value} onClick={()=>setShiftSection(value)} className={`min-h-12 rounded-xl px-3 text-sm font-semibold ${focus} ${shiftSection===value?'bg-navy text-white':'bg-slate-50 text-slate-700'}`}>{label}<span className={`ml-2 rounded-full px-2 py-0.5 text-xs ${shiftSection===value?'bg-white/20':'bg-white'}`}>{shiftSectionCounts[value]}</span></button>)}</div>
-          <fieldset className="space-y-2"><legend className="text-sm font-semibold">Filter shifts by date range</legend><div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]"><label className="grid gap-1 text-xs font-semibold text-slate-600">From<input aria-label="Filter shifts from date" type="date" min={periodStart} max={shiftToFilter||periodEnd} value={shiftFromFilter} onChange={event=>setShiftFromFilter(event.target.value)} className={field}/></label><label className="grid gap-1 text-xs font-semibold text-slate-600">To<input aria-label="Filter shifts to date" type="date" min={shiftFromFilter||periodStart} max={periodEnd} value={shiftToFilter} onChange={event=>setShiftToFilter(event.target.value)} className={field}/></label>{(shiftFromFilter||shiftToFilter)&&<Button secondary type="button" onClick={()=>{setShiftFromFilter('');setShiftToFilter('');}}>Clear range</Button>}</div></fieldset>
-          <p className="text-sm text-slate-600">{sectionShifts.length} matching shift{sectionShifts.length===1?'':'s'} · {shiftFromFilter||periodStart} through {shiftToFilter||periodEnd}</p>
+          <fieldset className="space-y-2"><legend className="text-sm font-semibold">Filter shifts by date range</legend><div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]"><label className="grid gap-1 text-sm font-semibold text-slate-600">From<input aria-label="Filter shifts from date" type="date" max={shiftToFilter||undefined} value={shiftFromFilter} onChange={event=>setShiftFromFilter(event.target.value)} className={field}/></label><label className="grid gap-1 text-sm font-semibold text-slate-600">To<input aria-label="Filter shifts to date" type="date" min={shiftFromFilter||undefined} value={shiftToFilter} onChange={event=>setShiftToFilter(event.target.value)} className={field}/></label>{customCoverageRange&&<Button secondary type="button" onClick={()=>{setShiftFromFilter('');setShiftToFilter('');}}>Clear range</Button>}</div></fieldset>
+          <p className="text-sm text-slate-600">{sectionShifts.length} matching shift{sectionShifts.length===1?'':'s'} · {shiftFromFilter&&shiftToFilter?`${shiftFromFilter} through ${shiftToFilter}`:shiftFromFilter?`From ${shiftFromFilter}`:shiftToFilter?`Through ${shiftToFilter}`:`${periodStart} through ${periodEnd}`}</p>
           <div className="space-y-3">{sectionShifts.map(rosterCard)}</div>
           {!sectionShifts.length&&<div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center"><p className="text-sm font-semibold">No shifts match this section and date range.</p><p className="mt-2 text-sm text-slate-600">Choose another status tab, clear the date filter, or switch between this week and this month.</p></div>}
         </section>
       </div>}
       {tab === 'post-shift' && <form className="space-y-5" onSubmit={async e => {
         e.preventDefault();
-        if (!unit.trim() || !date || date < dateKey(new Date()) || (!live&&(!Number.isFinite(rate)||rate <= (urgent ? 4 : 0)))) { setError('Enter a department and valid date.'); return; }
-        if (busy) return;
+        if (busy || posting.current) return;
+        if (!unit.trim()) { setError('Enter a unit or department.'); return; }
+        const now = new Date();
+        if (!postingDates.length || date < marylandDateKey(now)) { setError('Choose a valid date range and include at least one shift day.'); return; }
+        if (!startTime || !endTime || startTime === endTime) { setError('Choose different start and end times.'); return; }
+        const easternTime = new Intl.DateTimeFormat('en-GB', {timeZone:marylandTimeZone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now);
+        if (live && postingDates.includes(marylandDateKey(now)) && startTime <= easternTime) { setError('Choose a future start time for today’s shift, or skip today.'); return; }
+        if (!openingCount || openingCount > facilityPostingLimits.openings) { setError('Review the staff count and number of days. You can post up to 100 openings at once.'); return; }
+        if (!live && (!Number.isFinite(rate) || rate <= (urgent ? 4 : 0))) { setError('Enter a valid demo bill rate.'); return; }
         if (live) {
+          if (!facility) return;
+          posting.current = true;
           setBusy(true); setError('');
           try {
-            const request={ role: needed, unit: unit.trim(), dates: editingShiftId?[date]:Array.from({ length: days }, (_, i) => dateKey(shiftedDate(new Date(`${date}T12:00:00`), i))), start:startTime, end:endTime, urgent };
-            if(editingShiftId)await cloud.managePostedShift(editingShiftId,request);else await cloud.postShifts(request,facility?.id);
-            const changed=Boolean(editingShiftId);setEditingShiftId('');setUnit(''); navigate('overview'); notify(changed?'Posted shift updated':'Shift request saved', changed?'The open shift and notification activity were updated.':`${days} OPEN facility shift${days > 1 ? 's' : ''} available to eligible clinicians. In-app alerts are created automatically; generic email follows each user’s preference and approved agency delivery settings.`);
-          } catch (cause) { const detail=cloudError(cause);setError(/Authorized facility DON required/i.test(detail)?'This account is not linked as the active DON for this facility. Ask an agency administrator to open Facility partners, edit this facility, and select your active facility DON / manager profile.':detail); } finally { setBusy(false); }
+            const request={ role: needed, unit: unit.trim(), dates: postingDates, start:startTime, end:endTime, urgent };
+            if(editingShiftId)await cloud.managePostedShift(editingShiftId,request);else await cloud.postShifts({...request,staff_needed:Number(staffNeeded)},facility.id);
+            const changed=Boolean(editingShiftId);setEditingShiftId('');setUnit('');resetPostingDates();showPostedDates(postingDates);
+            notify(changed?'Posted shift updated':`${openingCount} ${openingCount === 1 ? 'opening' : 'openings'} posted`, changed?'The open shift was updated.':`${postingDates.length} selected ${postingDates.length === 1 ? 'day' : 'days'}. Review openings under Posted shifts.`);
+          } catch (cause) { const detail=cloudError(cause);setError(/Authorized (active )?facility (DON|manager) required/i.test(detail)?'This account is not linked as an active manager for this facility. Ask an agency administrator to check your facility assignment.':detail); } finally { posting.current = false;setBusy(false); }
           return;
         }
-        const created = Date.now();
-        const additions: FacilityShift[] = Array.from({ length: days }, (_, i) => ({
-          id: `request-${crypto.randomUUID()}`, name: 'Open Urgent Need', role: needed, unit: `${unit.trim()} · ${org}`, date: dateKey(shiftedDate(new Date(`${date}T12:00:00`), i)),
+        const additions: FacilityShift[] = postingDates.flatMap(day => Array.from({ length: Number(staffNeeded) }, () => ({
+          id: `request-${crypto.randomUUID()}`, name: urgent ? 'Open Urgent Need' : 'Open Shift', role: needed, unit: `${unit.trim()} · ${org}`, date: day,
           window: `${startTime}–${endTime}`, urgent, rate, status: 'open',
-        }));
-        setData(d => ({ ...d, roster: [...additions, ...d.roster] })); setError(''); setUnit(''); navigate('overview');
-        notify('Shift Dispatched to Orellis Bowie/Annapolis Bench — Avg Fill Time: 28 Mins', `Simulated at ${new Date(created).toLocaleTimeString()}. ${days} request${days > 1 ? 's' : ''} saved in this browser; no live dispatch sent.`);
+        })));
+        setData(d => ({ ...d, roster: [...additions, ...d.roster] }));setError('');setUnit('');resetPostingDates();showPostedDates(postingDates);
+        notify(`${openingCount} demo ${openingCount === 1 ? 'opening' : 'openings'} saved`, 'Saved in this browser only. No live dispatch was sent.');
       }}>
         <section className="rounded-2xl border border-[#ddcd9b] bg-[#fcf9ef] p-4"><p className="text-xs font-semibold uppercase tracking-[.14em] text-[#795b0c]">{editingShiftId?'Edit live-feed shift':'Provider partner request'}</p><h2 className="mt-2 font-serif text-xl font-semibold">{live?facility?.facility_name||'Facility link required':org}</h2><p className="mt-2 text-sm leading-6 text-slate-600">{live?editingShiftId?'Only an unassigned future shift can be edited. Changes update the clinician feed in real time.':'This request syncs to the agency dispatch board and eligible staff feed in real time.':'Demo request saved only in this browser.'}</p></section>
         <label className="block space-y-2 text-sm font-semibold"><span>Care setting</span><select value={org} onChange={e => setOrg(e.target.value)} className={field}>{['Hospital Unit', 'Skilled Nursing (SNF)', 'Assisted Living (ALF)', 'Clinic / Community Org'].map(o => <option key={o}>{o}</option>)}</select></label>
         <fieldset><legend className="mb-2 text-sm font-semibold">Role needed</legend><div className="flex flex-wrap gap-2">{['RN', 'LPN', 'CNA', 'GNA'].map(r => <button key={r} type="button" aria-pressed={needed === r} onClick={() => setNeeded(r)} className={`min-h-11 rounded-xl border px-4 text-sm font-semibold ${focus} ${needed === r ? 'border-navy bg-navy text-white' : 'border-slate-300 bg-white'}`}>{r}</button>)}</div></fieldset>
         <label className="block space-y-2 text-sm font-semibold"><span>Unit / department</span><input required maxLength={80} value={unit} onChange={e => setUnit(e.target.value)} placeholder="e.g., Sub-Acute Rehab" className={field} /></label>
-        <div className="grid grid-cols-[minmax(0,1fr)_112px] gap-3"><label className="min-w-0 space-y-2 text-sm font-semibold"><span>Start date</span><input type="date" required min={dateKey(new Date())} value={date} onChange={e => setDate(e.target.value)} className={`${field} min-w-0`} /></label><label className="space-y-2 text-sm font-semibold"><span>Block days</span><select disabled={Boolean(editingShiftId)} className={field} value={days} onChange={e => setDays(Number(e.target.value))}>{[1, 2, 3, 4, 5, 6, 7].map(n => <option key={n} value={n}>{n} day{n > 1 ? 's' : ''}</option>)}</select></label></div>
+        {editingShiftId ? <label className="grid gap-2 text-sm font-semibold">Shift date<input type="date" required min={postingToday} value={date} onChange={e => setDate(e.target.value)} className={field} /><span className="font-normal text-slate-600">Changes apply to this opening only.</span></label> : <>
+          <label className="grid gap-2 text-sm font-semibold">Staff needed per shift<input className={field} required type="number" inputMode="numeric" min={1} max={facilityPostingLimits.staffPerDay} step={1} value={staffNeeded} disabled={busy} onChange={e => {setStaffNeeded(e.target.value);setError('');}} /><span className="font-normal leading-6 text-slate-600">Each selected day gets this many separate openings for the role and hours you choose.</span></label>
+          <FacilityPostingCalendar from={date} to={toDate} minimumDate={postingToday} days={rangeDays} skipped={skippedInRange} disabled={busy}
+            onFrom={from => changePostingRange(from, from && shiftDateRange(from,toDate).length ? toDate : from)}
+            onTo={to => changePostingRange(date,to)}
+            onToggle={day => {setSkippedDates(previous => previous.includes(day) ? previous.filter(value => value !== day) : [...previous,day]);setError('');}}
+            onSelectAll={() => {setSkippedDates([]);setError('');}} />
+        </>}
         <fieldset className="rounded-2xl border border-slate-200 bg-white p-4"><legend className="px-1 text-sm font-semibold">Editable shift window · Eastern Time</legend><div className="grid grid-cols-2 gap-3"><label className="space-y-2 text-sm font-semibold"><span>Start time</span><input type="time" required value={startTime} onChange={event=>setStartTime(event.target.value)} className={field}/></label><label className="space-y-2 text-sm font-semibold"><span>End time</span><input type="time" required value={endTime} onChange={event=>setEndTime(event.target.value)} className={field}/></label></div><p className="mt-3 text-sm leading-6 text-slate-600">Overnight windows are supported when the end time is earlier than the start time.</p></fieldset>
         <button type="button" aria-pressed={urgent} onClick={() => setUrgent(v => !v)} className={`flex min-h-16 w-full items-center gap-3 rounded-2xl border border-[#ddcd9b] bg-[#fcf9ef] p-4 text-left ${focus}`}><span className={`flex h-7 w-12 shrink-0 items-center rounded-full px-1 ${urgent ? 'bg-navy' : 'bg-slate-500'}`}><span className={`h-5 w-5 rounded-full bg-white ${urgent ? 'translate-x-5' : ''}`} /></span><span className="text-sm font-semibold">Urgent Call-Out Priority<span className="mt-1 block text-sm font-normal text-slate-600">{live?'Agency-managed rapid-fill incentive':'+$4/hr demo rapid-fill incentive'}</span></span></button>
         {!live&&!rates[needed] && <label className="block space-y-2 text-sm font-semibold"><span>Demo base bill rate ($/hr)</span><input type="number" required min=".01" max="999" step=".01" value={customRate} onChange={e => setCustomRate(e.target.value)} className={field} /><span className="block text-sm font-normal text-slate-600">Local demo value only.</span></label>}
-        {live?<section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950"><p className="font-semibold">Pricing is managed by Orellis administration</p><p className="mt-2 text-sm leading-6">Your saved account contract is applied automatically. Managers cannot enter or override staff pay, bill rates, or the agency fee. The full urgent incentive is added to staff compensation.</p></section>:<section className="rounded-2xl bg-navy p-5 text-white"><p className="text-sm text-slate-300">Demo bill-rate preview</p><p className="mt-2 font-serif text-3xl text-[#e9ce81]">{rate > (urgent ? 4 : 0) ? facilityMoney(rate) : 'Enter rate'}<span className="text-sm text-white"> /hr</span></p><p className="mt-2 text-sm text-slate-300">{days} × 8 sample hours</p></section>}
-        <Button type="submit" disabled={busy || live && !facility}><Icon name="bolt" />{busy ? 'Saving…' : editingShiftId?'Save posted shift changes':`Post ${days > 1 ? `${days}-Day Block` : 'Shift'} Request`}</Button>
-        {editingShiftId&&<Button secondary type="button" disabled={busy} onClick={()=>{setEditingShiftId('');setUnit('');navigate('overview');}}>Cancel editing</Button>}
+        {live?<section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950"><p className="font-semibold">Pricing is managed by Orellis administration</p><p className="mt-2 text-sm leading-6">Your saved account contract is applied automatically. Managers cannot enter or override staff pay, bill rates, or the agency fee. The full urgent incentive is added to staff compensation.</p></section>:<section className="rounded-2xl bg-navy p-5 text-white"><p className="text-sm text-slate-300">Demo bill-rate preview</p><p className="mt-2 font-serif text-3xl text-[#e9ce81]">{rate > (urgent ? 4 : 0) ? facilityMoney(rate) : 'Enter rate'}<span className="text-sm text-white"> /hr per opening</span></p></section>}
+        {!editingShiftId && <section className="rounded-2xl border border-[#ddcd9b] bg-[#fcf9ef] p-4" aria-label="Posting summary"><p aria-live="polite" className="text-sm font-semibold">{openingCount} total {openingCount === 1 ? 'opening' : 'openings'} · {postingDates.length} selected {postingDates.length === 1 ? 'day' : 'days'}</p><p className="mt-1 text-sm leading-6 text-slate-700">{openingCount > facilityPostingLimits.openings ? `This exceeds the ${facilityPostingLimits.openings}-opening limit. Select fewer days or lower the staff count.` : openingCount ? `${staffNeeded} ${needed} per selected day. Each opening can be claimed by one eligible clinician.` : 'Select at least one day and enter a valid staff count.'}</p></section>}
+        <Button type="submit" disabled={busy || (live && !facility) || (!editingShiftId && (!openingCount || openingCount > facilityPostingLimits.openings))}><Icon name="bolt" />{busy ? 'Saving…' : editingShiftId?'Save posted shift changes':`Post ${openingCount} ${openingCount === 1 ? 'opening' : 'openings'}`}</Button>
+        {editingShiftId&&<Button secondary type="button" disabled={busy} onClick={()=>{setEditingShiftId('');setUnit('');resetPostingDates();navigate('overview');}}>Cancel editing</Button>}
         <p className="text-sm leading-6 text-slate-600">{live ? 'Publishes open shifts to eligible staff and creates in-app alerts. Generic email notices require the user’s schedule-email preference, approved agency governance, Resend configuration, and the notification scheduler.' : 'Demo request only. Does not alert clinicians or change a real staffing agreement.'}</p>
       </form>}
       {tab === 'roster' && <div className="space-y-4">
@@ -1469,7 +1593,7 @@ function FacilityApp({ onExit }: { onExit: () => void }) {
   </div></div>;
 }
 
-type AdminTab = 'Overview' | 'People' | 'Operations' | 'Billing' | 'Payroll' | 'Messages' | 'Publishing' | 'Security' | 'Audit' | 'SQL library';
+type AdminTab = 'Overview' | 'People' | 'Operations' | 'Billing' | 'Payroll' | 'Messages' | 'Publishing' | 'Security' | 'Integrations' | 'Audit' | 'SQL library';
 type AdminAccount = { id: string; full_name: string; email: string; phone?:string; password_setup_required?:boolean; password_changed_at?:string|null; role: AccountRole | 'admin'; city: string; access_status: 'PENDING' | 'ACTIVE' | 'SUSPENDED'; auth_user_id: string | null; email_confirmed: boolean; last_sign_in_at: string | null };
 type AdminAudit = { id: string; target_profile_id: string; action: string; created_at: string; before_state: Record<string, string>; after_state: Record<string, string> };
 type AdminData = { profiles: AdminAccount[]; auth_users: { id: string; email: string; confirmed: boolean }[]; audit: AdminAudit[] };
@@ -1504,7 +1628,7 @@ function AdminApp({ onExit }: { onExit: () => void }) {
     ...(canOperations?[{label:'Operations' as const,icon:'Schedule'}]:[]),
     ...(canFinance?[{label:'Billing' as const,icon:'file'},{label:'Payroll' as const,icon:'file'}]:[]),
     ...(canCommunications?[{label:'Messages' as const,icon:'mail'},{label:'Publishing' as const,icon:'file'}]:[]),
-    ...(platform?[{label:'Security' as const,icon:'fingerprint'},{label:'Audit' as const,icon:'Credentials'},{label:'SQL library' as const,icon:'file'}]:[]),
+    ...(platform?[{label:'Security' as const,icon:'fingerprint'},{label:'Integrations' as const,icon:'bolt'},{label:'Audit' as const,icon:'Credentials'},{label:'SQL library' as const,icon:'file'}]:[]),
   ];
   async function load() {
     setLoading(true); setError('');
@@ -1576,10 +1700,11 @@ function AdminApp({ onExit }: { onExit: () => void }) {
     <nav aria-label="Compact administration navigation" className="flex shrink-0 gap-1 overflow-x-auto border-b border-slate-200 bg-white p-2 sm:px-8 xl:hidden">{tabs.map(t => <button key={t.label} aria-current={tab === t.label ? 'page' : undefined} onClick={() => setTab(t.label)} className={`min-h-11 shrink-0 whitespace-nowrap rounded-lg px-3 text-sm font-semibold ${focus} ${tab === t.label ? 'bg-navy text-white' : 'text-slate-600'}`}>{t.label}</button>)}</nav>
     <main ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
     <div className="mx-auto max-w-[1500px] space-y-6 px-4 py-6 sm:px-8 sm:py-8 xl:px-10">
-      <div className="flex flex-wrap items-start justify-between gap-5"><div className="max-w-3xl"><p className="mb-2 text-xs font-semibold uppercase tracking-[.16em] text-[#795b0c]">Orellis Care Partners</p><h1 className="text-3xl font-semibold tracking-tight">{({ Overview: 'Agency overview', People: 'People & access', Operations: 'Care operations', Billing: 'Billing & invoices', Payroll: 'Payroll export', Messages: 'Enquiry inbox', Publishing: 'Website & mobile app', Security: 'Identity & security', Audit: 'Audit trail', 'SQL library':'SQL migration library' })[tab]}</h1><p className="mt-3 text-sm leading-6 text-slate-600">{tab === 'People' ? 'Your agency’s people, permissions, and account lifecycle. All in one place.' : tab === 'Security' ? 'Manage login invitations, password recovery, and multi-factor authentication.' : tab === 'Messages' ? 'Review and manage public website enquiries in one place.' : tab==='SQL library'?'Permanent administrator reference downloads. A migration appearing here does not mean it is pending.':'A connected workspace for your people, care delivery, and digital experience.'}</p></div><div className="flex flex-wrap gap-2">{tab === 'People' && <button onClick={() => security()} className={`min-h-11 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold ${focus}`}>Manage login security</button>}{tab !== 'Messages' && <button disabled={loading || busy} onClick={() => { void load(); }} className={`min-h-11 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold ${focus}`}>Refresh data</button>}</div></div>
-      {tab !== 'Messages' && <p aria-live="polite" className="text-sm text-slate-600">{loading ? 'Loading authorized records…' : loadedAt ? `Workspace data refreshed at ${loadedAt}` : 'Workspace not yet connected'}</p>}
+      <div className="flex flex-wrap items-start justify-between gap-5"><div className="max-w-3xl"><p className="mb-2 text-xs font-semibold uppercase tracking-[.16em] text-[#795b0c]">Orellis Care Partners</p><h1 className="text-3xl font-semibold tracking-tight">{({ Overview: 'Agency overview', People: 'People & access', Operations: 'Care operations', Billing: 'Billing & invoices', Payroll: 'Payroll export', Messages: 'Enquiry inbox', Publishing: 'Website & mobile app', Security: 'Identity & security', Integrations: 'Integrations', Audit: 'Audit trail', 'SQL library':'SQL migration library' })[tab]}</h1><p className="mt-3 text-sm leading-6 text-slate-600">{tab === 'People' ? 'Your agency’s people, permissions, and account lifecycle. All in one place.' : tab === 'Security' ? 'Manage login invitations, password recovery, and multi-factor authentication.' : tab === 'Integrations' ? 'Configure supported services without changing or redeploying the app.' : tab === 'Messages' ? 'Review and manage public website enquiries in one place.' : tab==='SQL library'?'Permanent administrator reference downloads. A migration appearing here does not mean it is pending.':'A connected workspace for your people, care delivery, and digital experience.'}</p></div><div className="flex flex-wrap gap-2">{tab === 'People' && <button onClick={() => security()} className={`min-h-11 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold ${focus}`}>Manage login security</button>}{tab !== 'Messages' && tab !== 'Integrations' && <button disabled={loading || busy} onClick={() => { void load(); }} className={`min-h-11 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold ${focus}`}>Refresh data</button>}</div></div>
+      {tab !== 'Messages' && tab !== 'Integrations' && <p aria-live="polite" className="text-sm text-slate-600">{loading ? 'Loading authorized records…' : loadedAt ? `Workspace data refreshed at ${loadedAt}` : 'Workspace not yet connected'}</p>}
       {error && <section role="alert" className="space-y-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm leading-6 text-red-800"><p className="break-words">{error}</p><Button secondary onClick={downloadAdminMigration}>Download admin setup SQL</Button></section>}
       {notice && <p role="status" className="rounded-xl bg-emerald-50 p-4 text-sm leading-6 text-emerald-800">{notice}</p>}
+      {tab === 'Integrations' && platform && <AdminIntegrations onPayroll={() => setTab('Payroll')}/>}
       {tab === 'Overview' && <>
         <AdminReadiness/>
         <section aria-label="Account summary" className="grid grid-cols-2 gap-4 xl:grid-cols-4">{[['Total accounts', data.profiles.length, 'Your agency directory'], ['Pending approval', pending.length, 'Awaiting access review'], ['Active accounts', active.length, 'Approved agency access'], ['Suspended', suspended.length, 'Application access blocked']].map(([label,value,detail]) => <article key={label} className="rounded-xl border border-slate-200 bg-white p-5"><p className="text-sm font-medium text-slate-600">{label}</p><p className="mt-4 text-4xl font-semibold tracking-tight">{value}</p><p className="mt-3 text-sm text-slate-600">{detail}</p></article>)}</section>
@@ -1915,7 +2040,7 @@ function OrellisWorkspace() {
           {tab === 'EVV' && <div className="space-y-5">
             <div><p className="mb-2 text-xs font-semibold uppercase tracking-[.15em] text-[#826214]">{p.name} · {role === 'cna' ? 'CNA' : 'RN'}</p><h1 className="font-serif text-2xl font-medium">{visit.end ? 'A visit well cared for.' : 'Your shift, in focus.'}</h1></div>
             {live && assigned && activeLog?.started_at && !activeLog.ended_at && <ShiftOvertime key={assigned.id} shiftId={assigned.id} postedEnd={assigned.ends_at} now={now} />}
-            {live && activeLog?.auto_clocked_out && <section role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950"><p className="font-semibold">System clock-out · {assigned?.status==='approved'?'Reviewed':'Pending supervisor review'}</p><p>The visit was closed at the posted or approved extended end. It was not signed or verified at departure. Report missed time, interrupted breaks, or any additional work to your supervisor for correction.</p></section>}
+            {live && activeLog?.auto_clocked_out && <section role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950"><p className="font-semibold">System clock-out · {assigned?.status==='approved'?'Reviewed':'Pending supervisor review'}</p><p>The system recorded the scheduled or approved overtime end as the clock-out time. It did not record a signature or verify departure. Report missed time, interrupted breaks, or any additional work to your supervisor for correction.</p></section>}
             <ol aria-label="Visit progress" className="flex items-center justify-between gap-2 text-xs">{['Check in', 'Document', 'Sign off'].map((s, i) => <li key={s} className={`flex items-center gap-1.5 ${i <= (visit.end ? 2 : visit.start ? 1 : 0) ? 'font-semibold text-navy' : 'text-slate-600'}`}><span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${i <= (visit.end ? 2 : visit.start ? 1 : 0) ? 'bg-navy text-white' : 'bg-slate-200'}`}>{i + 1}</span>{s}</li>)}</ol>
             {live && !assigned ? <FamilyCard title="No confirmed shift to clock into"><p className="mb-4 text-sm text-slate-600">Select an eligible shift before recording a visit.</p><Button onClick={() => navigate('Shifts')}>View Available Shifts</Button></FamilyCard> : !visit.start && live ? <><FamilyCard title="Verify location & clock in"><p className="mb-4 text-sm leading-6 text-slate-600">Clock-in opens 15 minutes before the scheduled start and requires precise location inside the configured geofence.</p>{gpsError&&<div role="alert" className="mb-4 space-y-3 rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-800"><p>{/orellis_v2_start_evv|schema cache/i.test(gpsError)?'Verified clock-in is not ready for this account. Contact Orellis support before this visit begins.':gpsError}</p></div>}<Button disabled={gpsBusy} onClick={startLiveVisit}>{gpsBusy?'Checking location…':'Verify GPS & clock in'}<Icon name="EVV" /></Button></FamilyCard><LiveVisitMap browserPosition={gpsPosition} serviceLocation={serviceLocation} accuracy={gpsPosition?.accuracy} verified={false}/></> : !visit.start ? <Geofence role={role} override={visit.gps?.method === 'override'} onStart={() => { if (!visit.gps) { setModal('GPS Permission & Geofence Check'); return; } const at = Date.now(); setNow(at); updateVisit({ start: at }); if (!live) toast('Shift clock-in saved', 'Demo EVV started · Saved on this device, not sent to dispatch.'); }} /> : <>
               <section className="rounded-2xl bg-navy p-5 text-white">

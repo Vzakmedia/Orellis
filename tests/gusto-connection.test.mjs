@@ -24,6 +24,9 @@ test('OAuth state is one-time, expiring, and callback-mounted',()=>{
   assert.match(server,/state_hash:await digest\(state\)/);
   assert.match(index,/app\.route\(\"\/make-server-34b2ba1e\", gusto\)/);
   assert.match(supabaseConfig,/\[functions\.make-server-34b2ba1e\][\s\S]*verify_jwt = false/);
+  const entrypoint=supabaseConfig.match(/^entrypoint = "([^"]+)"$/m)?.[1];
+  assert.ok(entrypoint,'the deployed function name needs an explicit source entrypoint');
+  assert.equal(readFileSync(new URL(entrypoint,new URL('../supabase/config.toml',import.meta.url)),'utf8'),index);
   assert.match(main,/window\.location\.pathname === '\/gusto\/callback'/);
   assert.match(callback,/Authorization:`Bearer \$\{auth\.data\.session\.access_token\}`/);
   assert.doesNotMatch(server,/gusto\.get\("\/gusto\/callback"/);

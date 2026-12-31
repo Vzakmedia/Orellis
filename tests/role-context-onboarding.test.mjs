@@ -42,7 +42,7 @@ test('agency staff has role and status filters',()=>{
 });
 
 test('facility posts use the DON-linked live facility and editable times',()=>{
- assert.match(backend,/facilities\.find\(facility=>facility\.don_user_id===profile\.id\)/);
+ assert.match(backend,/facilities\.find\(facility=>facility\.id===facilityId&&\(authorizedIds\.has\(facility\.id\)\|\|facility\.don_user_id===profile\.id\)\)/);
  assert.match(backend,/facility:linkedFacility\.id/);
  assert.match(backend,/restoredLegacyFacility/);
  assert.doesNotMatch(backend,/postShifts: request => mutate\('orellis_v2_post_shifts', \{ facility: FACILITY_ID/);

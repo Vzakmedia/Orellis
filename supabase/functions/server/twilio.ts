@@ -96,7 +96,8 @@ twilio.post("/twilio/send-approved",async c=>{
  try{
   const bearer=c.req.header("Authorization")?.replace(/^Bearer\s+/i,"")||"",auth=await administrator(bearer);
   if("error" in auth)return c.json({error:auth.error},auth.status);
-  const input=await c.req.json();messageId=String(input.messageId||"");
+  const input=await c.req.json().catch(()=>null);
+  messageId=input&&typeof input==="object"&&"messageId" in input&&typeof input.messageId==="string"?input.messageId:"";
   if(!/^[0-9a-f-]{36}$/i.test(messageId))return c.json({error:"Choose a queued message."},400);
   const result=await deliverQueuedSms(auth.db,messageId);
   if(!result.sent)return c.json({message:`Message not sent: ${result.reason}.`});
