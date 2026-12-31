@@ -6,6 +6,7 @@ const sql = readFileSync(new URL('../supabase/migrations/20270208000000_schedule
 const manual = readFileSync(new URL('../supabase/migrations/20270112000000_evv_clock_out_location_enforcement.sql', import.meta.url), 'utf8');
 const cutoff = readFileSync(new URL('../supabase/migrations/20270209000000_evv_financial_cutoff_and_location_guards.sql', import.meta.url), 'utf8');
 const scheduler = readFileSync(new URL('../supabase/functions/server/notification-scheduler.ts', import.meta.url), 'utf8');
+const grace = readFileSync(new URL('../supabase/migrations/20270216000000_evv_clockout_grace_period.sql', import.meta.url), 'utf8');
 const worker = sql.slice(sql.indexOf('create or replace function public.orellis_run_scheduled_evv_clockout'), sql.indexOf('create or replace function public.orellis_auto_clockout_overdue_visits'));
 const payroll = sql.slice(sql.indexOf('create or replace function public.orellis_payroll_sources'), sql.indexOf('create or replace function public.orellis_billing_sources'));
 const billing = sql.slice(sql.indexOf('create or replace function public.orellis_billing_sources'), sql.indexOf('create or replace function public.orellis_v2_approve_shift'));
@@ -29,6 +30,21 @@ test('only a scoped pre-end approval can extend the posted clock-out cutoff', ()
   assert.match(sql, /hours\.seconds>0/);
   assert.match(worker, /o\.status='APPROVED'[\s\S]*o\.staff_id=s\.assigned_staff_id[\s\S]*o\.reviewed_at<o\.posted_end/);
   assert.match(worker, /make_interval\(mins=>coalesce\(o\.minutes,0\)\)/);
+});
+
+test('both scheduled paths get a five-minute EVV grace period without changing the recorded or payable cutoff', () => {
+  assert.match(grace, /create or replace function public\.orellis_run_scheduled_evv_clockout\(\)/);
+  assert.match(grace, /orellis_posted_evv_end\(s\)\+make_interval\(mins=>coalesce\(o\.minutes,0\)\) cutoff/);
+  assert.match(grace, /o\.status='APPROVED'[\s\S]*o\.staff_id=s\.assigned_staff_id[\s\S]*o\.reviewed_at<o\.posted_end/);
+  assert.match(grace, /and bounds\.cutoff \+ interval '5 minutes' <= now\(\)/);
+  assert.equal([...grace.matchAll(/interval '5 minutes'/g)].length, 1);
+  assert.match(grace, /greatest\(e\.clock_in_at,bounds\.cutoff\) as close_at/);
+  assert.match(grace, /orellis_auto_evv_seconds\(s,e,bounds\.cutoff\) as payable/);
+  assert.match(grace, /for update of s skip locked/);
+  assert.match(grace, /where id=r\.log_id and clock_out_at is null/);
+  assert.match(grace, /set clock_out_at=r\.close_at,auto_clocked_out=true,auto_payable_seconds=r\.payable/);
+  assert.match(sql, /return public\.orellis_run_scheduled_evv_clockout\(\)/);
+  assert.doesNotMatch(grace, /cron\.schedule|signed_at\s*=|clock_out_latitude\s*=|orellis_timecard_financial_window|orellis_v2_finish_evv/);
 });
 
 test('system-closed payroll and invoice hours use approved, bounded time and keep the signature policy for manual EVV', () => {

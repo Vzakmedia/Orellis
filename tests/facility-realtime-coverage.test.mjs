@@ -14,7 +14,7 @@ test('facility fill rate uses selected calendar shifts and live EVV state',()=>{
  assert.match(app,/filled\/coverageShifts\.length\*100/);
  assert.match(app,/Elapsed shifts remain in history but do not affect the pulse/i);
  assert.match(app,/on-floor requires a live clock-in before scheduled end without a clock-out/i);
- assert.match(app,/Scheduled end passed · Auto-close pending/);
+ assert.match(app,/Scheduled end passed · No clock-out recorded/);
 });
 
 test('facility month view supports bounded from and to date filtering',()=>{

@@ -1,5 +1,16 @@
 # Orellis: existing six-table integration
 
+## Five-minute EVV clock-out grace period
+
+Apply `migrations/20270216000000_evv_clockout_grace_period.sql` after the
+scheduled EVV and financial cutoff migrations. For facility and home-care
+visits, automatic clock-out is eligible at the scheduled end (or approved
+overtime end) plus five minutes, on the next scheduler run. Staff can still
+sign and clock out with verified location while the visit is open. The
+system records the original cutoff for auto-closed visits; the extra five
+minutes do not increase payroll or billing. The cron schedule and existing
+records are unchanged by the migration.
+
 ## Facility multi-staff shift posting
 
 Apply `migrations/20270215000000_facility_multi_staff_shift_posting.sql` to
