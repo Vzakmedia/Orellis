@@ -442,6 +442,7 @@ function NotificationCenter({name,badge,audience,viewKey,activeContext,onBeforeO
   const [open, setOpen] = useState(false);
   const [onlyUnread, setOnlyUnread] = useState(false);
   const [readMap, setReadMap] = useState<Record<string, string[]>>(() => read('orellis-notification-read', {}));
+  const [dismissedMap, setDismissedMap] = useState<Record<string, string[]>>(() => read('orellis-notification-dismissed', {}));
   const cloud=useBackend(),live=cloud.mode === 'live';
   const [liveItems,setLiveItems]=useState<LiveNotification[]>([]);
   const [preferences,setPreferences]=useState<NotificationPreference[]>([]);
@@ -450,16 +451,27 @@ function NotificationCenter({name,badge,audience,viewKey,activeContext,onBeforeO
   const [generalTitle,setGeneralTitle]=useState('');
   const [soundChoices,setSoundChoices]=useState<SoundChoices>({});
   const [soundSetup,setSoundSetup]=useState(false),[audioReady,setAudioReady]=useState(false);
+  const [confirmClear,setConfirmClear]=useState(false),[clearing,setClearing]=useState(false);
+  const clearInFlight=useRef(false);
+  const clearButton=useRef<HTMLButtonElement>(null),cancelClearButton=useRef<HTMLButtonElement>(null);
+  const clearDetailsId=useId();
+  const reloadInbox=useRef<(() => Promise<void>) | null>(null);
+  const profileId=cloud.profile?.id;
+  const currentProfile=useRef(profileId);
+  currentProfile.current=profileId;
   const soundRevision=useRef(0);
   const muteNextNotificationPoll=useRef(false);
   const hasShiftTone=audience==='rn'||audience==='cna';
   const demoItems=notificationItems(audience),readIds=readMap[audience]||[];
-  const items=live?liveItems.map(item=>({id:item.id,kind:item.kind,title:item.title,time:new Date(item.scheduled_for).toLocaleString(),action:item.action_path==='/admin'?'Open administration':'Open secure workspace',icon:item.kind==='CREDENTIAL'?'Credentials':item.kind==='RN_VISIT'?'Shifts':item.kind.includes('CLOCK_IN')?'pin':item.kind.includes('CLOCK_OUT')?'check':item.kind.includes('CALLOUT')||item.kind==='UNCOVERED_SHIFT'?'alert':item.kind==='NEW_SHIFT'?'bolt':item.stream==='GENERAL'?'Home':'bell',read:item.read,stream:item.stream,category:item.category})):demoItems.map(item=>({...item,read:readIds.includes(item.id)}));
+  const dismissedIds=dismissedMap[audience]||[];
+  const items=live?liveItems.map(item=>({id:item.id,kind:item.kind,title:item.title,time:new Date(item.scheduled_for).toLocaleString(),action:item.action_path==='/admin'?'Open administration':'Open secure workspace',icon:item.kind==='CREDENTIAL'?'Credentials':item.kind==='RN_VISIT'?'Shifts':item.kind.includes('CLOCK_IN')?'pin':item.kind.includes('CLOCK_OUT')?'check':item.kind.includes('CALLOUT')||item.kind==='UNCOVERED_SHIFT'?'alert':item.kind==='NEW_SHIFT'?'bolt':item.stream==='GENERAL'?'Home':'bell',read:item.read,stream:item.stream,category:item.category})):demoItems.filter(item=>!dismissedIds.includes(item.id)).map(item=>({...item,read:readIds.includes(item.id)}));
   const unread=items.filter(item=>!item.read).length;
   const visibleItems=items.filter(item=>item.stream===stream&&(!onlyUnread||!item.read));
   const streamUnread=(target:'WORKSPACE'|'GENERAL')=>items.filter(item=>item.stream===target&&!item.read).length;
-  useEffect(() => { setOpen(false); setOnlyUnread(false);setSettings(false); }, [viewKey, audience,activeContext]);
+  useEffect(() => { setOpen(false); setOnlyUnread(false);setSettings(false);setConfirmClear(false); }, [viewKey, audience,activeContext,profileId]);
   useEffect(() => { persist('orellis-notification-read', readMap); }, [readMap]);
+  useEffect(() => { if(!live)persist('orellis-notification-dismissed',dismissedMap); }, [dismissedMap,live]);
+  useEffect(() => { if(confirmClear)cancelClearButton.current?.focus(); }, [confirmClear]);
   useEffect(() => { const update = (event: Event) => { const { key, value } = (event as CustomEvent).detail; if (key === 'orellis-notification-read') setReadMap(value); }; window.addEventListener('orellis-workspace-update', update); return () => window.removeEventListener('orellis-workspace-update', update); }, []);
   useEffect(()=>{
     if(!live||!cloud.profile)return;
@@ -481,11 +493,12 @@ function NotificationCenter({name,badge,audience,viewKey,activeContext,onBeforeO
       muteNextNotificationPoll.current=false;
       if(tone&&!quiet&&!document.hidden)playNotificationTone(tone);
     };
+    reloadInbox.current=load;
     void load();
-    const channel=supabase.channel(`orellis-notifications-${cloud.profile.id}`).on('postgres_changes',{event:'*',schema:'public',table:'orellis_notifications',filter:`profile_id=eq.${cloud.profile.id}`},()=>{void load();}).subscribe();
+    const channel=supabase.channel(`orellis-notifications-${cloud.profile.id}`).on('postgres_changes',{event:'*',schema:'public',table:'orellis_notifications',filter:`profile_id=eq.${cloud.profile.id}`},payload=>{if(payload.eventType==='UPDATE'&&payload.new.dismissed_at)muteNextNotificationPoll.current=true;void load();}).subscribe();
     const visible=()=>{if(!document.hidden)void load();};document.addEventListener('visibilitychange',visible);
     const timer=window.setInterval(visible,60000);
-    return()=>{active=false;window.clearInterval(timer);document.removeEventListener('visibilitychange',visible);void supabase.removeChannel(channel);};
+    return()=>{active=false;reloadInbox.current=null;window.clearInterval(timer);document.removeEventListener('visibilitychange',visible);void supabase.removeChannel(channel);};
   },[live,cloud.profile?.id,activeContext]);
   const enabledAudio=live&&(preferences.some(preference=>preference.sound_enabled)
     || (hasShiftTone&&soundChoices.NEW_SHIFT&&soundChoices.NEW_SHIFT!=='OFF'&&soundChoices.NEW_SHIFT!=='DEFAULT'));
@@ -540,10 +553,49 @@ function NotificationCenter({name,badge,audience,viewKey,activeContext,onBeforeO
     const result=await supabase.rpc('orellis_mark_notifications_read',{targets:ids});
     if(!result.error)setLiveItems(items=>items.map(item=>ids.includes(item.id)?{...item,read:true}:item));
   }
+  function closeClearConfirmation(){
+    setConfirmClear(false);
+    clearButton.current?.focus();
+  }
+  async function clearReadNotifications(){
+    if(clearInFlight.current||(live&&!profileId))return;
+    const readHere=new Set(items.filter(item=>item.read).map(item=>item.id));
+    setError('');setNotice('');
+    if(!live){
+      setDismissedMap(current=>({...current,[audience]:[...new Set([...(current[audience]||[]),...readHere])]}));
+      setNotice(readHere.size?'Read demo notifications cleared in this browser. Unread notifications were kept.':'No read notifications to clear.');
+      closeClearConfirmation();
+      return;
+    }
+    clearInFlight.current=true;
+    setClearing(true);
+    try {
+      const result=await supabase.rpc('orellis_clear_read_notifications');
+      if(currentProfile.current!==profileId)return;
+      if(result.error){
+        setError(result.error.code==='PGRST202'?'Clearing read notifications is not enabled yet. Ask your administrator to apply the Clear read notifications SQL update.':'Could not clear read notifications. Please try again.');
+        return;
+      }
+      soundRevision.current++;
+      if(result.data>0){
+        muteNextNotificationPoll.current=true;
+        setLiveItems(current=>current.filter(item=>!readHere.has(item.id)));
+      }
+      void reloadInbox.current?.();
+      const count=Number(result.data)||0;
+      setNotice(count ? `${count} read ${count===1?'notification':'notifications'} cleared. Unread notifications were kept.` : 'No read notifications to clear.');
+    } catch {
+      if(currentProfile.current===profileId)setError('Could not confirm that read notifications were cleared. Reopen notifications to check, or try again.');
+    } finally {
+      clearInFlight.current=false;
+      setClearing(false);
+      closeClearConfirmation();
+    }
+  }
   return <><button onClick={() => {onBeforeOpen?.();setOpen(!open);}} aria-label={`Notification center, ${unread} unread`} aria-expanded={open} className={`relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${focus}`}><Icon name="bell" />{unread > 0 && <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-xs font-bold leading-4 text-navy">{unread}</span>}</button>
-    {open && <Sheet title="Your notifications" close={() => setOpen(false)}><div className="space-y-4"><div><p className="text-sm font-semibold">{name} · {badge}</p><p className="mt-2 text-sm leading-6 text-slate-600">{live ? 'Operational notices stay in the related account and dashboard. Agency and app announcements remain in the central General updates stream.' : 'Representative demo notifications, not live care, dispatch, or payroll alerts.'}</p></div>
+    {open && <Sheet title="Your notifications" close={() => {setConfirmClear(false);setOpen(false);}}><div className="space-y-4"><div><p className="text-sm font-semibold">{name} · {badge}</p><p className="mt-2 text-sm leading-6 text-slate-600">{live ? 'Operational notices stay in the related account and dashboard. Agency and app announcements remain in the central General updates stream.' : 'Representative demo notifications, not live care, dispatch, or payroll alerts.'}</p></div>
       <div className="grid grid-cols-2 gap-2" role="tablist" aria-label="Notification streams">{([['WORKSPACE','This dashboard'],['GENERAL','General updates']] as const).map(([value,label])=><button key={value} role="tab" aria-selected={stream===value} onClick={()=>{setStream(value);setSettings(false);}} className={`min-h-12 rounded-xl border px-3 text-sm font-semibold ${focus} ${stream===value?'border-navy bg-navy text-white':'border-slate-200 bg-white'}`}>{label}{streamUnread(value)>0?` (${streamUnread(value)})`:''}</button>)}</div>
-      <button onClick={()=>setSettings(value=>!value)} aria-expanded={settings} className={`flex min-h-11 w-full items-center justify-between rounded-xl border border-slate-200 px-4 text-sm font-semibold ${focus}`}>Notification settings<Icon name="chevron" className="!h-4 !w-4"/></button>
+      <button onClick={()=>{setConfirmClear(false);setSettings(value=>!value);}} aria-expanded={settings} className={`flex min-h-11 w-full items-center justify-between rounded-xl border border-slate-200 px-4 text-sm font-semibold ${focus}`}>Notification settings<Icon name="chevron" className="!h-4 !w-4"/></button>
       {settings&&<section className="space-y-3 rounded-2xl bg-slate-50 p-4"><div><h3 className="text-base font-semibold">Notification sounds</h3><p className="mt-1 text-sm leading-6 text-slate-600">Choose a sound for each notification category. Sound plays only while Orellis is open and visible, after you interact with the app. Email preferences are separate.</p>{!audioReady&&<p className="mt-2 text-sm text-slate-700">Tap Preview to hear a sound and enable audio for this session.</p>}</div>
         {live&&hasShiftTone&&<NativeNotificationSetup />}
         {live&&!soundSetup&&<p className="text-sm text-slate-700">Sound choices can be previewed. Saving custom sounds requires the notification sound update.</p>}
@@ -554,7 +606,8 @@ function NotificationCenter({name,badge,audience,viewKey,activeContext,onBeforeO
         {live&&audience==='admin'&&<div className="space-y-3 border-t border-slate-200 pt-4"><h3 className="text-sm font-semibold">Publish a central update</h3><p className="text-sm leading-6 text-slate-600">Send one general app or agency message to active accounts. Never include names, schedules, facility details, medical information, or other private data.</p><textarea value={generalTitle} onChange={event=>setGeneralTitle(event.target.value)} minLength={10} maxLength={180} rows={3} className={field} placeholder="Example: A new app update is available. Sign in to review what changed."/><Button disabled={busy||generalTitle.trim().length<10} onClick={()=>void publishGeneralUpdate()}>{busy?'Publishing…':'Publish general update'}</Button></div>}
       </section>}
       {error&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-sm leading-6 text-red-800">{error}</p>}{notice&&<p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm leading-6 text-emerald-900">{notice}</p>}
-      {!settings&&<><div className="flex items-center justify-between gap-3"><button aria-pressed={onlyUnread} onClick={() => setOnlyUnread(!onlyUnread)} className={`min-h-12 rounded-lg border px-3 text-sm ${focus} ${onlyUnread ? 'border-navy bg-navy text-white' : 'border-slate-200'}`}>{onlyUnread ? 'Unread only' : 'All notifications'} ({streamUnread(stream)})</button><button disabled={!streamUnread(stream)} onClick={()=>{void markAllRead();}} className={`min-h-12 text-sm font-semibold underline decoration-gold underline-offset-4 disabled:text-slate-600 ${focus}`}>Mark all read</button></div>
+      {!settings&&<><div className="flex flex-wrap items-center gap-x-4 gap-y-2"><button aria-pressed={onlyUnread} onClick={() => setOnlyUnread(!onlyUnread)} className={`min-h-12 rounded-lg border px-3 text-sm ${focus} ${onlyUnread ? 'border-navy bg-navy text-white' : 'border-slate-200'}`}>{onlyUnread ? 'Unread only' : 'All notifications'} ({streamUnread(stream)})</button><button disabled={clearing||!streamUnread(stream)} onClick={()=>{void markAllRead();}} className={`min-h-12 text-sm font-semibold underline decoration-gold underline-offset-4 disabled:text-slate-600 ${focus}`}>Mark all read</button><button type="button" ref={clearButton} aria-expanded={confirmClear} aria-controls={confirmClear?clearDetailsId:undefined} aria-disabled={clearing} className={`min-h-12 rounded-lg text-sm font-semibold text-red-800 underline underline-offset-4 ${focus}`} onClick={()=>{if(!clearInFlight.current)setConfirmClear(value=>!value);}}>{clearing?'Clearing…':'Clear all read'}</button></div>
+      {confirmClear&&<div id={clearDetailsId} role="group" aria-label="Confirm clearing read notifications" className="space-y-3 rounded-xl border border-slate-300 bg-slate-50 p-4"><p className="text-sm leading-6 text-slate-700">{live?'Remove read notifications across this account, including all dashboards and General updates?':'Remove read notifications from both streams for this demo role in this browser?'} Unread notifications will stay.</p><div className="flex flex-wrap gap-2"><button type="button" ref={cancelClearButton} disabled={clearing} onClick={closeClearConfirmation} className={`min-h-11 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold ${focus}`}>Cancel</button><button type="button" disabled={clearing} onClick={()=>void clearReadNotifications()} className={`min-h-11 rounded-lg bg-red-800 px-4 text-sm font-semibold text-white ${focus}`}>Clear read notifications</button></div></div>}
       <PagedRecords key={`${stream}:${onlyUnread}`} items={visibleItems} label="notifications">{page => <div className="space-y-3">{page.map(item=>{
         const shiftAlert=item.kind==='NEW_SHIFT'||(hasShiftTone&&!live&&item.kind==='shift');
         return <article key={item.id} className={`rounded-2xl border p-4 ${shiftAlert?'border-[#ceae60] bg-[#fcf9ef]':item.read?'border-slate-200 bg-white':'border-[#dfcf9b] bg-[#fcf9ef]'}`}>

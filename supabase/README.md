@@ -27,6 +27,15 @@ and that a claim removes only one opening and disallows the same clinician from
 claiming an overlapping slot. Check that a manager cannot post to another
 facility and that an invalid date or oversized request publishes nothing.
 
+## Clear read notifications
+
+Apply `migrations/20270217000000_clear_read_notifications.sql` after scoped
+notification preferences. **Clear all read** removes read notices across the
+signed-in account’s dashboards and General updates, including older notices
+outside the current inbox page. It does not clear unread notices or affect
+other accounts. Delivery and deduplication history are retained. Demo
+dismissals are stored only in the current browser for that demo role.
+
 ## Notification sound choices
 
 Apply `migrations/20270214000000_notification_sound_choices.sql` before publishing

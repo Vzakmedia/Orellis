@@ -39,6 +39,7 @@ const currentFiles=new Set([
  '20270203000000_facility_realtime_coverage_and_auto_clockout.sql',
  '20270204000000_auto_closed_facility_timecard_approval.sql',
  '20270215000000_facility_multi_staff_shift_posting.sql',
+ '20270217000000_clear_read_notifications.sql',
 ]);
 const inboxSteps=[
  {file:'20261218000000_website_email_inquiries.sql',label:'Create the private website enquiry table',detail:'Run this first only if the inquiry table is missing. Despite the filename, this file does not send email.'},
@@ -87,6 +88,7 @@ const labels:Record<string,string>={
  '20270203000000_facility_realtime_coverage_and_auto_clockout.sql':'Facility realtime coverage and scheduled auto-clockout enforcement',
  '20270204000000_auto_closed_facility_timecard_approval.sql':'Auto-closed facility timecard supervisor approval',
  '20270215000000_facility_multi_staff_shift_posting.sql':'Facility multi-staff shift posting',
+ '20270217000000_clear_read_notifications.sql':'Clear read notifications',
  ...Object.fromEntries(inboxSteps.map(step=>[step.file,step.label])),
  [scheduledEvvFile]:'Scheduled EVV clock-out and overtime approval',
  [evvFinancialFile]:'EVV financial cutoff and manual clock-out location checks',
