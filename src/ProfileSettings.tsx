@@ -168,20 +168,40 @@ export function ProviderVerification() {
   if (!provider || cloud.mode !== 'live') return null;
   async function request(kind: string,credential: string | null = null) {
     setBusy(true); setError(''); setNotice('');
-    try { const result = await supabase.rpc('orellis_request_verification',{ request_kind: kind,credential }); if (result.error) throw result.error; await load(); setNotice(kind === 'BACKGROUND_SCREENING' ? 'Your coordination request was saved. No background check was ordered because a screening service is not connected.' : 'Credential review requested. An agency administrator must review the document and primary source.'); } catch(e) { setError(message(e)); } finally { setBusy(false); }
+    try {
+      if (credential) await cloud.requestCredentialReview(credential);
+      else {
+        const result = await supabase.rpc('orellis_request_verification',{ request_kind: kind,credential: null });
+        if (result.error) throw result.error;
+      }
+      setNotice(kind === 'BACKGROUND_SCREENING' ? 'Your coordination request was saved. No background check was ordered because a screening service is not connected.' : 'Credential review requested. An agency administrator must review the document and primary source.');
+      await load();
+    } catch(e) { setError(message(e)); } finally { setBusy(false); }
   }
   const credentials = cloud.credentials.filter(c => c.staff_id === cloud.profile?.id);
   return <section className={card}><h2 className="font-serif text-xl font-semibold">Credentials & verification</h2><p className="text-sm leading-6 text-slate-600">Upload supporting credentials and request agency review. Uploading a document never verifies it automatically.</p>
-    <form className="space-y-4 rounded-xl bg-slate-50 p-4" onSubmit={async e => {
-      e.preventDefault(); const form = e.currentTarget, values = new FormData(form), file = values.get('file'); if (!(file instanceof File) || !file.size) return; setBusy(true); setError(''); setNotice('');
-      try { await cloud.uploadCredential(String(values.get('kind')).trim(),file,String(values.get('expires')),String(values.get('license')).trim()); setNotice('Credential uploaded privately. It is pending manual agency review.'); form.reset(); await load(); } catch(e) { setError(message(e)); } finally { setBusy(false); }
+    <form id="submit-credential" aria-labelledby="submit-credential-title" tabIndex={-1} className="scroll-mt-24 space-y-4 rounded-xl bg-slate-50 p-4" onSubmit={async e => {
+      e.preventDefault();
+      if (busy) return;
+      const form = e.currentTarget, values = new FormData(form);
+      const file = (form.elements.namedItem('file') as HTMLInputElement).files?.[0];
+      setError(''); setNotice('');
+      if (!file?.size) { setError('Choose a non-empty credential document before submitting.'); return; }
+      setBusy(true);
+      try {
+        const result = await cloud.uploadCredential(String(values.get('kind')),file,String(values.get('expires')),String(values.get('license')));
+        form.reset();
+        if (result.reviewError) setError(result.reviewError);
+        else setNotice('Credential submitted for internal review. It has not been verified.');
+        if (!result.reviewError) await load();
+      } catch(e) { setError(message(e)); } finally { setBusy(false); }
     }}>
-      <h3 className="font-serif text-base font-semibold">Submit a credential</h3><label className="block space-y-2 text-sm font-semibold"><span>Credential name / issuing organization</span><input disabled={busy} className={field} name="kind" required minLength={2} maxLength={150} placeholder="Maryland RN license, BLS, CNA…" /></label><label className="block space-y-2 text-sm font-semibold"><span>License / certificate number · if applicable</span><input disabled={busy} className={field} name="license" maxLength={100} /></label><label className="block space-y-2 text-sm font-semibold"><span>Expiration date</span><input disabled={busy} className={field} name="expires" type="date" required /></label><label className="block space-y-2 text-sm font-semibold"><span>Private document · PDF, JPG, PNG · up to 10 MB</span><input disabled={busy} className={field} name="file" type="file" accept="application/pdf,image/jpeg,image/png" required /></label><label className="flex min-h-11 items-start gap-3 text-sm leading-6"><input disabled={busy} className={check} type="checkbox" required /><span>I confirm this is my credential and authorize agency review. I have not included patient information.</span></label><button className={button} disabled={busy} type="submit">{busy ? 'Processing…' : 'Upload for manual review'}</button>
+      <h3 id="submit-credential-title" className="font-serif text-base font-semibold">Submit a credential</h3><label className="block space-y-2 text-sm font-semibold"><span>Credential name / issuing organization</span><input disabled={busy} className={field} name="kind" required minLength={2} maxLength={150} placeholder="Maryland RN license, BLS, CNA…" /></label><label className="block space-y-2 text-sm font-semibold"><span>License / certificate number · if applicable</span><input disabled={busy} className={field} name="license" maxLength={100} /></label><label className="block space-y-2 text-sm font-semibold"><span>Expiration date</span><input disabled={busy} className={field} name="expires" type="date" required /></label><label className="block space-y-2 text-sm font-semibold"><span>Private document · PDF, JPG, PNG · up to 10 MB</span><input disabled={busy} className={field} name="file" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required /></label><label className="flex min-h-11 items-start gap-3 text-sm leading-6"><input disabled={busy} className={check} type="checkbox" required /><span>I confirm this is my credential and authorize agency review. I have not included patient information.</span></label><button className={button} disabled={busy} type="submit">{busy ? 'Processing…' : 'Submit for internal review'}</button>
+      {error && <p role="alert" className="text-sm leading-6 text-red-800">{error}</p>}{notice && <p role="status" className="text-sm leading-6 text-emerald-800">{notice}</p>}
     </form>
     <div className="space-y-3">{credentials.map(c => <article key={c.id} className="space-y-3 rounded-xl border border-slate-200 p-4"><h3 className="text-sm font-semibold">{c.kind}</h3><p className="text-sm leading-6 text-slate-600">{label(c.status.toUpperCase())}<br />Expires: {c.expires_on || 'Not recorded'}{c.license_number && <><br />Number: {c.license_number}</>}</p><button disabled={busy} className={button} onClick={() => { void request('CREDENTIAL_REVIEW',c.id); }}>Request credential review</button></article>)}</div>
     <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4"><h3 className="font-serif text-base font-semibold">Background screening · not connected</h3><p className="text-sm leading-6 text-amber-950">The agency has not connected a background-screening vendor. No criminal-record search, identity screening, sanctions check, or background clearance is performed here.</p><label className="flex min-h-11 items-start gap-3 text-sm leading-6"><input disabled={busy} className={check} type="checkbox" checked={askScreening} onChange={e => setAskScreening(e.target.checked)} /><span>Ask the agency to contact me about screening setup. This is not legal screening consent or an authorization to order a report.</span></label><button disabled={busy || !askScreening} className={button} onClick={() => { void request('BACKGROUND_SCREENING'); }}>Request screening coordination</button></div>
     {requests.length > 0 && <div className="space-y-3"><h3 className="font-serif text-base font-semibold">Your requests</h3>{requests.map(r => <article key={r.id} className="rounded-xl bg-slate-50 p-4"><p className="text-sm font-semibold">{r.kind === 'BACKGROUND_SCREENING' ? 'Background screening' : 'Credential review'} · {label(r.status)}</p><p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-slate-600">{r.note}</p><p className="mt-2 text-sm text-slate-600">{new Date(r.created_at).toLocaleString()}</p></article>)}</div>}
-    {error && <div role="alert" className="space-y-3 text-sm leading-6 text-red-800"><p>{error}</p><SetupDownload /></div>}{notice && <p role="status" className="text-sm leading-6 text-emerald-800">{notice}</p>}
   </section>;
 }
 

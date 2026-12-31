@@ -177,7 +177,14 @@ function CredentialUpload({ kind, onDemo, close }: { kind: string; onDemo: (name
   return <form className="space-y-4" onSubmit={async e => {
     e.preventDefault(); const form = e.currentTarget; const file = (form.elements.namedItem('renewal') as HTMLInputElement).files?.[0]; if (!file) return;
     setBusy(true); setError('');
-    try { if (live) await cloud.uploadCredential(kind, file, String(new FormData(form).get('expires'))); else onDemo(file.name); close(); } catch (cause) { const detail=cloudError(cause);setError(detail);close();toast('Credential not uploaded',detail); } finally { setBusy(false); }
+    try {
+      if (live) {
+        const result = await cloud.uploadCredential(kind, file, String(new FormData(form).get('expires')));
+        toast(result.reviewError ? 'Document saved' : 'Renewal submitted', result.reviewError || 'Your credential is awaiting internal review.');
+      } else onDemo(file.name);
+      close();
+    } catch (cause) { setError(cloudError(cause)); }
+    finally { setBusy(false); }
   }}><Badge kind="gold">{kind}</Badge><p className="text-sm leading-6 text-slate-600">{live ? 'Upload a PDF, JPG, or PNG to your private staff-credentials folder. Only your authenticated account can download it. Maximum 10 MB. Agency verification is separate.' : 'Demo only. The filename and expiration preference are saved, but no document is uploaded.'}</p><label className="grid gap-2 text-sm font-semibold">Renewal document<input required name="renewal" type="file" accept="application/pdf,image/png,image/jpeg" className={field} /></label><label className="grid gap-2 text-sm font-semibold">Expiration date<input required type="date" name="expires" min={dateKey(shiftedDate(new Date(), 1))} className={field} /></label>{error && <p role="alert" className="text-sm leading-6 text-red-800">{error}</p>}<Button type="submit" disabled={busy}>{busy ? 'Uploading securely…' : live ? 'Upload Private Renewal' : 'Save Demo Renewal'}<Icon name="file" /></Button></form>;
 }
 function LiveCredentialVault({ onUpload }: { onUpload: (kind: string) => void }) {
