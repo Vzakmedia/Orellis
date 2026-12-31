@@ -49,6 +49,21 @@ test('an unapplied credential type update gives actionable feedback and cleans u
   assert.deepEqual(calls, [['upload'], ['cleanup']]);
 });
 
+test('a legacy credential status check gives specific setup feedback and never requests review', async () => {
+  const { calls, steps } = workflow();
+  steps.save = async () => { throw { code: '23514', message: 'violates check constraint "credentials_status_check"' }; };
+  await assert.rejects(submitCredential(steps), /apply the credential review status migration/);
+  assert.deepEqual(calls, [['upload'], ['cleanup']]);
+});
+
+test('the status migration preserves legacy statuses and adds only the existing workflow values', () => {
+  const sql = readFileSync(new URL('../supabase/migrations/20270212000000_credential_review_statuses.sql', import.meta.url), 'utf8');
+  const [, list] = sql.match(/check \(\(%s\) or \(status::text in \(([^)]+)\)\)\)/);
+  assert.deepEqual([...list.matchAll(/'([A-Z_]+)'/g)].map(match => match[1]), ['PENDING_REVIEW', 'VERIFIED', 'REJECTED']);
+  assert.match(sql, /c\.conkey = array\[a\.attnum\]/);
+  assert.doesNotMatch(sql, /\b(?:drop policy|disable trigger|grant|update public\.credentials)\b/i);
+});
+
 test('failed review keeps the uploaded record and directs the provider to retry without re-uploading', async () => {
   const { calls, steps } = workflow('request');
   const result = await submitCredential(steps);

@@ -57,9 +57,13 @@ export async function submitCredential(steps: {
   try { id = await steps.save(); }
   catch (error) {
     await steps.cleanup().catch(() => {});
-    if (error && typeof error === 'object' && 'code' in error && error.code === '23514'
-      && detail(error).includes('credentials_credential_type_check')) {
-      throw new Error('The agency database does not accept this credential type yet. Ask an administrator to apply the credential-type setup update. Your credential was not submitted.');
+    if (error && typeof error === 'object' && 'code' in error && error.code === '23514') {
+      if (detail(error).includes('credentials_credential_type_check')) {
+        throw new Error('The agency database does not accept this credential type yet. Ask an administrator to apply the credential-type setup update. Your credential was not submitted.');
+      }
+      if (detail(error).includes('credentials_status_check')) {
+        throw new Error('The agency database does not accept the pending review status yet. Ask an administrator to apply the credential review status migration. Your credential was not submitted.');
+      }
     }
     throw new Error(`The credential record could not be saved: ${detail(error)}`);
   }
