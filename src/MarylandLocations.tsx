@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { AppIcon } from './AppIcon';
 import { loadGoogleMaps } from './lib/google-maps';
+import { BrowserLink } from './website/PublicWebsiteLink';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
 import { communityForCity, marylandBounds, marylandCommunities, marylandCounties, marylandRegions, validCoordinates, type Coordinates } from '../supabase/functions/server/maryland-locations';
 
@@ -127,7 +128,7 @@ export function MarylandLocations({demo=false,accessToken,selectedCity,onCitySel
    {selectedCity&&!communityForCity(selectedCity)&&<p className="text-sm leading-7 text-amber-950">“{selectedCity}” is not in the community directory. The planner below is separate from this record; no service location has been inferred or changed.</p>}
    <label className="grid gap-1.5 text-xs font-semibold uppercase tracking-[.08em] text-slate-600">Destination community<select className={field} value={community} onChange={e=>{setCommunity(e.target.value);setSelection(null);setError('');onCitySelect?.(e.target.value);}}>{marylandCommunities.slice().sort((a,b)=>a.city.localeCompare(b.city)).map(c=><option key={c.city} value={c.city}>{c.city} · {c.county}</option>)}</select></label>
    <p className="rounded-xl border border-slate-200 bg-white p-3 text-sm leading-6"><span className="block text-xs font-semibold uppercase tracking-[.08em] text-slate-500">Destination</span><strong className="mt-1 block">{destination.name}</strong>{!selection&&<span className="mt-1 block text-slate-600">Community center reference—not an exact service location.</span>}</p>
-   {!enabled?<section className="space-y-3 rounded-xl border border-[#ddcd9b] bg-[#fcf9ef] p-4"><div className="flex items-start gap-3"><span className="rounded-lg bg-white p-2 text-[#795b0c]"><AppIcon name="pin" className="!h-4 !w-4"/></span><div><p className="text-sm font-semibold">Google map is off</p><p className="mt-1 text-sm leading-6 text-slate-600">Turn it on to view the destination and search Maryland addresses. Standard browser data and search text are sent to Google.</p></div></div><button type="button" className={`${button} w-full sm:w-auto`} onClick={()=>setEnabled(true)}>Enable map & address search</button><a className="inline-flex min-h-11 items-center text-sm underline" href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Review Google privacy policy</a></section>:<>
+   {!enabled?<section className="space-y-3 rounded-xl border border-[#ddcd9b] bg-[#fcf9ef] p-4"><div className="flex items-start gap-3"><span className="rounded-lg bg-white p-2 text-[#795b0c]"><AppIcon name="pin" className="!h-4 !w-4"/></span><div><p className="text-sm font-semibold">Google map is off</p><p className="mt-1 text-sm leading-6 text-slate-600">Turn it on to view the destination and search Maryland addresses. Standard browser data and search text are sent to Google.</p></div></div><button type="button" className={`${button} w-full sm:w-auto`} onClick={()=>setEnabled(true)}>Enable map & address search</button><BrowserLink className="inline-flex min-h-11 items-center text-sm underline" href="https://policies.google.com/privacy">Review Google privacy policy</BrowserLink></section>:<>
     {loading&&<p role="status" className="text-sm text-slate-600">Loading Google Maps…</p>}
     <div ref={mapNode} aria-label="Google map of the selected Maryland community or place" className={`h-56 w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100 sm:h-72 ${error&&!ready?'hidden':''}`}/>
     {!ready&&!loading&&<p className="text-sm text-slate-600">The map is unavailable. The community directory and device location remain usable.</p>}
@@ -148,7 +149,7 @@ export function MarylandLocations({demo=false,accessToken,selectedCity,onCitySel
    </div>
    {error&&<p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm leading-7 text-red-900">{error}</p>}
    {notice&&<p role="status" className="text-sm leading-7 text-slate-600">{notice}</p>}
-   <p className="text-sm leading-7 text-slate-600">Location tools do not alter any client, facility, profile, or visit record. <a className="inline-flex min-h-11 items-center rounded-lg underline" href="https://maps.google.com/help/terms_maps/" target="_blank" rel="noopener noreferrer">Google Maps terms</a></p>
+   <p className="text-sm leading-7 text-slate-600">Location tools do not alter any client, facility, profile, or visit record. <BrowserLink className="inline-flex min-h-11 items-center rounded-lg underline" href="https://maps.google.com/help/terms_maps/">Google Maps terms</BrowserLink></p>
   </div>
  </details>;
 }

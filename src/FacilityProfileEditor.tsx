@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { AppIcon } from './AppIcon';
 import { photoBlob } from './ProfileSettings';
 import { supabase, type Facility } from './lib/backend';
+import { BrowserLink } from './website/PublicWebsiteLink';
 
 const field='min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 disabled:bg-slate-100';
 const button='inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 disabled:opacity-60';
@@ -54,7 +55,7 @@ export function FacilityProfileEditor({facility,onChanged}:{facility:Facility;on
    <div><dt className="text-slate-600">Facility type</dt><dd className="mt-1 font-semibold">{facility.facility_type}</dd></div>
    <div><dt className="text-slate-600">Main facility phone</dt><dd className="mt-1 font-semibold">{facility.contact_phone||'Not recorded'}</dd></div>
    <div><dt className="text-slate-600">Facility location</dt><dd className="mt-1 font-semibold">{[facility.address,[facility.city,facility.state||'MD',facility.postal_code].filter(Boolean).join(' ')].filter(Boolean).join(', ')}</dd></div>
-   <div><dt className="text-slate-600">Facility website</dt><dd className="mt-1 break-words font-semibold">{facility.website?<a className="underline decoration-gold underline-offset-4" href={facility.website} target="_blank" rel="noreferrer">{facility.website}</a>:'Not recorded'}</dd></div>
+   <div><dt className="text-slate-600">Facility website</dt><dd className="mt-1 break-words font-semibold">{facility.website?<BrowserLink className="underline decoration-gold underline-offset-4" href={facility.website}>{facility.website}</BrowserLink>:'Not recorded'}</dd></div>
   </dl>
   <p className="text-sm leading-6 text-slate-600">This profile contains facility information only. Changes to its name, type, contact details, and logo stay synchronized with the agency record.</p>
   {notice&&<p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm leading-6 text-emerald-900">{notice}</p>}

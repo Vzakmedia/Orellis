@@ -41,7 +41,8 @@ test('the shared launch animation is gated to native builds and standalone works
   const entry = read('src/main.tsx');
   const prepare = read('scripts/prepare-distribution.mjs');
   assert.match(entry, /import\.meta\.env\.MODE === 'mobile'/);
-  assert.match(entry, /installedWorkspaceLaunch = !nativeApp && isWorkspaceLaunch\(.+?\) && isStandaloneWebApp\(\)/);
+  assert.match(entry, /standaloneApp = !nativeApp && isStandaloneWebApp\(\)/);
+  assert.match(entry, /installedWorkspaceLaunch = standaloneApp && isWorkspaceLaunch\(.+?\)/);
   assert.match(entry, /if \(brandedLaunch\) return[\s\S]*'data-native-launch': 'animated'[\s\S]*<AnimatedBrandMark/);
   assert.match(entry, /!matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches/);
   assert.match(prepare, /mode: target === 'mobile' \? 'mobile' : 'production'/);

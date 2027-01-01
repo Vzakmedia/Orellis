@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { loadGoogleMaps } from './lib/google-maps';
+import { BrowserLink } from './website/PublicWebsiteLink';
 
 export type VisitMapPoint = { lat: number; lng: number };
 
@@ -83,7 +84,7 @@ export function LiveVisitMap({ browserPosition, serviceLocation, accuracy, verif
       {current && <span className="block">Browser-reported position{accuracy != null ? ` · accuracy ±${Math.round(accuracy)} m` : ''}</span>}
       {!current && <span className="block">No browser-reported clock-in coordinates are stored for this visit.</span>}
     </div>
-    <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm font-semibold underline decoration-[#C59B27] underline-offset-4">Open coordinates in Google Maps</a>
+    <BrowserLink href={mapsUrl} className="inline-flex min-h-11 items-center text-sm font-semibold underline decoration-[#C59B27] underline-offset-4">Open coordinates in Google Maps</BrowserLink>
     <p className="text-xs leading-5 text-slate-600">Browser coordinates can be spoofed. Only the server geofence result shown above is treated as the EVV location check.</p>
   </section>;
 }
