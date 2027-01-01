@@ -3,6 +3,7 @@ import { AppIcon } from './AppIcon';
 import { AnimatedBrandMark } from './BrandMark';
 import { supabase, useBackend } from './lib/backend';
 import { isStandaloneWebApp } from './lib/pwa-install';
+import { PublicWebsiteLink } from './website/PublicWebsiteLink';
 import './login-motion.css';
 
 const focus='focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#946e14] focus-visible:ring-offset-2';
@@ -12,9 +13,9 @@ const secondary=`flex min-h-11 min-w-0 flex-1 items-center justify-center rounde
 type Method='password'|'link';
 
 function LoginBrand(){
- return <a href="/website" className={`inline-flex min-h-11 items-center gap-3 rounded-xl ${focus}`} aria-label="Orellis Care Partners website">
+ return <PublicWebsiteLink className={`inline-flex min-h-11 items-center gap-3 rounded-xl ${focus}`} aria-label="Orellis Care Partners website">
   <AnimatedBrandMark size={76}/>
- </a>;
+ </PublicWebsiteLink>;
 }
 function CareNetwork(){
  return <div className="relative mx-auto mt-9 w-full max-w-md" aria-hidden="true">
@@ -74,7 +75,7 @@ export function PublicLogin({announcement,installation,onIntroduction}:{announce
     <div className="relative flex flex-wrap items-center justify-between gap-4 border-t border-[#35516e] pt-6 text-sm text-slate-200"><span>Serving communities across Maryland.</span><span>Care, with purpose.</span></div>
    </aside>
    <div className="flex min-w-0 flex-col">
-    <header className="flex flex-wrap items-center justify-between gap-3 px-5 pb-3 pt-[max(20px,env(safe-area-inset-top))] sm:px-10 lg:justify-end lg:pt-8"><div className="lg:hidden"><LoginBrand/></div><a href="/website" className={`inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-slate-600 ${focus}`}>Visit our website<AppIcon name="arrow" className="!h-4 !w-4"/></a></header>
+    <header className="flex flex-wrap items-center justify-between gap-3 px-5 pb-3 pt-[max(20px,env(safe-area-inset-top))] sm:px-10 lg:justify-end lg:pt-8"><div className="lg:hidden"><LoginBrand/></div><PublicWebsiteLink className={`inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-slate-600 ${focus}`}>Visit our website<AppIcon name="arrow" className="!h-4 !w-4"/></PublicWebsiteLink></header>
     <main id={`${id}-sign-in`} tabIndex={-1} className="flex flex-1 flex-col justify-center px-5 py-8 outline-none sm:px-10 lg:py-10">
      <div className="mx-auto w-full max-w-[440px]">
      <section aria-labelledby={`${id}-welcome`} className="relative mb-7 overflow-hidden rounded-2xl border border-[#294560] bg-navy p-5 text-white sm:p-6">
