@@ -15,7 +15,8 @@ test('support and welcome actions use a dark fill, not a white button with overr
   assert.ok(primary.includes('text-white'));
   assert.ok(styles(agency, 'action').includes('text-navy'));
   assert.match(agency, /className=\{primaryLink\}>Open phone app to call agency/);
-  assert.match(agency, /className=\{primaryLink\}>\{welcome\.fields\.cta_label/);
+  assert.match(agency, /<PublicWebsiteLink [^>]+ className=\{primaryLink\}>\{cta\}/);
+  assert.match(agency, /<a href=\{href\} className=\{primaryLink\}>\{cta\}/);
 });
 
 test('the drive-time action uses a paired foreground and background in all states', () => {

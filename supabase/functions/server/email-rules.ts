@@ -32,3 +32,26 @@ export function parseInquiryReply(value:unknown){
  return {inquiryId,replyId,message:text};
 }
 export function inquirySubject(kind:InquiryKind){return `Orellis website inquiry · ${kind.replaceAll("_"," ").toLowerCase()}`;}
+
+const replyOrganization="Orellis Care Partners";
+const replyEmail="admin@orellis.org";
+const replyWebsite="https://www.orellis.org";
+const replyLogo=`${replyWebsite}/images/orellis-document-logo.png`;
+const htmlEntities:Record<string,string>={"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"};
+
+export function signedInquiryReply(message:string){
+ const body=message.replace(/\r\n?/g,"\n");
+ const escaped=body.replace(/[&<>"']/g,character=>htmlEntities[character]).replace(/\n/g,"<br>");
+ return {
+  text:`${body}\n\n-- \n${replyOrganization}\n${replyEmail}\n${replyWebsite}`,
+  html:`<!doctype html><html lang="en"><head><meta charset="utf-8"></head><body>
+<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.6;color:#0a2240">
+<p style="margin:0 0 24px">${escaped}</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-top:2px solid #946e14;padding-top:14px;font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#0a2240">
+<img src="${replyLogo}" alt="${replyOrganization} logo" width="160" height="76" style="display:block;width:160px;height:76px;margin-bottom:10px">
+<strong>${replyOrganization}</strong><br>
+<a href="mailto:${replyEmail}" style="color:#0a2240">${replyEmail}</a><br>
+<a href="${replyWebsite}" style="color:#0a2240">www.orellis.org</a>
+</td></tr></table></div></body></html>`,
+ };
+}

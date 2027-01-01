@@ -133,12 +133,12 @@ test('homepage places Services before Technology and Maryland coverage before th
   assert.ok(fs.existsSync(new URL(`../public/images/website/${file}`,import.meta.url)));
  }
 });
-function loadTsx(path,imports={}){
+function loadTsx(path,imports={},document){
  const source=fs.readFileSync(new URL(path,import.meta.url),'utf8');
  const {outputText}=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}});
  const exports={};
  const require=createRequire(import.meta.url);
- new Function('require','exports',outputText)(name=>imports[name]??require(name),exports);
+ new Function('require','exports','document',outputText)(name=>imports[name]??require(name),exports,document);
  return exports;
 }
 const cardsModule=loadTsx('../src/DemoAccountCards.tsx',{'./AppIcon':loadTsx('../src/AppIcon.tsx')});
@@ -176,6 +176,7 @@ test('login keeps workspace actions and agency announcements without a demo entr
  });
  const markup=renderToStaticMarkup(createElement(PublicLogin,{onIntroduction:()=>{},installation:createElement('p',null,'Installation instructions'),announcement:createElement('p',null,'Agency notice')}));
  assert.match(markup,/<a [^>]*href="https:\/\/www\.orellis\.org\/website" target="_blank" rel="noopener noreferrer">Visit our website/);
+ assert.match(markup,/<a [^>]*href="https:\/\/www\.orellis\.org\/website#contact" target="_blank" rel="noopener noreferrer">Contact Orellis/);
  assert.match(markup,/<div class="mt-3 flex items-stretch gap-2"><button [^>]*>Back to introduction<\/button><button [^>]*aria-haspopup="dialog"[^>]*>Install web app<\/button><\/div>/);
  assert.match(markup,/<dialog [^>]*aria-label="Install the Orellis web app"[^>]*>[\s\S]*<p>Installation instructions<\/p><\/dialog>/);
  assert.doesNotMatch(markup,/<dialog\b[^>]*\sopen(?:=|[\s>])/);
@@ -187,6 +188,13 @@ test('login keeps workspace actions and agency announcements without a demo entr
  assert.match(markup,/Agency notice/);
  assert.doesNotMatch(markup,/\/website#technology|View sample workspaces|Fictional data only/);
  assert.match(app,/<PublicLogin announcement=\{<MobileWelcome \/>\} installation=\{<InstallBanner \/>\}/);
+});
+test('native website links use an absolute top-level link for the system browser handoff',()=>{
+ const {PublicWebsiteLink,BrowserLink}=loadTsx('../src/website/PublicWebsiteLink.tsx',{'./seo':{siteOrigin:'https://www.orellis.org'}},{documentElement:{dataset:{orellisNative:'true'}}});
+ const contact=renderToStaticMarkup(createElement(PublicWebsiteLink,{sitePath:'/website#contact'},'Contact Orellis'));
+ assert.match(contact,/<a href="https:\/\/www\.orellis\.org\/website#contact" target="_self" rel="noopener noreferrer">/);
+ const invalid=renderToStaticMarkup(createElement(BrowserLink,{href:'javascript:alert(1)'},'Invalid link'));
+ assert.equal(invalid,'<span>Invalid link</span>');
 });
 test('web app install dialog content exposes platform steps and only offers a supported prompt',()=>{
  const renderInstall=(prompt,installed=false,apple=false)=>{

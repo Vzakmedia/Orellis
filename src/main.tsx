@@ -16,7 +16,8 @@ import { AnimatedBrandMark } from './BrandMark'
 import { isWorkspaceLaunch, mobileLaunchHold, mobileLaunchLayout, mobileLaunchMessage, mobileLaunchName, mobileLaunchStatus } from './mobile-launch'
 
 const nativeApp = import.meta.env.MODE === 'mobile'
-const installedWorkspaceLaunch = !nativeApp && isWorkspaceLaunch(location.pathname, location.search, location.hash) && isStandaloneWebApp()
+const standaloneApp = !nativeApp && isStandaloneWebApp()
+const installedWorkspaceLaunch = standaloneApp && isWorkspaceLaunch(location.pathname, location.search, location.hash)
 const brandedLaunch = nativeApp || installedWorkspaceLaunch
 const WorkspaceEntry = brandedLaunch ? lazy(async () => {
   const entry = import('./WorkspaceEntry')
@@ -46,7 +47,14 @@ function RouteLoading() {
 if (nativeApp) document.documentElement.dataset.orellisNative = 'true'
 initializePwaInstall()
 
-if (/^\/website\/sms-consent\/?$/.test(window.location.pathname)) {
+// Stale in-app URLs must not render public pages inside an installed workspace.
+// Preserve root email authentication callbacks and all other workspace routes.
+if ((nativeApp || standaloneApp) && (
+  /^\/website(?:\/|$)/i.test(location.pathname) ||
+  (location.pathname === '/' && !isRootSignInCallback(location.pathname, location.search, location.hash))
+)) {
+  window.history.replaceState(window.history.state, '', '/workspace')
+} else if (/^\/website\/sms-consent\/?$/.test(window.location.pathname)) {
   window.history.replaceState(window.history.state, '', '/website/privacy')
 }
 const { pathname, search, hash } = window.location

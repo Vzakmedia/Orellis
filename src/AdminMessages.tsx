@@ -83,7 +83,7 @@ function InquiryEmail({ inquiryId, recipient }: { inquiryId: string; recipient: 
       <label className="grid gap-1.5 text-sm font-semibold">Reply message
         <textarea required minLength={20} maxLength={2000} rows={5} className={control} value={message} onChange={e => setMessage(e.target.value)} readOnly={busy || !!attempt} aria-describedby="inquiry-reply-note" />
       </label>
-      <p id="inquiry-reply-note" className="text-sm text-slate-700">Do not include health information or other sensitive details. Visitor replies go to the Hostinger mailbox.</p>
+      <p id="inquiry-reply-note" className="text-sm text-slate-700">The Orellis signature and logo are added automatically when you send. Do not include health information or other sensitive details. Visitor replies go to the Hostinger mailbox.</p>
       <button className={`${button} !border-navy !bg-navy !text-white`} disabled={busy || message.trim().length < 20}>{busy ? 'Sending…' : attempt ? 'Retry same reply' : 'Send email reply'}</button>
     </form>
     {notice && <p role="status" className="text-sm text-emerald-900">{notice}</p>}
