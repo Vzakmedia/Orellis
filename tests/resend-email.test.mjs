@@ -64,6 +64,18 @@ test('manual reply accepts only identifiers and text, and dispatch binds its rec
  assert.match(server,/post\("\/inquiries\/reply"[\s\S]*auth=await administrator\(bearer\)[\s\S]*actor:auth\.userId/);
  assert.match(server,/to:work\.recipient[\s\S]*replyTo:"admin@orellis\.org"/);
 });
+test('admin replies send a signed HTML email with the public logo and a plain-text fallback',()=>{
+ const message='Thank you for reaching out.\r\n\r\nPlease use <this> & "that" with Jordan\'s team.';
+ const {text,html}=rules.signedInquiryReply(message);
+ assert.equal(text,'Thank you for reaching out.\n\nPlease use <this> & "that" with Jordan\'s team.\n\n-- \nOrellis Care Partners\nadmin@orellis.org\nhttps://www.orellis.org');
+ assert.match(html,/Thank you for reaching out\.<br><br>Please use &lt;this&gt; &amp; &quot;that&quot; with Jordan&#39;s team\./);
+ assert.doesNotMatch(html,/<this>/);
+ assert.match(html,/<img src="https:\/\/www\.orellis\.org\/images\/orellis-document-logo\.png" alt="Orellis Care Partners logo"/);
+ assert.match(html,/<strong>Orellis Care Partners<\/strong>[\s\S]*mailto:admin@orellis\.org/);
+ assert.ok(fs.existsSync(new URL('../public/images/orellis-document-logo.png',import.meta.url)));
+ assert.match(server,/reply\?\{to:work\.recipient,subject:[^,]+,\.\.\.signedInquiryReply\(work\.body\)[\s\S]*?:\{to:"admin@orellis\.org",\.\.\.staffAlert/);
+ assert.match(server,/text:input\.text,\.\.\.\(input\.html\?\{html:input\.html\}:\{\}\)/);
+});
 test('only the server role has explicit inquiry access and storage failures stop before email',()=>{
  assert.match(permissionsMigration,/revoke all on table public\.orellis_website_inquiries from public, anon, authenticated/);
  assert.match(permissionsMigration,/grant select, insert, update on table public\.orellis_website_inquiries to service_role/);
