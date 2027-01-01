@@ -171,9 +171,11 @@ test('login keeps workspace actions and agency announcements without a demo entr
   './BrandMark':{AnimatedBrandMark:()=>null},
   './lib/backend':{useBackend:()=>({})},
   './lib/pwa-install':{isStandaloneWebApp:()=>false},
+  './website/PublicWebsiteLink':loadTsx('../src/website/PublicWebsiteLink.tsx',{'./seo':{siteOrigin:'https://www.orellis.org'}}),
   './login-motion.css':{},
  });
  const markup=renderToStaticMarkup(createElement(PublicLogin,{onIntroduction:()=>{},installation:createElement('p',null,'Installation instructions'),announcement:createElement('p',null,'Agency notice')}));
+ assert.match(markup,/<a [^>]*href="https:\/\/www\.orellis\.org\/website" target="_blank" rel="noopener noreferrer">Visit our website/);
  assert.match(markup,/<div class="mt-3 flex items-stretch gap-2"><button [^>]*>Back to introduction<\/button><button [^>]*aria-haspopup="dialog"[^>]*>Install web app<\/button><\/div>/);
  assert.match(markup,/<dialog [^>]*aria-label="Install the Orellis web app"[^>]*>[\s\S]*<p>Installation instructions<\/p><\/dialog>/);
  assert.doesNotMatch(markup,/<dialog\b[^>]*\sopen(?:=|[\s>])/);

@@ -27,6 +27,7 @@ import { MarylandLocations, MarylandLocationFilters } from './MarylandLocations'
 import { LiveVisitMap, type VisitMapPoint } from './LiveVisitMap';
 import { marylandCommunities, matchesMarylandLocation } from '../supabase/functions/server/maryland-locations';
 import { WorkspaceNavigation, WorkspacePageHeading } from './website/WorkspaceNavigation';
+import { PublicWebsiteLink } from './website/PublicWebsiteLink';
 import { ProfileSettings, ProviderVerification, VerificationAdmin, photoBlob } from './ProfileSettings';
 import { StaffTaxDocuments, TaxDocumentAdmin } from './TaxDocuments';
 import { ClientProfile } from './ClientProfile';
@@ -1692,7 +1693,7 @@ function AdminApp({ onExit }: { onExit: () => void }) {
       <div className="flex h-24 items-center gap-3 border-b border-slate-100 px-6"><AnimatedBrandMark /><div><p className="mt-1 text-xs font-semibold uppercase tracking-[.16em] text-slate-600">Administration</p></div></div>
       <div className="px-6 pb-3 pt-7 text-xs font-semibold uppercase tracking-widest text-slate-600">Agency workspace</div>
       <nav aria-label="Administration navigation" className="space-y-1 px-3">{tabs.map(t => <button key={t.label} aria-current={tab === t.label ? 'page' : undefined} onClick={() => setTab(t.label)} className={`flex min-h-12 w-full items-center gap-3 rounded-lg px-4 text-sm font-medium ${focus} ${tab === t.label ? 'bg-navy text-white' : 'text-slate-600 hover:bg-slate-100'}`}><Icon name={t.icon} /><span>{t.label === 'People' ? 'People & access' : t.label}</span>{t.label === 'People' && pending.length > 0 && <span className={`ml-auto rounded px-2 py-1 text-xs ${tab === t.label ? 'bg-white text-navy' : 'bg-amber-50 text-amber-900'}`}>{pending.length}</span>}</button>)}</nav>
-      <div className="mx-5 mt-8 rounded-xl border border-[#e6d7b1] bg-[#fcf9f0] p-4"><p className="text-sm font-semibold">One agency. Connected.</p><p className="mt-2 text-sm leading-6 text-slate-600">People, care operations, and app content in one workspace.</p><a href="/website" target="_blank" rel="noreferrer" className={`mt-3 flex min-h-11 items-center text-sm font-semibold text-[#795b0c] ${focus}`}>View public website ↗</a></div>
+      <div className="mx-5 mt-8 rounded-xl border border-[#e6d7b1] bg-[#fcf9f0] p-4"><p className="text-sm font-semibold">One agency. Connected.</p><p className="mt-2 text-sm leading-6 text-slate-600">People, care operations, and app content in one workspace.</p><PublicWebsiteLink className={`mt-3 flex min-h-11 items-center text-sm font-semibold text-[#795b0c] ${focus}`}>View public website ↗</PublicWebsiteLink></div>
       <div className="mt-auto border-t border-slate-200 p-5"><p className="text-sm font-semibold">Agency Administrator</p><p className="mt-1 break-all text-sm text-slate-600">{cloud.session?.user.email||'Authorized account'}</p><button onClick={onExit} className={`mt-3 min-h-11 text-sm font-semibold ${focus}`}>Sign out →</button></div>
     </aside>
     <div className="relative flex min-w-0 flex-1 flex-col">
